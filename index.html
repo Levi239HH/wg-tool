@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
   <header class="leiste">
@@ -185,6 +185,38 @@
       </div>
       <p id="einkauf-status" class="status"></p>
       <p class="hinweis">Beim Speichern eines Bons hakt die App gekaufte Sachen automatisch ab.</p>
+      <button id="produkte-oeffnen" type="button" class="zeilen-knopf karte">Produktliste bearbeiten<span class="pfeil">›</span></button>
+    </section>
+
+    <!-- Produktliste -->
+    <section id="ansicht-produkte" class="ansicht" hidden>
+      <div class="eingabe-zeile">
+        <label class="unsichtbar" for="produkt-suche">Produkt suchen</label>
+        <input id="produkt-suche" type="search" placeholder="Produkt suchen" autocomplete="off">
+        <button id="produkt-neu" type="button" class="plus-knopf" aria-label="Neues Produkt">+</button>
+      </div>
+      <p id="produkte-status" class="status"></p>
+      <div id="produkte-liste"></div>
+    </section>
+
+    <!-- Ein Produkt bearbeiten -->
+    <section id="ansicht-produkt" class="ansicht" hidden>
+      <form id="produkt-form" class="karte">
+        <label class="feld">Name<input id="pf-name" type="text" required maxlength="120"></label>
+        <p class="mini-titel">Wie wird es geteilt?</p>
+        <div id="pf-entscheidung" class="chips" role="group" aria-label="Wie wird es geteilt?">
+          <button type="button" class="chip" data-wert="Teilen">Teilen</button>
+          <button type="button" class="chip" data-wert="Privat">Privat</button>
+          <button type="button" class="chip" data-wert="Kommt drauf an">Kommt drauf an</button>
+        </div>
+        <label class="feld">Gruppe<input id="pf-gruppe" type="text" list="pf-gruppen" maxlength="60" placeholder="z. B. Käse"></label>
+        <datalist id="pf-gruppen"></datalist>
+        <label class="feld">Wörter auf dem Bon<input id="pf-stichwoerter" type="text" placeholder="z. B. gouda, goudascheiben" autocomplete="off"></label>
+        <p class="hinweis">Mit Komma trennen. Steht eines dieser Wörter auf dem Bon, erkennt die App das Produkt.</p>
+        <button id="pf-speichern" class="haupt">Speichern</button>
+        <p id="produkt-status" class="status"></p>
+      </form>
+      <button id="pf-loeschen" type="button" class="text-knopf gefahr">Produkt löschen</button>
     </section>
 
     <!-- Haushalt -->
@@ -389,8 +421,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=36"></script>
-  <script src="logic.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="logbuch.js?v=37"></script>
+  <script src="logic.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>

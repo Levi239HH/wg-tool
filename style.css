@@ -391,3 +391,20 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .bon-kopf-zeile:first-child { border-top: 0; }
 .bon-kopf-zeile span { color: var(--grau); }
 .bon-positionen li.geteilt > span:first-child { color: var(--gruen); }
+
+.produkt-wahl { margin-top: 8px; }
+.produkt-wahl input { width: 100%; }
+.wahl-treffer { margin-top: 6px; }
+.wahl-treffer:empty { display: none; }
+.gelernt { margin: 6px 0 0; font-size: 13px; color: var(--gruen); }
+.gelernt .text-knopf { font-size: 13px; padding: 0; min-height: 0; }
+.produkt-liste li { padding: 0 !important; }
+.produkt-zeile { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; background: none; border: 0; text-align: left; font: inherit; color: var(--text); }
+.produkt-zeile .name { min-width: 0; overflow-wrap: anywhere; }
+.marke { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--hintergrund); color: var(--grau); }
+.marke.teilen { background: var(--teilen-hell); color: #2f6b45; }
+.marke.fragen { background: var(--gruen-hell); color: var(--gruen); }
+#produkt-form .feld { margin-bottom: 12px; }
+#pf-entscheidung { margin-bottom: 12px; }
+#produkte-oeffnen { margin-top: 12px; }
+.gefahr { color: #b3261e; }

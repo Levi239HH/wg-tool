@@ -193,6 +193,7 @@ function doPost(e) {
     if (body.action === 'storno') { storniere_(body.id, body.von); return json_({ ok: true }); }
     if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
+    if (body.action === 'produkt') { aendereProdukt_(body); return json_({ ok: true, produkte: leseProdukte_() }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return json_({ ok: true, id, haushalt: leseHaushalt_() }); }
     if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
@@ -362,6 +363,54 @@ function neuesProdukt_(x) {
     'Bisher': 'aus der App', 'Notiz': x.notiz || '', 'Stichwörter': x.stichwoerter || ''
   }[k] || ''));
   p.appendRow(zeile);
+}
+
+/** Produktliste in der App bearbeiten (seit 4.3). Produkte werden über ihren Namen gefunden.
+ *  op: neu | aendern (alt = bisheriger Name) | stichwort (Bon-Wort an ein Produkt hängen) | loeschen */
+function aendereProdukt_(x) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const p = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_PRODUKTE);
+    const kopf = p.getRange(1, 1, 1, p.getLastColumn()).getValues()[0].map(String);
+    const spalte = (k) => { const i = kopf.indexOf(k); if (i < 0) throw new Error('Spalte „' + k + '“ fehlt im Blatt Produkte'); return i + 1; };
+    const namen = p.getLastRow() > 1 ? p.getRange(2, spalte('Produkt'), p.getLastRow() - 1, 1).getValues().map(r => String(r[0]).trim()) : [];
+    const zeileVon = (name) => { const i = namen.indexOf(String(name || '').trim()); if (i < 0) throw new Error('Produkt „' + name + '“ nicht gefunden'); return i + 2; };
+    const text = (v, n) => alsText_(String(v || '').trim().slice(0, n || 200));
+    const notiz = 'geändert von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy');
+    if (x.op === 'neu') {
+      const name = String(x.produkt && x.produkt.produkt || '').trim();
+      if (!name) throw new Error('Name fehlt');
+      if (namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      const q = x.produkt;
+      p.appendRow(kopf.map(k => ({ 'Produkt': text(name, 120), 'Entscheidung': q.entscheidung || 'Kommt drauf an', 'Gruppe': text(q.gruppe || 'Neu', 60),
+        'Bisher': 'aus der App', 'Notiz': 'von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy'),
+        'Stichwörter': text(q.stichwoerter) }[k] || '')));
+      return;
+    }
+    const z = zeileVon(x.alt || (x.produkt && x.produkt.produkt));
+    if (x.op === 'loeschen') { p.deleteRow(z); return; }
+    if (x.op === 'stichwort') {
+      const c = spalte('Stichwörter');
+      const alt = String(p.getRange(z, c).getValue() || '').split(',').map(w => w.trim()).filter(Boolean);
+      const neu = String(x.stichwort || '').trim().toLowerCase();
+      if (neu && alt.indexOf(neu) < 0) alt.push(neu);
+      p.getRange(z, c).setValue(alsText_(alt.join(', ')));
+      return;
+    }
+    if (x.op === 'aendern') {
+      const q = x.produkt || {};
+      const name = String(q.produkt || '').trim();
+      if (!name) throw new Error('Name fehlt');
+      if (name !== String(x.alt).trim() && namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      p.getRange(z, spalte('Produkt')).setValue(text(name, 120));
+      p.getRange(z, spalte('Entscheidung')).setValue(q.entscheidung || 'Kommt drauf an');
+      if (kopf.indexOf('Gruppe') >= 0) p.getRange(z, spalte('Gruppe')).setValue(text(q.gruppe, 60));
+      if (kopf.indexOf('Stichwörter') >= 0) p.getRange(z, spalte('Stichwörter')).setValue(text(q.stichwoerter));
+      if (kopf.indexOf('Notiz') >= 0) p.getRange(z, spalte('Notiz')).setValue(notiz);
+      return;
+    }
+    throw new Error('Unbekannte Änderung');
+  } finally { lock.releaseLock(); }
 }
 
 /** Einkaufsliste für eine Person: gemeinsame Einträge + ihre private Liste. Gelöschtes und alte Erledigte fallen weg. */

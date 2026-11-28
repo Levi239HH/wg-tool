@@ -104,4 +104,8 @@ pruefe('Schnell: zusammengefasst', WG.schnellVorschlaege(prod43, []), ['Käse', 
 pruefe('Schnell: Käse fehlt schon', WG.schnellVorschlaege(prod43, [{ name: 'Käse', status: 'fehlt' }]).includes('Käse'), false);
 pruefe('Bon hakt Käse und Veganer Aufschnitt ab', WG.einkaufTreffer([{ id: 'k', name: 'Käse', status: 'fehlt' }, { id: 'a', name: 'Veganer Aufschnitt', status: 'fehlt' }],
   ['GOUDA', 'HAUCHSCHN KH'], prod43).map(x => x.id), ['k', 'a']);
+pruefe('Bon-Stichwort', [WG.bonStichwort('HAUCHSCHN KH 1,59'), WG.bonStichwort('Champignon braun 250g'), WG.bonStichwort('NOUGAT BITS')], ['hauchschn kh', 'champignon braun', 'nougat bits']);
+pruefe('Produkt suchen', WG.sucheProdukte(prod43, 'auf', 3).map(p => p.produkt), [prod43[3].produkt]);
+pruefe('Produkt suchen über Stichwort', WG.sucheProdukte(prod43, 'gouda', 2).map(p => p.produkt)[0], prod43[0].produkt);
+pruefe('Gruppen, Neu zuerst', WG.produktGruppen([...prod43, { produkt: 'X', gruppe: 'Neu' }]).map(g => g.gruppe)[0], 'Neu');
 if (!ok) process.exitCode = 1;

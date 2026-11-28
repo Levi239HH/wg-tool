@@ -54,11 +54,11 @@
   // ---------- Ansichten ----------
   // Vier Bereiche unten (Start · Finanzen · Einkauf · Haushalt), Unterseiten mit „Zurück“
   const BEREICHE = ['start', 'konto', 'einkauf', 'haushalt'];
-  const ELTERN = { 'bon-details': 'bons', monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
+  const ELTERN = { produkte: 'einkauf', produkt: 'produkte', 'bon-details': 'bons', monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
     logbuch: 'einrichtung', feedback: 'einrichtung', bon: 'start', einrichtung: 'start' };
   const TITEL = { start: "Die Stressi's", konto: 'Finanzen', einkauf: 'Einkauf', haushalt: 'Haushalt', einrichtung: 'Einstellungen',
     protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
-    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht', 'bon-details': 'Bon' };
+    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht', 'bon-details': 'Bon', produkte: 'Produktliste', produkt: 'Produkt' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
@@ -70,6 +70,8 @@
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
+    produkte: 'Die Produktliste ist das Gedächtnis der App: Hier steht, was die WG teilt und an welchen Wörtern die App ein Produkt auf dem Bon erkennt. Änderungen landen sofort im Google Sheet und gelten für alle. Unter „Neu“ stehen Produkte, die noch jemand einsortieren sollte.',
+    produkt: '„Teilen“ = wird immer geteilt, „Privat“ = immer privat, „Kommt drauf an“ = die App fragt beim Bon nach. Die Wörter auf dem Bon dürfen auch abgekürzt sein, z. B. „hauchschn“.',
     bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons – antippen zeigt die geteilten Produkte.'
   };
   let aktuelleAnsicht = 'start';
@@ -529,15 +531,38 @@
           onclick: () => { e.antwort = e.antwort === wert ? null : wert; zeichnePositionen(); zeichneErgebnis(); } }, text);
         li.append(el('div', { class: 'antworten' }, antw('ich', 'Für mich'), antw('wg', 'Für die WG')));
         if (!e.produkt) {
+          li.append(produktWahl(e));
           li.append(el('label', { class: 'haken' }, el('input', { type: 'checkbox', checked: e.merken,
-            onchange: (ev) => { e.merken = ev.target.checked; } }), 'In der Produktliste merken'));
+            onchange: (ev) => { e.merken = ev.target.checked; } }), 'Als neues Produkt merken'));
         }
+      }
+      if (e.lernen && e.produkt === e.lernen.produkt) {
+        li.append(el('p', { class: 'gelernt' }, 'Merkt sich „' + e.lernen.stichwort + '“ für ' + WG.kurzname(e.lernen.produkt) + ' ',
+          el('button', { type: 'button', class: 'text-knopf', onclick: () => {
+            e.lernen = null; WG.aktualisiereZuordnung(e, zustand.produkte); zeichnePositionen(); zeichneErgebnis();
+          } }, 'rückgängig')));
       }
       if (!e.gehoertZu && geteilt === true && b.geteilt.length) li.append(aufteilung(e));
       return li;
     });
     $('positionen').replaceChildren(...liste);
     zeichneGeloeschte();
+  }
+
+  // Unbekannte Bonzeile einem bekannten Produkt zuordnen – die App merkt sich das Bonwort beim Speichern
+  function produktWahl(e) {
+    const treffer = el('div', { class: 'chips wahl-treffer' });
+    const zeigeTreffer = (q) => treffer.replaceChildren(...(q.trim() ? WG.sucheProdukte(zustand.produkte, q, 5) : []).map(p =>
+      el('button', { type: 'button', class: 'chip', onclick: () => {
+        e.produkt = p.produkt; e.regel = WG.regel(p.entscheidung); if (e.regel !== 'fragen') e.antwort = null;
+        e.merken = false;
+        const stichwort = WG.bonStichwort(e.text);
+        e.lernen = stichwort ? { produkt: p.produkt, stichwort } : null;
+        zeichnePositionen(); zeichneErgebnis();
+      } }, WG.kurzname(p.produkt))));
+    const feld = el('input', { type: 'search', placeholder: 'Ist das …? Produkt suchen', 'aria-label': 'Bekanntes Produkt suchen', autocomplete: 'off',
+      oninput: (ev) => zeigeTreffer(ev.target.value) });
+    return el('div', { class: 'produkt-wahl' }, feld, treffer);
   }
 
   /** Gelöschte Zeilen dieses Bons – mit „Wiederherstellen“ an der alten Stelle. */
@@ -677,6 +702,11 @@
         await sende({ action: 'addProdukt', produkt: { produkt: e.text, entscheidung: e.antwort === 'wg' ? 'Teilen' : 'Privat',
           stichwoerter: e.text.toLowerCase(), notiz: 'von ' + zustand.einstellungen.ich + ' am ' + new Date().toLocaleDateString('de-DE') } });
       }
+      const lernen = b.eintraege.filter(e => e.lernen && e.produkt === e.lernen.produkt);
+      for (const e of lernen) {
+        try { await sende({ action: 'produkt', op: 'stichwort', alt: e.lernen.produkt, stichwort: e.lernen.stichwort, von: zustand.einstellungen.ich }); } catch (err) { /* nicht schlimm */ }
+      }
+      if (lernen.length || neu.length) ladeProdukte();
       b.gespeichert = true;
       loescheEntwurf(b.id);
       $('bon-verwerfen').hidden = true;
@@ -1310,6 +1340,74 @@
         x.kommentar ? '✎' : '+ Notiz'),
       el('button', { type: 'button', class: 'weg-knopf', 'aria-label': '„' + x.name + '“ löschen', onclick: () => loescheEinkauf(x) }, '×'));
   }
+  // ---------- Produktliste bearbeiten (4.3) ----------
+  let produktInArbeit = null;   // null = neues Produkt, sonst das Produkt-Objekt
+  function zeichneProdukte() {
+    const q = $('produkt-suche').value;
+    const liste = q.trim() ? [{ gruppe: 'Treffer', produkte: WG.sucheProdukte(zustand.produkte, q) }] : WG.produktGruppen(zustand.produkte);
+    const zeile = (p) => el('li', {}, el('button', { type: 'button', class: 'produkt-zeile', onclick: () => oeffneProdukt(p) },
+      el('span', { class: 'name' }, p.produkt),
+      el('span', { class: 'marke ' + WG.regel(p.entscheidung) }, WG.regel(p.entscheidung) === 'teilen' ? 'Teilen' : WG.regel(p.entscheidung) === 'privat' ? 'Privat' : 'Fragen')));
+    $('produkte-liste').replaceChildren(...liste.filter(g => g.produkte.length).map(g => el('div', { class: 'karte liste-karte' },
+      el('div', { class: 'karten-kopf' }, el('h2', {}, g.gruppe), el('span', { class: 'klein' }, String(g.produkte.length))),
+      el('ul', { class: 'zeilen-liste produkt-liste' }, ...g.produkte.map(zeile)))),
+      ...(q.trim() && !liste[0].produkte.length ? [el('p', { class: 'hinweis' }, 'Nichts gefunden – mit + legst du „' + q.trim() + '“ neu an.')] : []));
+  }
+  function oeffneProdukte() {
+    zeige('produkte');
+    zeichneProdukte();
+    ladeProdukte().then(() => { if (aktuelleAnsicht === 'produkte') zeichneProdukte(); }).catch(() => {});
+  }
+  function oeffneProdukt(p) {
+    produktInArbeit = p || null;
+    zeige('produkt');
+    $('seiten-titel').textContent = p ? WG.kurzname(p.produkt) : 'Neues Produkt';
+    $('pf-name').value = p ? p.produkt : $('produkt-suche').value.trim();
+    $('pf-gruppe').value = p ? (p.gruppe || '') : '';
+    $('pf-stichwoerter').value = p ? (p.stichwoerter || '') : '';
+    setzeEntscheidung(p ? (WG.regel(p.entscheidung) === 'teilen' ? 'Teilen' : WG.regel(p.entscheidung) === 'privat' ? 'Privat' : 'Kommt drauf an') : 'Teilen');
+    $('pf-gruppen').replaceChildren(...[...new Set(zustand.produkte.map(x => x.gruppe).filter(Boolean))].sort().map(g => el('option', { value: g })));
+    $('pf-loeschen').hidden = !p;
+    status('produkt-status', '');
+  }
+  function setzeEntscheidung(wert) {
+    for (const k of $('pf-entscheidung').querySelectorAll('button')) {
+      k.classList.toggle('an', k.dataset.wert === wert); k.setAttribute('aria-pressed', String(k.dataset.wert === wert));
+    }
+  }
+  $('pf-entscheidung').addEventListener('click', (ev) => { const k = ev.target.closest('button'); if (k) setzeEntscheidung(k.dataset.wert); });
+  $('produkte-oeffnen').addEventListener('click', oeffneProdukte);
+  $('produkt-suche').addEventListener('input', zeichneProdukte);
+  $('produkt-neu').addEventListener('click', () => oeffneProdukt(null));
+  $('produkt-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const an = $('pf-entscheidung').querySelector('.an');
+    const neu = { produkt: $('pf-name').value.trim(), entscheidung: an ? an.dataset.wert : 'Kommt drauf an',
+      gruppe: $('pf-gruppe').value.trim(), stichwoerter: $('pf-stichwoerter').value.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).join(', ') };
+    if (!neu.produkt) return status('produkt-status', 'Bitte einen Namen eintragen.', 'fehler');
+    $('pf-speichern').disabled = true;
+    status('produkt-status', 'Speichere …');
+    try {
+      const j = await sende({ action: 'produkt', op: produktInArbeit ? 'aendern' : 'neu', alt: produktInArbeit && produktInArbeit.produkt, produkt: neu, von: zustand.einstellungen.ich });
+      if (!j.produkte) throw new Error('Dafür braucht es das neue Apps Script');
+      zustand.produkte = j.produkte; sichere(PRODUKTE_CACHE, j.produkte);
+      zeige('produkte'); zeichneProdukte();
+      status('produkte-status', '„' + neu.produkt + '“ gespeichert.', 'gut');
+    } catch (e) {
+      status('produkt-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+    } finally { $('pf-speichern').disabled = false; }
+  });
+  $('pf-loeschen').addEventListener('click', async () => {
+    const p = produktInArbeit;
+    if (!p || !confirm('„' + p.produkt + '“ aus der Produktliste löschen? Die App fragt dann beim Bon wieder nach.')) return;
+    try {
+      const j = await sende({ action: 'produkt', op: 'loeschen', alt: p.produkt, von: zustand.einstellungen.ich });
+      zustand.produkte = j.produkte || zustand.produkte.filter(x => x !== p); sichere(PRODUKTE_CACHE, zustand.produkte);
+      zeige('produkte'); zeichneProdukte();
+      status('produkte-status', '„' + p.produkt + '“ gelöscht.', 'gut');
+    } catch (e) { status('produkt-status', 'Nicht gelöscht: ' + e.message, 'fehler'); }
+  });
+
   function zeichneEinkauf() {
     const ich = zustand.einstellungen.ich;
     const liste = zustand.einkauf.filter(x => x.liste === listenName());

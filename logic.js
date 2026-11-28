@@ -419,6 +419,36 @@
   }
 
   // ---------- Einkaufsliste ----------
+  /** Produkte für Suche/Auswahl: Treffer im Namen, in der Gruppe oder in den Stichwörtern, beste zuerst. */
+  function sucheProdukte(produkte, text, anzahl) {
+    const q = normalisiere(text).trim();
+    const liste = (produkte || []).map(p => {
+      if (!q) return { p, punkte: 1 };
+      const name = normalisiere(p.produkt), rest = normalisiere((p.gruppe || '') + ' ' + (p.stichwoerter || ''));
+      const punkte = name.startsWith(' ' + q) ? 4 : name.includes(' ' + q) ? 3 : name.includes(q) ? 2 : rest.includes(q) ? 1 : 0;
+      return { p, punkte };
+    }).filter(x => x.punkte > 0);
+    liste.sort((a, b) => b.punkte - a.punkte || String(a.p.produkt).localeCompare(String(b.p.produkt), 'de'));
+    return liste.slice(0, anzahl || liste.length).map(x => x.p);
+  }
+  /** Produktliste nach Gruppen, „Neu“ zuerst (die sollte jemand einsortieren), Rest alphabetisch. */
+  function produktGruppen(produkte) {
+    const map = new Map();
+    for (const p of produkte || []) {
+      const g = String(p.gruppe || '').trim() || 'Ohne Gruppe';
+      if (!map.has(g)) map.set(g, []);
+      map.get(g).push(p);
+    }
+    const namen = [...map.keys()].sort((a, b) => (a === 'Neu' ? -1 : b === 'Neu' ? 1 : a.localeCompare(b, 'de')));
+    return namen.map(g => ({ gruppe: g, produkte: map.get(g).sort((a, b) => String(a.produkt).localeCompare(String(b.produkt), 'de')) }));
+  }
+  /** Bon-Zeile → Stichwort fürs Produkt: Kleinbuchstaben, ohne Zahlen/Mengen („HAUCHSCHN KH 1,59“ → „hauchschn kh“). */
+  function bonStichwort(text) {
+    return String(text || '').toLowerCase()
+      .replace(/\d+([.,]\d+)?\s*(kg|g|l|ml|stk|st|x|%)?\b/g, ' ')
+      .replace(/[^a-zäöüß ]+/g, ' ').split(' ').filter(w => w.length >= 2).join(' ').trim();
+  }
+
   /** Name auf der Einkaufsliste: ähnliche Sorten zusammengefasst (von Levi so gewünscht), sonst Kurzname. */
   function einkaufsName(p) {
     const name = String(p && p.produkt || ''), gruppe = String(p && p.gruppe || '');
@@ -529,7 +559,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, einkaufsName, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);
