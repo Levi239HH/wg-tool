@@ -17,6 +17,8 @@ const BLATT_POSITIONEN = 'Positionen';
 const KOPF_BONS = ['Bon-ID', 'Datum', 'Laden', 'Bonsumme', 'Bonus', 'Gemeinsam', 'Pro Person',
   'Bezahlt von', 'Geteilt mit', 'Eingetragen von', 'Erstellt am', 'Splitwise'];
 const KOPF_POSITIONEN = ['Bon-ID', 'Artikel', 'Preis', 'Entscheidung', 'Grund'];
+const BLATT_FEEDBACK = 'Feedback';
+const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 
 // Stichwörter, mit denen die App Bonzeilen den Produkten zuordnet.
 // Ein Stichwort passt, wenn ein Wort auf dem Bon damit anfängt (Groß-/Kleinschreibung egal, ä = ae).
@@ -117,6 +119,7 @@ function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   blattMitKopf_(ss, BLATT_BONS, KOPF_BONS);
   blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
+  blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK);
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
   if (!p) throw new Error('Blatt „' + BLATT_PRODUKTE + '“ fehlt. Bitte das Produkt-Blatt so benennen.');
@@ -162,6 +165,7 @@ function doPost(e) {
   try {
     if (body.action === 'saveBon') return json_({ ok: true, id: speichereBon_(body.bon, body.positionen) });
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
+    if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
   } catch (err) {
     return json_({ ok: false, fehler: String(err) });
@@ -240,6 +244,13 @@ function speichereBon_(bon, positionen) {
   const zeilen = (positionen || []).map(x => [id, x.artikel, x.preis, x.entscheidung, x.grund]);
   if (zeilen.length) pos.getRange(pos.getLastRow() + 1, 1, zeilen.length, KOPF_POSITIONEN.length).setValues(zeilen);
   return id;
+}
+
+function speichereFeedback_(f) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK).appendRow([
+    new Date(), f.von || '', f.art || '', String(f.text || '').slice(0, 5000), f.version || '', f.geraet || '', 'neu'
+  ]);
 }
 
 function neuesProdukt_(x) {

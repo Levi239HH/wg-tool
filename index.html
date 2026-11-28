@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <header class="leiste">
@@ -41,9 +41,34 @@
       <button id="neuer-bon" class="haupt gross">📷 Neuer Bon</button>
       <h2 id="entwuerfe-titel" hidden>Entwürfe</h2>
       <ul id="entwuerfe" class="liste"></ul>
+      <button id="neu-hinweis" class="neu-hinweis" hidden></button>
       <h2>Zuletzt eingetragen</h2>
       <p id="verlauf-status" class="status"></p>
       <ul id="verlauf" class="liste"></ul>
+      <div class="fuss-links">
+        <button id="feedback-oeffnen" class="zweit">💬 Idee oder Problem melden</button>
+        <button id="logbuch-oeffnen" class="text-knopf">Was ist neu? <span id="app-version"></span></button>
+      </div>
+    </section>
+
+    <!-- Logbuch -->
+    <section id="ansicht-logbuch" class="ansicht" hidden>
+      <h2>Was ist neu?</h2>
+      <div id="logbuch"></div>
+    </section>
+
+    <!-- Feedback -->
+    <section id="ansicht-feedback" class="ansicht" hidden>
+      <div class="karte">
+        <h2>Idee oder Problem melden</h2>
+        <p class="hinweis">Was fehlt, was nervt, was klappt nicht? Je genauer, desto besser – z. B. bei welchem Bon und welcher Zeile.</p>
+        <div class="feld">Art
+          <div id="feedback-art" class="chips"></div>
+        </div>
+        <textarea id="feedback-text" rows="6" placeholder="Deine Nachricht"></textarea>
+        <button id="feedback-senden" class="haupt">Senden</button>
+        <p id="feedback-status" class="status"></p>
+      </div>
     </section>
 
     <!-- Bon -->
@@ -117,7 +142,8 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logic.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="logbuch.js?v=11"></script>
+  <script src="logic.js?v=11"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>

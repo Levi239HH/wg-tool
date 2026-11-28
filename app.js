@@ -101,6 +101,7 @@
   async function zeigeStart() {
     zeige('start');
     zeichneEntwuerfe();
+    zeigeNeuHinweis();
     status('verlauf-status', 'Lade …');
     try {
       ladeProdukte().catch(() => {});
@@ -532,6 +533,63 @@
   $('entwurf-knopf').addEventListener('click', () => {
     sichereEntwurf();
     zeigeStart();
+  });
+
+  // ---------- Logbuch ----------
+  const LOGBUCH = window.WG_LOGBUCH || [];
+  const VERSION = LOGBUCH.length ? LOGBUCH[0].version : '';
+  const GESEHEN = 'wgtool-gesehene-version';
+  $('app-version').textContent = VERSION ? '· Version ' + VERSION : '';
+  function zeigeNeuHinweis() {
+    const h = $('neu-hinweis');
+    const gesehen = lade(GESEHEN) || (LOGBUCH[1] && LOGBUCH[1].version) || VERSION; // ohne Eintrag: nur das letzte Update zeigen
+    const neu = LOGBUCH.filter(l => vergleicheVersion(l.version, gesehen) > 0);
+    h.hidden = !neu.length;
+    if (neu.length) h.textContent = '✨ Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
+  }
+  function vergleicheVersion(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; }
+    return 0;
+  }
+  function zeigeLogbuch() {
+    sichere(GESEHEN, VERSION);
+    $('logbuch').replaceChildren(...LOGBUCH.map(l => el('div', { class: 'log-eintrag' },
+      el('h3', {}, 'Version ' + l.version + ' ', el('span', {}, '· ' + l.datum)),
+      el('ul', {}, ...l.punkte.map(p => el('li', {}, p))))));
+    zeige('logbuch');
+  }
+  $('logbuch-oeffnen').addEventListener('click', zeigeLogbuch);
+  $('neu-hinweis').addEventListener('click', zeigeLogbuch);
+
+  // ---------- Feedback ----------
+  let feedbackArt = ['Idee'];
+  function zeichneFeedbackArt() {
+    chips($('feedback-art'), ['Idee', 'Problem', 'Sonstiges'], feedbackArt, false, (n) => { feedbackArt = n; zeichneFeedbackArt(); });
+  }
+  $('feedback-oeffnen').addEventListener('click', () => {
+    zeichneFeedbackArt();
+    $('feedback-text').value = lade('wgtool-feedback-entwurf') || '';
+    status('feedback-status', '');
+    $('feedback-senden').disabled = false;
+    zeige('feedback');
+  });
+  $('feedback-text').addEventListener('input', (e) => { sichere('wgtool-feedback-entwurf', e.target.value); $('feedback-senden').disabled = false; });
+  $('feedback-senden').addEventListener('click', async () => {
+    const text = $('feedback-text').value.trim();
+    if (!text) return $('feedback-text').focus();
+    $('feedback-senden').disabled = true;
+    status('feedback-status', 'Sende …');
+    try {
+      await sende({ action: 'feedback', feedback: { von: zustand.einstellungen.ich, art: feedbackArt[0], text, version: VERSION,
+        geraet: navigator.userAgent.includes('iPhone') ? 'iPhone' : navigator.userAgent.includes('Android') ? 'Android' : 'Computer' } });
+      $('feedback-text').value = '';
+      sichere('wgtool-feedback-entwurf', '');
+      status('feedback-status', 'Danke! Deine Nachricht ist im Sheet unter „Feedback“ gespeichert.', 'gut');
+    } catch (e) {
+      $('feedback-senden').disabled = false;
+      status('feedback-status', 'Nicht gesendet: ' + e.message + ' – dein Text bleibt erhalten.', 'fehler');
+    }
   });
 
   // ---------- Navigation ----------

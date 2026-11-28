@@ -1,0 +1,29 @@
+// Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
+window.WG_LOGBUCH = [
+  { version: '1.6', datum: '28.11.2026', punkte: [
+    'Neu: „Was ist neu“ – dieses Logbuch mit allen Updates.',
+    'Neu: „Idee oder Problem melden“ – Vorschläge direkt aus der App schicken.'
+  ] },
+  { version: '1.5', datum: '28.11.2026', punkte: [
+    'Gelöschte Zeilen lassen sich unter „Gelöschte Zeilen“ wiederherstellen.'
+  ] },
+  { version: '1.4', datum: '28.11.2026', punkte: [
+    'Fotos werden jetzt mit Googles Texterkennung gelesen – deutlich genauer, auch bei zerknitterten Bons.',
+    'Foto direkt aufnehmen oder aus der Galerie wählen.'
+  ] },
+  { version: '1.3', datum: '28.11.2026', punkte: [
+    'Entwürfe: Angefangene Bons werden automatisch gesichert und stehen auf der Startseite.'
+  ] },
+  { version: '1.2', datum: '28.11.2026', punkte: [
+    'Einzelne Artikel können nur durch 2 geteilt werden (÷3 / ÷2 pro Artikel).',
+    'Private Artikel haben das Häkchen „Dieses Mal geteilt“.',
+    'Ergebnis zeigt den Betrag pro Person und einen Splitwise-Text pro Gruppe.'
+  ] },
+  { version: '1.1', datum: '28.11.2026', punkte: [
+    'Bontext einfügen (iPhone Live Text) als zweiter Weg.',
+    'Unleserliche Preise werden markiert; ein einzelner fehlender Preis wird aus der Bonsumme ergänzt.'
+  ] },
+  { version: '1.0', datum: '28.11.2026', punkte: [
+    'Erste Version: Bon einlesen, nach Produktliste einordnen, Splitwise-Text kopieren, im Sheet speichern.'
+  ] }
+];

@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --gruen: #2f6b4f;
   --gruen-hell: #e3f1e8;
@@ -119,3 +120,14 @@ button { font: inherit; cursor: pointer; }
 .geloescht-zeile { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--grau); padding: 2px 0; }
 .geloescht-zeile span:first-child { flex: 1; text-decoration: line-through; }
 .geloescht-zeile .text-knopf { padding: 4px 0; font-size: 14px; }
+
+.fuss-links { margin-top: 24px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.fuss-links .text-knopf { text-align: center; }
+#app-version { color: var(--grau); font-size: 13px; }
+.neu-hinweis { display: block; width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--gruen);
+  background: var(--gruen-hell); color: var(--text); text-align: left; font-size: 15px; }
+.log-eintrag { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.log-eintrag h3 { font-size: 15px; margin: 0 0 6px; }
+.log-eintrag h3 span { color: var(--grau); font-weight: 400; font-size: 13px; }
+.log-eintrag ul { margin: 0; padding-left: 18px; font-size: 15px; }
+#feedback-text { margin-bottom: 10px; }
