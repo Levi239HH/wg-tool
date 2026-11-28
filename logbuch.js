@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.8', datum: '28.11.2026', punkte: [
+    'Bon scannen: Ganz unten kannst du einen Bon jetzt jederzeit verwerfen.',
+    'Angefangene Bons findest du auch oben auf der Bon-Seite und unter Finanzen → Bons – zum Weitermachen oder Löschen.'
+  ] },
   { version: '3.7', datum: '28.11.2026', punkte: [
     'Updates ohne Neuinstallieren: Gibt es eine neue Version, erscheint oben „Neue Version – tippen zum Aktualisieren“.'
   ] },

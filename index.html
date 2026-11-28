@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=29">
+  <link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
   <header class="leiste">
@@ -137,6 +137,11 @@
 
     <!-- Bons -->
     <section id="ansicht-bons" class="ansicht" hidden>
+      <div id="bons-entwuerfe-bereich" hidden>
+        <h2>Angefangen</h2>
+        <ul id="bons-entwuerfe" class="liste"></ul>
+        <h2>Gespeichert</h2>
+      </div>
       <p id="verlauf-status" class="status"></p>
       <ul id="verlauf" class="liste"></ul>
     </section>
@@ -290,6 +295,11 @@
 
     <!-- Bon -->
     <section id="ansicht-bon" class="ansicht" hidden>
+      <div id="bon-entwuerfe-karte" class="karte" hidden>
+        <h2>Angefangene Bons</h2>
+        <p class="hinweis">Weitermachen oder löschen. Der Bon, an dem du gerade bist, wird dabei als Entwurf gesichert.</p>
+        <ul id="bon-entwuerfe" class="liste"></ul>
+      </div>
       <div class="karte">
         <h2>1 · Wer und mit wem?</h2>
         <div class="feld">Bezahlt von
@@ -356,6 +366,7 @@
           <p id="speicher-status" class="status"></p>
         </div>
       </div>
+      <button id="bon-verwerfen" class="text-knopf loeschen-knopf">Bon verwerfen</button>
     </section>
   </main>
 
@@ -367,8 +378,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=29"></script>
-  <script src="logic.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="logbuch.js?v=30"></script>
+  <script src="logic.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

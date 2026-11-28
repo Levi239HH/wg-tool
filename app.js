@@ -69,7 +69,8 @@
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Zahl zurück oder trag eine Zahlung ein. Danach stimmt der Kontostand sofort für alle.',
-    bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht.'
+    bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
+    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons.'
   };
   let aktuelleAnsicht = 'start';
   function zeige(name) {
@@ -229,21 +230,29 @@
     delete alle[id];
     sichere(ENTWUERFE, alle);
   }
+  // Angefangene Bons: unter „Für dich“, oben auf der Bon-Seite und unter Finanzen → Bons
+  function entwurfZeile(d) {
+    const r = WG.rechne(d.eintraege, d.geteilt, d.bonusCent);
+    const zeit = new Date(d.geaendert).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return el('li', { class: 'entwurf' },
+      el('button', { type: 'button', class: 'entwurf-oeffnen', onclick: () => oeffneEntwurf(d.id) },
+        el('strong', {}, (d.laden || 'Bon') + (d.datum ? ' · ' + d.datum : '') + ' – weitermachen ›'),
+        el('div', { class: 'klein' }, d.eintraege.length + ' Positionen · ' + (r.offen ? r.offen + ' offen · ' : '') + 'zuletzt ' + zeit)),
+      el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Entwurf „' + (d.laden || 'Bon') + '“ löschen',
+        onclick: () => { if (confirm('Angefangenen Bon „' + (d.laden || 'Bon') + '“ löschen?')) { loescheEntwurf(d.id); zeichneEntwuerfe(); } } }, '×'));
+  }
   function zeichneEntwuerfe() {
     const liste = Object.values(ladeEntwuerfe()).sort((a, b) => b.geaendert - a.geaendert);
-    $('entwuerfe').replaceChildren(...liste.map(d => {
-      const r = WG.rechne(d.eintraege, d.geteilt, d.bonusCent);
-      const zeit = new Date(d.geaendert).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      return el('li', { class: 'entwurf' },
-        el('button', { type: 'button', class: 'entwurf-oeffnen', onclick: () => oeffneEntwurf(d.id) },
-          el('strong', {}, (d.laden || 'Bon') + (d.datum ? ' · ' + d.datum : '')),
-          el('div', { class: 'klein' }, d.eintraege.length + ' Positionen · ' + (r.offen ? r.offen + ' offen · ' : '') + 'zuletzt ' + zeit)),
-        el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Entwurf löschen',
-          onclick: () => { if (confirm('Entwurf „' + (d.laden || 'Bon') + '“ löschen?')) { loescheEntwurf(d.id); zeichneEntwuerfe(); } } }, '×'));
-    }));
+    $('entwuerfe').replaceChildren(...liste.map(entwurfZeile));
+    const andere = liste.filter(d => !zustand.bon || d.id !== zustand.bon.id);
+    $('bon-entwuerfe').replaceChildren(...andere.map(entwurfZeile));
+    $('bon-entwuerfe-karte').hidden = !andere.length;
+    $('bons-entwuerfe').replaceChildren(...liste.map(entwurfZeile));
+    $('bons-entwuerfe-bereich').hidden = !liste.length;
     zeichneFuerDich();
   }
   function oeffneEntwurf(id) {
+    if (zustand.bon && zustand.bon.id !== id && !$('ansicht-bon').hidden) sichereEntwurf();   // aktuellen Bon nicht verlieren
     const d = ladeEntwuerfe()[id];
     if (!d) return zeichneEntwuerfe();
     zustand.bon = d;
@@ -253,6 +262,8 @@
     zeichneKopf();
     if (d.eintraege.length || d.laden) zeigeBonInhalt(); else $('bon-inhalt').hidden = true;
     zeige('bon');
+    zeichneEntwuerfe();
+    $('bon-verwerfen').hidden = false;
   }
 
   // ---------- Bon ----------
@@ -265,6 +276,8 @@
     status('speicher-status', '');
     zeichneKopf();
     zeige('bon');
+    zeichneEntwuerfe();
+    $('bon-verwerfen').hidden = false;
   }
   function zeichneKopf() {
     const b = zustand.bon;
@@ -620,6 +633,7 @@
       }
       b.gespeichert = true;
       loescheEntwurf(b.id);
+      $('bon-verwerfen').hidden = true;
       const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id, b.datum);
       status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
         + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');
@@ -631,6 +645,14 @@
     }
   });
 
+  $('bon-verwerfen').addEventListener('click', () => {
+    const b = zustand.bon;
+    if (!b || b.gespeichert) return;
+    if (!confirm('Diesen Bon verwerfen? Alles, was du bisher eingetragen hast, wird gelöscht.')) return;
+    loescheEntwurf(b.id);
+    zustand.bon = null;
+    zeigeStart();
+  });
   $('entwurf-knopf').addEventListener('click', () => {
     sichereEntwurf();
     zeigeStart();
@@ -869,7 +891,7 @@
   $('kontostand-karte').addEventListener('click', zeigeFinanzen);
   $('neuer-bon-2').addEventListener('click', () => neuerBon());
   $('verlauf-oeffnen').addEventListener('click', () => { zeige('verlauf'); zeichneKonto(); });
-  $('bons-oeffnen').addEventListener('click', () => { zeige('bons'); ladeBons(); });
+  $('bons-oeffnen').addEventListener('click', () => { zeige('bons'); zeichneEntwuerfe(); ladeBons(); });
   $('monate-oeffnen').addEventListener('click', () => { zeige('monate'); zeichneMonate(); });
   function zeichneMonate() {
     const k = zustand.konto;
