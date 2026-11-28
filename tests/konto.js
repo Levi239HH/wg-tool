@@ -76,4 +76,14 @@ pruefe('Emil da am 8.12.', WG.abwesend(hh, 'Emil', '20261208'), false);
 pruefe('Wer ist zu Hause', WG.zuhauseStatus(hh[1], hh), { Levi: 'offen', Emil: 'weg', Rieke: 'nein' });
 pruefe('Diese Woche', WG.anstehend(hh, '20261201', '20261207').map(x => x.id), ['w', 't']);
 pruefe('tagPlus', WG.tagPlus('20261228', 6), '20270103');
+// Monatsübersicht (erfundene Zahlen)
+const mu = WG.monatsUebersicht([
+  { datum: '02.11.2026', art: 'Bon', betrag: 1100, bezahltVon: 'Levi', salden: { Levi: 650, Emil: -450, Rieke: -200 } },
+  { datum: '20.11.2026', art: 'Ausgabe', betrag: 900, bezahltVon: 'Emil', salden: { Levi: -300, Emil: 600, Rieke: -300 } },
+  { datum: '21.11.2026', art: 'Ausgleich', betrag: 500, bezahltVon: 'Emil', salden: { Levi: -500, Emil: 500, Rieke: 0 } },
+  { datum: '01.12.2026', art: 'Bon', betrag: 300, bezahltVon: 'Rieke', salden: { Levi: -100, Emil: -100, Rieke: 200 }, storniert: 'storniert' }
+]);
+pruefe('Monat: nur Bons/Ausgaben, ohne Storno', mu.map(m => [m.monat, m.summe, m.anzahl]), [['202611', 2000, 2]]);
+pruefe('Monat: bezahlt', mu[0].bezahlt, { Levi: 1100, Emil: 900, Rieke: 0 });
+pruefe('Monat: Anteile', mu[0].anteil, { Levi: 750, Emil: 750, Rieke: 500 });
 if (!ok) process.exitCode = 1;

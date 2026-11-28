@@ -335,6 +335,27 @@
     return paar;
   }
 
+  // ---------- Monatsübersicht ----------
+  /** Gemeinsame Ausgaben pro Monat aus Bons und Ausgaben ohne Bon (ohne Startstand, Ausgleiche, Stornos).
+   *  buchungen: { datum: 'TT.MM.JJJJ', art, betrag (Cent), bezahltVon, salden (Cent), storniert }
+   *  Anteil einer Person = was sie bezahlt hat minus ihre Saldo-Änderung. Neueste Monate zuerst. */
+  function monatsUebersicht(buchungen) {
+    const monate = {};
+    for (const b of buchungen || []) {
+      if (b.storniert || (b.art !== 'Bon' && b.art !== 'Ausgabe')) continue;
+      const k = tagKey(b.datum).slice(0, 6);
+      if (!k) continue;
+      const m = monate[k] || (monate[k] = { monat: k, summe: 0, anzahl: 0, bezahlt: {}, anteil: {} });
+      m.summe += b.betrag || 0; m.anzahl++;
+      PERSONEN.forEach(p => {
+        const bezahlt = p === b.bezahltVon ? (b.betrag || 0) : 0;
+        m.bezahlt[p] = (m.bezahlt[p] || 0) + bezahlt;
+        m.anteil[p] = (m.anteil[p] || 0) + bezahlt - ((b.salden && b.salden[p]) || 0);
+      });
+    }
+    return Object.values(monate).sort((a, b) => b.monat.localeCompare(a.monat));
+  }
+
   // ---------- Haushalt ----------
   /** „TT.MM.JJJJ“ oder „JJJJ-MM-TT“ → „JJJJMMTT“ ('' wenn kein Datum). */
   function tagKey(text) {
@@ -475,7 +496,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

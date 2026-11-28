@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
   <header class="leiste">
@@ -124,6 +124,7 @@
         <button id="verlauf-oeffnen" class="zeilen-knopf">Verlauf<span class="pfeil">›</span></button>
         <button id="protokoll-oeffnen" class="zeilen-knopf">Protokoll <span id="protokoll-neu" class="neu-marke" hidden></span><span class="pfeil">›</span></button>
         <button id="bons-oeffnen" class="zeilen-knopf">Bons<span class="pfeil">›</span></button>
+        <button id="monate-oeffnen" class="zeilen-knopf">Monatsübersicht<span class="pfeil">›</span></button>
       </div>
     </section>
 
@@ -137,6 +138,12 @@
     <section id="ansicht-bons" class="ansicht" hidden>
       <p id="verlauf-status" class="status"></p>
       <ul id="verlauf" class="liste"></ul>
+    </section>
+
+    <!-- Monatsübersicht -->
+    <section id="ansicht-monate" class="ansicht" hidden>
+      <p class="hinweis">Gemeinsame Ausgaben aus Bons und Ausgaben ohne Bon – ohne Startstand und Ausgleiche.</p>
+      <div id="monate"></div>
     </section>
 
     <!-- Einkauf -->
@@ -363,8 +370,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=22"></script>
-  <script src="logic.js?v=22"></script>
-  <script src="app.js?v=22"></script>
+  <script src="logbuch.js?v=23"></script>
+  <script src="logic.js?v=23"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

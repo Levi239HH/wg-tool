@@ -54,11 +54,11 @@
   // ---------- Ansichten ----------
   // Vier Bereiche unten (Start · Finanzen · Einkauf · Haushalt), Unterseiten mit „Zurück“
   const BEREICHE = ['start', 'konto', 'einkauf', 'haushalt'];
-  const ELTERN = { eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
+  const ELTERN = { monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
     logbuch: 'einrichtung', feedback: 'einrichtung', bon: 'start', einrichtung: 'start' };
   const TITEL = { start: "Die Stressi's", konto: 'Finanzen', einkauf: 'Einkauf', haushalt: 'Haushalt', einrichtung: 'Einstellungen',
     protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
-    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag' };
+    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. Mit „Kontostand ausgleichen“ zahlst du zurück oder trägst eine Zahlung ein.',
@@ -66,6 +66,7 @@
     haushalt: 'Hinweise ohne Datum bleiben, bis jemand „Erledigt“ tippt – mit „Termin geben“ wird daraus ein Termin. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt), Abwesenheit (wer wann weg ist) oder Hinweis ohne Datum.',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
+    monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Zahl zurück oder trag eine Zahlung ein. Danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht.'
@@ -659,6 +660,7 @@
       if (lade(PROTOKOLL_GESEHEN) == null) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
       zeichneKontostand();
       if (!$('ansicht-konto').hidden || !$('ansicht-verlauf').hidden) zeichneKonto();
+      if (!$('ansicht-monate').hidden) zeichneMonate();
     } catch (e) {
       $('kontostand').replaceChildren(el('p', { class: 'status fehler' }, 'Kontostand nicht erreichbar: ' + e.message));
     }
@@ -868,6 +870,25 @@
   $('neuer-bon-2').addEventListener('click', () => neuerBon());
   $('verlauf-oeffnen').addEventListener('click', () => { zeige('verlauf'); zeichneKonto(); });
   $('bons-oeffnen').addEventListener('click', () => { zeige('bons'); ladeBons(); });
+  $('monate-oeffnen').addEventListener('click', () => { zeige('monate'); zeichneMonate(); });
+  function zeichneMonate() {
+    const k = zustand.konto;
+    if (!k) return;
+    const liste = WG.monatsUebersicht(k.buchungen.map(b => {
+      const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); });
+      return { ...b, betrag: euroZuCent(b.betrag), salden: c };
+    }));
+    const ich = zustand.einstellungen.ich;
+    $('monate').replaceChildren(...(liste.length ? liste.map(m => {
+      const name = new Date(Number(m.monat.slice(0, 4)), Number(m.monat.slice(4, 6)) - 1, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+      return el('div', { class: 'karte monat-karte' },
+        el('div', { class: 'karten-kopf' }, el('h2', {}, name), el('span', { class: 'klein' }, m.anzahl + (m.anzahl === 1 ? ' Eintrag' : ' Einträge'))),
+        el('p', { class: 'monat-summe' }, WG.euro(m.summe) + ' gemeinsam'),
+        el('div', { class: 'monat-tabelle' },
+          el('span', { class: 'kopf' }, ''), el('span', { class: 'kopf' }, 'bezahlt'), el('span', { class: 'kopf' }, 'Anteil'),
+          ...WG.PERSONEN.flatMap(p => [el('span', { class: p === ich ? 'ich' : '' }, p), el('span', {}, WG.euro(m.bezahlt[p] || 0)), el('span', {}, WG.euro(m.anteil[p] || 0))])));
+    }) : [el('p', { class: 'hinweis' }, 'Noch keine Bons oder Ausgaben eingetragen.')]));
+  }
   $('neues-alle').addEventListener('click', () => oeffneProtokoll());
 
   // ---------- Gruppenschulden vereinfachen ----------
