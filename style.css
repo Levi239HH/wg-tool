@@ -434,3 +434,5 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 #update-ergebnis { margin-left: auto; }
 
 .neu-eintragen #neu-art { margin-bottom: 10px; }
+#ich-kurz { margin-left: auto; margin-right: 10px; font-weight: 400; color: var(--grau); }
+#ich-karte #einrichtung-speichern, #verbindung-speichern { margin-top: 12px; }

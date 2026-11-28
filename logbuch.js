@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.4.2', datum: '29.11.2026', punkte: [
+    'Einstellungen: „Ich“ ist jetzt zugeklappt wie „Verbindung zum Sheet“ – oben steht kurz dein Name und Auszahlungsweg. „Speichern“ sitzt direkt in der Karte.'
+  ] },
   { version: '4.4.1', datum: '29.11.2026', punkte: [
     'Fehler behoben: Eine Notiz direkt nach dem Hinzufügen eines Eintrags (z. B. Pesto → „rot“) wurde nicht gespeichert. Jetzt wartet die App kurz, bis der Eintrag gespeichert ist.'
   ] },

@@ -154,12 +154,20 @@
     fuelleProfil();
     $('profil-karte').hidden = !eingerichtet();   // beim allerersten Einrichten erst verbinden
     $('verbindung').open = !eingerichtet();
+    $('ich-karte').open = !eingerichtet();
+    const p0 = eigenesProfil(zustand.einstellungen.ich);
+    $('ich-kurz').textContent = zustand.einstellungen.ich ? zustand.einstellungen.ich + (p0.weg ? ' · ' + p0.weg : '') : '';
+    status('verbindung-status', '');
     $('wg-daten-karte').hidden = $('wg-daten-titel').hidden = !eingerichtet();
     $('update-ergebnis').textContent = '';
     status('einrichtung-status', '');
     zeige('einrichtung');
   }
+  // „Speichern“ in der Karte „Ich“ und „Verbinden und speichern“ unter Verbindung machen dasselbe
+  const statusOrig = status;
+  $('verbindung-speichern').addEventListener('click', () => $('einrichtung-speichern').click());
   $('einrichtung-speichern').addEventListener('click', async () => {
+    const status = (id, text, art) => { statusOrig(id, text, art); statusOrig('verbindung-status', $('verbindung').open ? text : '', art); };
     const url = $('url-feld').value.trim();
     if (!ichAuswahl.length) return status('einrichtung-status', 'Bitte auswählen, wer du bist.', 'fehler');
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return status('einrichtung-status', 'Der Link muss mit https://script.google.com/ anfangen.', 'fehler');

@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=42">
+  <link rel="stylesheet" href="style.css?v=43">
 </head>
 <body>
   <header class="leiste">
@@ -32,8 +32,8 @@
   <main>
     <!-- Einrichtung -->
     <section id="ansicht-einrichtung" class="ansicht" hidden>
-      <div class="karte">
-        <h2>Ich</h2>
+      <details id="ich-karte" class="karte verbindung">
+        <summary>Ich<span id="ich-kurz" class="klein"></span></summary>
         <div class="feld">Wer bist du?<div id="ich-auswahl" class="chips"></div></div>
         <div id="profil-karte">
         <p class="mini-titel">So möchte ich Geld bekommen</p>
@@ -47,16 +47,18 @@
         </label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
         </div>
-      </div>
+        <button id="einrichtung-speichern" class="haupt">Speichern</button>
+        <p id="einrichtung-status" class="status"></p>
+      </details>
       <details id="verbindung" class="karte verbindung">
         <summary>Verbindung zum Sheet</summary>
         <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi. Danach musst du hier nichts mehr ändern.</p>
         <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
           <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
         </label>
+        <button id="verbindung-speichern" class="haupt">Verbinden und speichern</button>
+        <p id="verbindung-status" class="status"></p>
       </details>
-      <button id="einrichtung-speichern" class="haupt">Speichern</button>
-      <p id="einrichtung-status" class="status"></p>
       <p class="mini-titel einst-titel" id="wg-daten-titel">WG-Daten</p>
       <div class="karte liste-karte" id="wg-daten-karte">
         <button id="einst-produkte" class="zeilen-knopf">Produktliste bearbeiten<span class="pfeil">›</span></button>
@@ -438,8 +440,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=42"></script>
-  <script src="logic.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="logbuch.js?v=43"></script>
+  <script src="logic.js?v=43"></script>
+  <script src="app.js?v=43"></script>
 </body>
 </html>
