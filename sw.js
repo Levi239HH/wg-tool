@@ -1,6 +1,6 @@
 // Hält die App-Dateien offline bereit. Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'wg-tool-v2';
-const DATEIEN = ['./', 'index.html', 'style.css', 'logic.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'wg-tool-v3';
+const DATEIEN = ['./', 'index.html', 'style.css?v=3', 'logic.js?v=3', 'app.js?v=3', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -14,7 +14,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Sheet & Texterkennung immer live
   // Erst Netz (damit Updates sofort ankommen), sonst Offline-Kopie
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     const kopie = r.clone();
     caches.open(VERSION).then(c => c.put(e.request, kopie));
     return r;
