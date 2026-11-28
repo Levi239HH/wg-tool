@@ -1,7 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
   { version: '3.5', datum: '28.11.2026', punkte: [
-    'Haushalt: Hinweise heißen jetzt „Hinweis für alle“ – eine einfache Notiz für die ganze WG, ohne Datum. Termine trägst du separat ein.'
+    'Haushalt: Hinweise heißen jetzt „Hinweis für alle“ – eine einfache Notiz für die ganze WG, ohne Datum. Termine trägst du separat ein.',
+    'Startseite: „Neues von den Stressis“ statt „Neues von den anderen“.'
   ] },
   { version: '3.4', datum: '28.11.2026', punkte: [
     'Neu: Monatsübersicht unter Finanzen – gemeinsame Ausgaben pro Monat, wer wie viel bezahlt hat und wie hoch der Anteil war.',

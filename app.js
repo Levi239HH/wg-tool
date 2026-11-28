@@ -727,7 +727,7 @@
     const reihe = [ich, ...WG.PERSONEN.filter(p => p !== ich)].filter(p => WG.PERSONEN.includes(p));
     $('pro-person').replaceChildren(...reihe.map(p => el('div', { class: 'saldo' + (p === ich ? ' ich' : '') }, el('span', {}, p), saldoText(k.salden[p]))));
   }
-  // Neues von den anderen: die letzten Änderungen am Kontostand, die jemand anderes gemacht hat
+  // Neues von den Stressis: die letzten Änderungen am Kontostand, die jemand anderes gemacht hat
   function zeichneNeues() {
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
@@ -744,7 +744,7 @@
       return el('li', { class: neu.has(e.id) ? 'neu' : '' },
         el('span', {}, neu.has(e.id) ? el('span', { class: 'punkt', 'aria-label': 'neu' }) : null, text),
         el('span', { class: 'klein' }, (fuerMich ? (fuerMich > 0 ? '+' : '') + WG.euro(fuerMich) + ' · ' : '') + wann));
-    }) : [el('li', { class: 'leer' }, 'Noch nichts Neues von den anderen.')]));
+    }) : [el('li', { class: 'leer' }, 'Noch nichts Neues von den Stressis.')]));
   }
   // Für dich: was gerade ansteht (Entwürfe und Logbuch-Hinweis stehen darunter)
   function zeichneFuerDich() {
