@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '1.9', datum: '28.11.2026', punkte: [
+    'Startstand aus Splitwise: Pro Person „bekommt“ oder „schuldet“ antippen – die iPhone-Zahlentastatur hat kein Minus.'
+  ] },
   { version: '1.8', datum: '28.11.2026', punkte: [
     'Neu in den Einstellungen (⚙︎): Wie möchtest du Geld bekommen? PayPal, Überweisung oder bar – mit PayPal-Adresse und optional IBAN.',
     'Beim Ausgleich: Vorschläge für möglichst wenige Zahlungen, Betrag für einzelne Personen übernehmen oder Teilbetrag eintragen.',

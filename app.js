@@ -608,12 +608,28 @@
     const fehlt = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
     $('startstand-karte').hidden = !fehlt;
     if (!fehlt || $('startstand-felder').childElementCount) return;
-    $('startstand-felder').replaceChildren(...WG.PERSONEN.map(p => el('label', { class: 'feld' }, p,
-      el('input', { type: 'text', inputmode: 'decimal', 'data-person': p, placeholder: 'z. B. 12,50 oder -12,50', oninput: pruefeStartstand }))));
+    // iPhone-Zahlentastatur hat kein Minus: Richtung per Knopf, Betrag ohne Vorzeichen
+    $('startstand-felder').replaceChildren(...WG.PERSONEN.map(p => {
+      const zeile = el('div', { class: 'feld startstand-zeile', 'data-person': p, 'data-richtung': '+' });
+      const knopf = (r, text) => el('button', { type: 'button', class: 'chip' + (r === '+' ? ' an' : ''), 'data-r': r, 'aria-pressed': String(r === '+'),
+        onclick: () => setzeRichtung(zeile, r) }, text);
+      const feld = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': 'Betrag ' + p, placeholder: '0,00',
+        oninput: (ev) => { const v = ev.target.value.trim(); if (/^[-−+]/.test(v)) { setzeRichtung(zeile, v[0] === '+' ? '+' : '-'); ev.target.value = v.slice(1); } pruefeStartstand(); } });
+      zeile.append(el('span', {}, p), el('div', { class: 'chips klein' }, knopf('+', 'bekommt'), knopf('-', 'schuldet')), feld);
+      return zeile;
+    }));
+  }
+  function setzeRichtung(zeile, r) {
+    zeile.dataset.richtung = r;
+    for (const k of zeile.querySelectorAll('.chip')) { const an = k.dataset.r === r; k.classList.toggle('an', an); k.setAttribute('aria-pressed', String(an)); }
+    pruefeStartstand();
   }
   function startstandWerte() {
     const w = {};
-    for (const i of $('startstand-felder').querySelectorAll('input')) { const c = WG.zuCent(i.value.replace(/^\+/, '')); w[i.dataset.person] = isNaN(c) ? 0 : c; }
+    for (const z of $('startstand-felder').querySelectorAll('.startstand-zeile')) {
+      const c = WG.zuCent(z.querySelector('input').value.replace(/^[-−+]/, ''));
+      w[z.dataset.person] = isNaN(c) ? 0 : (z.dataset.richtung === '-' ? -Math.abs(c) : Math.abs(c));
+    }
     return w;
   }
   function pruefeStartstand() {
