@@ -1,7 +1,12 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '2.0', datum: '28.11.2026', punkte: [
+    'Wie bei Splitwise: Auf der Startseite siehst du, was du insgesamt bekommst oder schuldest – und darunter, wer dir wie viel schuldet und wem du wie viel schuldest.',
+    'Unter Kontostand gibt es „Stand pro Person“ für alle drei.',
+    'Startstand aus Splitwise wird jetzt pro Paar eingetragen (z. B. „Emil schuldet Levi“), damit die Einzelbeträge vollständig übernommen werden.'
+  ] },
   { version: '1.9', datum: '28.11.2026', punkte: [
-    'Startstand aus Splitwise: Pro Person „bekommt“ oder „schuldet“ antippen – die iPhone-Zahlentastatur hat kein Minus.'
+    'Startstand aus Splitwise: Richtung per Knopf antippen – die iPhone-Zahlentastatur hat kein Minus.'
   ] },
   { version: '1.8', datum: '28.11.2026', punkte: [
     'Neu in den Einstellungen (⚙︎): Wie möchtest du Geld bekommen? PayPal, Überweisung oder bar – mit PayPal-Adresse und optional IBAN.',

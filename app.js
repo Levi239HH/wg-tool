@@ -577,11 +577,14 @@
 
   async function ladeKonto() {
     try {
-      const j = await hole('konto&limit=300');
+      const j = await hole('konto&limit=100000');
       if (!j.salden) throw new Error('Kontostand braucht das neue Apps Script');
       const salden = {};
       WG.PERSONEN.forEach(p => { salden[p] = euroZuCent(j.salden[p]); });
       zustand.konto = { salden, buchungen: j.buchungen || [], profile: j.profile || {} };
+      const aktiv = zustand.konto.buchungen.filter(b => !b.storniert).map(b => {
+        const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return c; });
+      zustand.konto.paare = WG.paarSalden(aktiv);
       zeichneKontostand();
       if (!$('ansicht-konto').hidden) zeichneKonto();
     } catch (e) {
@@ -593,63 +596,112 @@
     if (c < 0) return el('span', { class: 'minus' }, 'schuldet ' + WG.euro(-c));
     return el('span', {}, 'ausgeglichen');
   }
+  // Wie bei Splitwise: insgesamt und pro Person. „du/dir“ für die eigene Person.
+  function insgesamtText(p, c) {
+    const du = p === zustand.einstellungen.ich;
+    if (c > 0) return el('span', { class: 'plus' }, (du ? 'Du bekommst' : p + ' bekommt') + ' insgesamt ' + WG.euro(c) + ' zurück');
+    if (c < 0) return el('span', { class: 'minus' }, (du ? 'Du schuldest' : p + ' schuldet') + ' insgesamt ' + WG.euro(-c));
+    return el('span', {}, du ? 'Du bist ausgeglichen' : p + ' ist ausgeglichen');
+  }
+  function paarZeilen(p) {
+    const paare = zustand.konto && zustand.konto.paare;
+    if (!paare) return [];
+    const du = p === zustand.einstellungen.ich;
+    return WG.PERSONEN.filter(q => q !== p && paare[p][q] !== 0).map(q => {
+      const c = paare[p][q];
+      const text = c > 0 ? q + ' schuldet ' + (du ? 'dir' : p) + ' ' + WG.euro(c)
+        : (du ? 'Du schuldest ' : p + ' schuldet ') + q + ' ' + WG.euro(-c);
+      return el('li', { class: c > 0 ? 'plus' : 'minus' }, text);
+    });
+  }
   function zeichneKontostand() {
     const k = zustand.konto;
     if (!k) return;
+    const ich = zustand.einstellungen.ich;
     const ohneStart = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
-    $('kontostand').replaceChildren(...WG.PERSONEN.map(p => el('div', { class: 'saldo' + (p === zustand.einstellungen.ich ? ' ich' : '') },
-      el('span', {}, p), saldoText(k.salden[p]))),
+    const meine = paarZeilen(ich);
+    $('kontostand').replaceChildren(
+      ...(WG.PERSONEN.includes(ich) ? [el('div', { class: 'saldo-gesamt' }, insgesamtText(ich, k.salden[ich])),
+        ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : [])] : []),
+      ...WG.PERSONEN.filter(p => p !== ich).map(p => el('div', { class: 'saldo' }, el('span', {}, p), saldoText(k.salden[p]))),
       ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeige('konto'); zeichneKonto(); } }, '➜ Startstand aus Splitwise eintragen')] : []));
+  }
+  function zeichneProPerson() {
+    const k = zustand.konto;
+    const ich = zustand.einstellungen.ich;
+    const reihe = [ich, ...WG.PERSONEN.filter(p => p !== ich)].filter(p => WG.PERSONEN.includes(p));
+    $('pro-person').replaceChildren(...reihe.map(p => el('div', { class: 'person-stand' + (p === ich ? ' ich' : '') },
+      el('div', { class: 'saldo-gesamt' }, insgesamtText(p, k.salden[p])),
+      el('ul', { class: 'paar-liste' }, ...paarZeilen(p)))));
   }
 
   let verlaufFilter = 'Alle';
+  // Startstand wie in Splitwise pro Person: für jedes Paar, wer wem wie viel schuldet.
+  // (iPhone-Zahlentastatur hat kein Minus: Richtung per Knopf, Betrag ohne Vorzeichen.)
+  const PAARE = WG.PERSONEN.flatMap((a, i) => WG.PERSONEN.slice(i + 1).map(b => [a, b]));
   function zeichneStartstand() {
     const k = zustand.konto;
     const fehlt = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
     $('startstand-karte').hidden = !fehlt;
     if (!fehlt || $('startstand-felder').childElementCount) return;
-    // iPhone-Zahlentastatur hat kein Minus: Richtung per Knopf, Betrag ohne Vorzeichen
-    $('startstand-felder').replaceChildren(...WG.PERSONEN.map(p => {
-      const zeile = el('div', { class: 'feld startstand-zeile', 'data-person': p, 'data-richtung': '+' });
-      const knopf = (r, text) => el('button', { type: 'button', class: 'chip' + (r === '+' ? ' an' : ''), 'data-r': r, 'aria-pressed': String(r === '+'),
-        onclick: () => setzeRichtung(zeile, r) }, text);
-      const feld = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': 'Betrag ' + p, placeholder: '0,00',
-        oninput: (ev) => { const v = ev.target.value.trim(); if (/^[-−+]/.test(v)) { setzeRichtung(zeile, v[0] === '+' ? '+' : '-'); ev.target.value = v.slice(1); } pruefeStartstand(); } });
-      zeile.append(el('span', {}, p), el('div', { class: 'chips klein' }, knopf('+', 'bekommt'), knopf('-', 'schuldet')), feld);
+    $('startstand-felder').replaceChildren(...PAARE.map(([a, b]) => {
+      const zeile = el('div', { class: 'feld startstand-paar', 'data-a': a, 'data-b': b, 'data-schuldner': '' });
+      const knopf = (schuldner, glaeubiger) => el('button', { type: 'button', class: 'chip', 'data-s': schuldner, 'aria-pressed': 'false',
+        onclick: () => setzeSchuldner(zeile, schuldner) }, schuldner + ' schuldet ' + glaeubiger);
+      const feld = el('input', { type: 'text', inputmode: 'decimal', 'aria-label': 'Betrag ' + a + ' und ' + b, placeholder: '0,00',
+        oninput: pruefeStartstand });
+      zeile.append(el('div', { class: 'paar-titel' }, a + ' und ' + b),
+        el('div', { class: 'paar-eingabe' }, el('div', { class: 'chips klein' }, knopf(b, a), knopf(a, b)), feld));
       return zeile;
     }));
-  }
-  function setzeRichtung(zeile, r) {
-    zeile.dataset.richtung = r;
-    for (const k of zeile.querySelectorAll('.chip')) { const an = k.dataset.r === r; k.classList.toggle('an', an); k.setAttribute('aria-pressed', String(an)); }
     pruefeStartstand();
   }
-  function startstandWerte() {
-    const w = {};
-    for (const z of $('startstand-felder').querySelectorAll('.startstand-zeile')) {
-      const c = WG.zuCent(z.querySelector('input').value.replace(/^[-−+]/, ''));
-      w[z.dataset.person] = isNaN(c) ? 0 : (z.dataset.richtung === '-' ? -Math.abs(c) : Math.abs(c));
+  function setzeSchuldner(zeile, s) {
+    zeile.dataset.schuldner = s;
+    for (const k of zeile.querySelectorAll('.chip')) { const an = k.dataset.s === s; k.classList.toggle('an', an); k.setAttribute('aria-pressed', String(an)); }
+    pruefeStartstand();
+  }
+  // Liste der Einzel-Schulden: { schuldner, glaeubiger, cent }
+  function startstandPaare() {
+    const liste = [], fehler = [];
+    for (const z of $('startstand-felder').querySelectorAll('.startstand-paar')) {
+      const c = Math.abs(WG.zuCent(z.querySelector('input').value.replace(/^[-−+]/, '')) || 0);
+      if (!c) continue;
+      const s = z.dataset.schuldner;
+      if (!s) { fehler.push(z.dataset.a + ' und ' + z.dataset.b + ': bitte antippen, wer schuldet'); continue; }
+      liste.push({ schuldner: s, glaeubiger: s === z.dataset.a ? z.dataset.b : z.dataset.a, cent: c });
     }
-    return w;
+    return { liste, fehler };
   }
   function pruefeStartstand() {
-    const w = startstandWerte();
-    const summe = WG.PERSONEN.reduce((a, p) => a + w[p], 0);
-    $('startstand-summe').textContent = summe === 0 ? '✓ Summe 0,00 €' : 'Summe ' + WG.euro(summe) + ' – muss 0,00 € ergeben';
-    $('startstand-speichern').disabled = summe !== 0 || WG.PERSONEN.every(p => !w[p]);
+    const { liste, fehler } = startstandPaare();
+    const gesamt = {}; WG.PERSONEN.forEach(p => { gesamt[p] = 0; });
+    liste.forEach(x => { gesamt[x.glaeubiger] += x.cent; gesamt[x.schuldner] -= x.cent; });
+    $('startstand-summe').replaceChildren(
+      el('strong', {}, 'Insgesamt – bitte mit Splitwise vergleichen:'),
+      ...WG.PERSONEN.map(p => el('div', {}, p + ': ' + (gesamt[p] > 0 ? 'bekommt ' + WG.euro(gesamt[p]) + ' zurück' : gesamt[p] < 0 ? 'schuldet ' + WG.euro(-gesamt[p]) : 'ausgeglichen'))),
+      ...fehler.map(f => el('div', { class: 'minus' }, '⚠︎ ' + f)));
+    $('startstand-speichern').disabled = !liste.length || fehler.length > 0;
   }
   $('startstand-speichern').addEventListener('click', async () => {
-    const w = startstandWerte();
+    const { liste } = startstandPaare();
     $('startstand-speichern').disabled = true;
     status('startstand-status', 'Speichere …');
+    let fertig = 0;
     try {
-      await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Startstand', beschreibung: 'Startstand aus Splitwise',
-        bezahltVon: '', betrag: 0, salden: centObjZuEuro(w), eingetragenVon: zustand.einstellungen.ich } });
+      for (const x of liste) {
+        const salden = {}; WG.PERSONEN.forEach(p => { salden[p] = p === x.glaeubiger ? x.cent : p === x.schuldner ? -x.cent : 0; });
+        await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Startstand', beschreibung: 'Startstand Splitwise: ' + x.schuldner + ' schuldet ' + x.glaeubiger,
+          bezahltVon: x.glaeubiger, betrag: x.cent / 100, salden: centObjZuEuro(salden), eingetragenVon: zustand.einstellungen.ich } });
+        fertig++;
+      }
       status('startstand-status', 'Startstand eingetragen.', 'gut');
+      $('startstand-felder').replaceChildren();
       ladeKonto();
     } catch (e) {
       $('startstand-speichern').disabled = false;
-      status('startstand-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+      status('startstand-status', 'Nicht vollständig gespeichert (' + fertig + ' von ' + liste.length + '): ' + e.message + (fertig ? ' – bitte die gespeicherten im Verlauf stornieren und neu eintragen.' : ''), 'fehler');
+      if (fertig) ladeKonto();
     }
   });
 
@@ -657,6 +709,7 @@
     const k = zustand.konto;
     if (!k) return;
     zeichneStartstand();
+    zeichneProPerson();
     const vorschlag = WG.ausgleichVorschlag(k.salden);
     $('vorschlag').replaceChildren(...(vorschlag.length ? vorschlag.map(z => el('li', {},
       el('button', { type: 'button', class: 'vorschlag-zeile', onclick: () => oeffneAusgleich(z) },
@@ -667,7 +720,7 @@
     $('buchungen').replaceChildren(...(liste.length ? liste.map(b => {
       const wer = verlaufFilter === 'Alle' ? zustand.einstellungen.ich : verlaufFilter;
       const wirkung = euroZuCent(b.salden[wer]);
-      const unter = [b.datum, b.bezahltVon ? 'bezahlt von ' + b.bezahltVon : '', b.betrag ? WG.euro(euroZuCent(b.betrag)) : '', 'eingetragen von ' + b.eingetragenVon].filter(Boolean).join(' · ');
+      const unter = [b.datum, b.bezahltVon && b.art !== 'Startstand' ? 'bezahlt von ' + b.bezahltVon : '', b.betrag ? WG.euro(euroZuCent(b.betrag)) : '', 'eingetragen von ' + b.eingetragenVon].filter(Boolean).join(' · ');
       const kinder = [
         el('div', {}, el('div', { class: 'titel' }, (icon[b.art] || '•') + ' ' + (b.beschreibung || b.art)),
           el('div', { class: 'klein' }, unter),

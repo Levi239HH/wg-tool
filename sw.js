@@ -1,5 +1,5 @@
 // Hält die App-Dateien offline bereit. Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'wg-tool-v16';
+const VERSION = 'wg-tool-v17';
 const DATEIEN = ['./', 'index.html', 'style.css?v=15', 'logbuch.js?v=15', 'logic.js?v=15', 'app.js?v=15', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

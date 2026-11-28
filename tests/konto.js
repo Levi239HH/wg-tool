@@ -19,4 +19,17 @@ pruefe('Ausgabe 40 € ÷3', a, { Levi: -1333, Emil: -1333, Rieke: 2666 });
 pruefe('Ausgabe geht auf', summe(a), 0);
 pruefe('Ausgleich Emil → Levi 50 €', WG.ausgleichSalden(5000, 'Emil', 'Levi'), { Levi: -5000, Emil: 5000, Rieke: 0 });
 pruefe('Nichts offen', WG.ausgleichVorschlag({ Levi: 0, Emil: 0, Rieke: 0 }), []);
+// Paarweise Salden (wie Splitwise pro Person), erfundene Zahlen
+const paar = WG.paarSalden([
+  { Levi: 5000, Emil: -5000, Rieke: 0 },          // Startstand: Emil schuldet Levi 50 €
+  { Levi: -700, Emil: 0, Rieke: 700 },            // Startstand: Levi schuldet Rieke 7 €
+  { Levi: 650, Emil: -450, Rieke: -200 },         // Bon von Levi
+  { Levi: -2000, Emil: 2000, Rieke: 0 }           // Ausgleich Emil → Levi 20 €
+]);
+pruefe('Paar Emil schuldet Levi', paar.Levi.Emil, 5000 + 450 - 2000);
+pruefe('Paar Levi schuldet Rieke', paar.Levi.Rieke, -700 + 200);
+pruefe('Paar spiegelbildlich', paar.Emil.Levi, -paar.Levi.Emil);
+pruefe('Paar Emil–Rieke leer', paar.Emil.Rieke, 0);
+pruefe('Paare passen zum Gesamtstand Levi', paar.Levi.Emil + paar.Levi.Rieke, 5000 - 700 + 650 - 2000);
+pruefe('Ausgabe ÷3 paarweise', WG.paarSalden([WG.ausgabeSalden(4000, 'Rieke', ['Levi', 'Emil', 'Rieke'])]).Rieke, { Levi: 1333, Emil: 1333 });
 if (!ok) process.exitCode = 1;

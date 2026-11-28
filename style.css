@@ -164,6 +164,18 @@ button { font: inherit; cursor: pointer; }
 .empfaenger a.haupt { text-decoration: none; }
 .betrag-tipp { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: -4px 0 10px; font-size: 14px; color: var(--grau); }
 
-.startstand-zeile { display: grid; grid-template-columns: 4.5em 1fr 6.5em; align-items: center; gap: 8px; }
-.startstand-zeile .chips { margin-top: 0; flex-wrap: nowrap; }
-.startstand-zeile input { text-align: right; margin-top: 0; }
+.startstand-paar { border-bottom: 1px solid var(--linie); padding-bottom: 12px; }
+.paar-titel { color: var(--text); font-weight: 600; margin-bottom: 6px; }
+.paar-eingabe { display: grid; grid-template-columns: 1fr 6em; gap: 8px; align-items: center; }
+.paar-eingabe .chips { margin-top: 0; }
+.paar-eingabe input { text-align: right; margin-top: 0; }
+#startstand-summe div { margin-top: 2px; }
+.minus { color: var(--rot); }
+.plus { color: var(--gruen); }
+.saldo-gesamt { font-size: 16px; padding: 6px 0 2px; }
+.saldo-gesamt span { font-weight: 700; }
+.paar-liste { list-style: none; margin: 0 0 8px; padding: 0 0 0 12px; font-size: 14px; }
+.paar-liste li { padding: 2px 0; }
+.person-stand { border-bottom: 1px solid var(--linie); padding-bottom: 6px; margin-bottom: 6px; }
+.person-stand:last-child { border-bottom: 0; margin-bottom: 0; }
+.person-stand:not(.ich) .saldo-gesamt span { font-weight: 600; }

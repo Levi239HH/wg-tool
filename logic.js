@@ -322,6 +322,19 @@
     return s;
   }
 
+  /** Wer schuldet wem wie viel (paarweise, wie bei Splitwise pro Person).
+   *  liste = Saldo-Änderungen pro Buchung in Cent. Jede Buchung wird in Einzel-Schulden zerlegt
+   *  (bei Bon/Ausgabe schulden die Mitteilenden dem Zahler, beim Ausgleich umgekehrt) und je Paar verrechnet.
+   *  Ergebnis: paar[a][b] > 0 heißt „b schuldet a“, < 0 heißt „a schuldet b“. */
+  function paarSalden(liste) {
+    const paar = {};
+    PERSONEN.forEach(a => { paar[a] = {}; PERSONEN.forEach(b => { if (a !== b) paar[a][b] = 0; }); });
+    for (const s of liste) {
+      for (const z of ausgleichVorschlag(s)) { paar[z.an][z.von] += z.cent; paar[z.von][z.an] -= z.cent; }
+    }
+    return paar;
+  }
+
   /** Möglichst wenige Zahlungen, damit alle bei 0 landen. salden in Cent (positiv = bekommt). */
   function ausgleichVorschlag(salden) {
     const plus = PERSONEN.filter(p => salden[p] > 0).map(p => ({ p, c: salden[p] })).sort((a, b) => b.c - a.c);
@@ -338,7 +351,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, paarSalden, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);
