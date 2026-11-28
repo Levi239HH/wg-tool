@@ -11,6 +11,7 @@
     einstellungen: lade(SPEICHER) || { url: '', ich: '' },
     produkte: lade(PRODUKTE_CACHE) || [],
     verlauf: [],
+    konto: null,
     bon: null
   };
 
@@ -102,6 +103,7 @@
     zeige('start');
     zeichneEntwuerfe();
     zeigeNeuHinweis();
+    ladeKonto();
     status('verlauf-status', 'Lade …');
     try {
       ladeProdukte().catch(() => {});
@@ -509,7 +511,8 @@
       });
       await sende({ action: 'saveBon', bon: {
         datum: b.datum, laden: b.laden, bonsumme: summe, bonus: b.bonusCent ? WG.euro(b.bonusCent) : '',
-        gemeinsam: WG.euro(r.gemeinsamCent),
+        gemeinsam: WG.euro(r.gemeinsamCent), gemeinsamEuro: centZuEuro(r.gemeinsamCent),
+        salden: centObjZuEuro(WG.bonSalden(r, b.zahler[0])),
         proPerson: WG.PERSONEN.filter(p => r.proPerson[p] != null).map(p => p + ' ' + WG.euro(r.proPerson[p])).join(' · '),
         bezahltVon: b.zahler[0],
         geteiltMit: r.gruppen.map(g => g.personen.join(', ') + (r.gruppen.length > 1 ? ' (' + WG.euro(g.gemeinsamCent) + ')' : '')).join(' + '),
@@ -522,7 +525,8 @@
       }
       b.gespeichert = true;
       loescheEntwurf(b.id);
-      status('speicher-status', 'Gespeichert' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '') + '. Text kopieren und in Splitwise eintragen.', 'gut');
+      status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '') + '.', 'gut');
+      ladeKonto();
       ladeProdukte().catch(() => {});
     } catch (e) {
       $('speichern').disabled = false;
@@ -533,6 +537,180 @@
   $('entwurf-knopf').addEventListener('click', () => {
     sichereEntwurf();
     zeigeStart();
+  });
+
+  // ---------- Konto (Splitwise-Ersatz) ----------
+  const euroZuCent = (e) => Math.round((Number(e) || 0) * 100);
+  const centZuEuro = (c) => Math.round(c) / 100;
+  const centObjZuEuro = (o) => { const r = {}; WG.PERSONEN.forEach(p => { r[p] = centZuEuro(o[p] || 0); }); return r; };
+  const heute = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  async function ladeKonto() {
+    try {
+      const j = await hole('konto&limit=300');
+      if (!j.salden) throw new Error('Kontostand braucht das neue Apps Script');
+      const salden = {};
+      WG.PERSONEN.forEach(p => { salden[p] = euroZuCent(j.salden[p]); });
+      zustand.konto = { salden, buchungen: j.buchungen || [] };
+      zeichneKontostand();
+      if (!$('ansicht-konto').hidden) zeichneKonto();
+    } catch (e) {
+      $('kontostand').replaceChildren(el('p', { class: 'status fehler' }, 'Kontostand nicht erreichbar: ' + e.message));
+    }
+  }
+  function saldoText(c) {
+    if (c > 0) return el('span', { class: 'plus' }, 'bekommt ' + WG.euro(c));
+    if (c < 0) return el('span', { class: 'minus' }, 'schuldet ' + WG.euro(-c));
+    return el('span', {}, 'ausgeglichen');
+  }
+  function zeichneKontostand() {
+    const k = zustand.konto;
+    if (!k) return;
+    const ohneStart = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
+    $('kontostand').replaceChildren(...WG.PERSONEN.map(p => el('div', { class: 'saldo' + (p === zustand.einstellungen.ich ? ' ich' : '') },
+      el('span', {}, p), saldoText(k.salden[p]))),
+      ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeige('konto'); zeichneKonto(); } }, '➜ Startstand aus Splitwise eintragen')] : []));
+  }
+
+  let verlaufFilter = 'Alle';
+  function zeichneStartstand() {
+    const k = zustand.konto;
+    const fehlt = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
+    $('startstand-karte').hidden = !fehlt;
+    if (!fehlt || $('startstand-felder').childElementCount) return;
+    $('startstand-felder').replaceChildren(...WG.PERSONEN.map(p => el('label', { class: 'feld' }, p,
+      el('input', { type: 'text', inputmode: 'decimal', 'data-person': p, placeholder: 'z. B. 12,50 oder -12,50', oninput: pruefeStartstand }))));
+  }
+  function startstandWerte() {
+    const w = {};
+    for (const i of $('startstand-felder').querySelectorAll('input')) { const c = WG.zuCent(i.value.replace(/^\+/, '')); w[i.dataset.person] = isNaN(c) ? 0 : c; }
+    return w;
+  }
+  function pruefeStartstand() {
+    const w = startstandWerte();
+    const summe = WG.PERSONEN.reduce((a, p) => a + w[p], 0);
+    $('startstand-summe').textContent = summe === 0 ? '✓ Summe 0,00 €' : 'Summe ' + WG.euro(summe) + ' – muss 0,00 € ergeben';
+    $('startstand-speichern').disabled = summe !== 0 || WG.PERSONEN.every(p => !w[p]);
+  }
+  $('startstand-speichern').addEventListener('click', async () => {
+    const w = startstandWerte();
+    $('startstand-speichern').disabled = true;
+    status('startstand-status', 'Speichere …');
+    try {
+      await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Startstand', beschreibung: 'Startstand aus Splitwise',
+        bezahltVon: '', betrag: 0, salden: centObjZuEuro(w), eingetragenVon: zustand.einstellungen.ich } });
+      status('startstand-status', 'Startstand eingetragen.', 'gut');
+      ladeKonto();
+    } catch (e) {
+      $('startstand-speichern').disabled = false;
+      status('startstand-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+    }
+  });
+
+  function zeichneKonto() {
+    const k = zustand.konto;
+    if (!k) return;
+    zeichneStartstand();
+    const vorschlag = WG.ausgleichVorschlag(k.salden);
+    $('vorschlag').replaceChildren(...(vorschlag.length ? vorschlag.map(z => el('li', {},
+      el('button', { type: 'button', class: 'vorschlag-zeile', onclick: () => oeffneAusgleich(z) },
+        el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent) + ' ›')))) : [el('li', {}, 'Alles ausgeglichen 🎉')]));
+    chips($('verlauf-filter'), ['Alle', ...WG.PERSONEN], [verlaufFilter], false, (n) => { verlaufFilter = n[0]; zeichneKonto(); });
+    const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁' };
+    const liste = k.buchungen.filter(b => verlaufFilter === 'Alle' || euroZuCent(b.salden[verlaufFilter]) !== 0);
+    $('buchungen').replaceChildren(...(liste.length ? liste.map(b => {
+      const wer = verlaufFilter === 'Alle' ? zustand.einstellungen.ich : verlaufFilter;
+      const wirkung = euroZuCent(b.salden[wer]);
+      const unter = [b.datum, b.bezahltVon ? 'bezahlt von ' + b.bezahltVon : '', b.betrag ? WG.euro(euroZuCent(b.betrag)) : '', 'eingetragen von ' + b.eingetragenVon].filter(Boolean).join(' · ');
+      const kinder = [
+        el('div', {}, el('div', { class: 'titel' }, (icon[b.art] || '•') + ' ' + (b.beschreibung || b.art)),
+          el('div', { class: 'klein' }, unter),
+          b.storniert ? el('div', { class: 'klein' }, b.storniert) : null),
+        el('div', { class: 'wert' }, el('div', { class: wirkung > 0 ? 'plus' : wirkung < 0 ? 'minus' : '' },
+          (wirkung > 0 ? '+' : '') + WG.euro(wirkung)), el('div', { class: 'klein' }, 'für ' + wer),
+          b.storniert ? null : el('button', { type: 'button', class: 'text-knopf', onclick: () => storniere(b) }, 'Stornieren'))
+      ];
+      return el('li', { class: 'buchung' + (b.storniert ? ' storniert' : '') }, ...kinder);
+    }) : [el('li', {}, 'Noch keine Einträge.')]));
+  }
+  async function storniere(b) {
+    if (!confirm('„' + (b.beschreibung || b.art) + '“ vom ' + b.datum + ' stornieren? Die Beträge werden dann aus dem Kontostand herausgerechnet.')) return;
+    try { await sende({ action: 'storno', id: b.id, von: zustand.einstellungen.ich }); await ladeKonto(); }
+    catch (e) { alert('Nicht storniert: ' + e.message); }
+  }
+  $('konto-oeffnen').addEventListener('click', () => { zeige('konto'); zeichneKonto(); ladeKonto(); });
+
+  // Ausgleich
+  const ausgleich = { von: [], an: [] };
+  function zeichneAusgleich() {
+    chips($('ausgleich-von'), WG.PERSONEN, ausgleich.von, false, (n) => { ausgleich.von = n; if (ausgleich.an[0] === n[0]) ausgleich.an = []; zeichneAusgleich(); });
+    chips($('ausgleich-an'), WG.PERSONEN.filter(p => p !== ausgleich.von[0]), ausgleich.an, false, (n) => { ausgleich.an = n; zeichneAusgleich(); });
+  }
+  function oeffneAusgleich(vorschlag) {
+    ausgleich.von = vorschlag ? [vorschlag.von] : [zustand.einstellungen.ich];
+    ausgleich.an = vorschlag ? [vorschlag.an] : [];
+    $('ausgleich-betrag').value = vorschlag ? (vorschlag.cent / 100).toFixed(2).replace('.', ',') : '';
+    $('ausgleich-notiz').value = '';
+    status('ausgleich-status', '');
+    $('ausgleich-speichern').disabled = false;
+    zeichneAusgleich();
+    zeige('ausgleich');
+  }
+  $('ausgleich-oeffnen').addEventListener('click', () => oeffneAusgleich(null));
+  $('ausgleich-speichern').addEventListener('click', async () => {
+    const cent = WG.zuCent($('ausgleich-betrag').value);
+    if (!ausgleich.von.length || !ausgleich.an.length) return status('ausgleich-status', 'Bitte auswählen, wer an wen gezahlt hat.', 'fehler');
+    if (!(cent > 0)) return status('ausgleich-status', 'Bitte einen Betrag eintragen.', 'fehler');
+    const notiz = $('ausgleich-notiz').value.trim();
+    $('ausgleich-speichern').disabled = true;
+    status('ausgleich-status', 'Speichere …');
+    try {
+      await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Ausgleich',
+        beschreibung: ausgleich.von[0] + ' → ' + ausgleich.an[0] + (notiz ? ' (' + notiz + ')' : ''), bezahltVon: ausgleich.von[0],
+        betrag: centZuEuro(cent), salden: centObjZuEuro(WG.ausgleichSalden(cent, ausgleich.von[0], ausgleich.an[0])),
+        eingetragenVon: zustand.einstellungen.ich } });
+      status('ausgleich-status', 'Eingetragen: ' + ausgleich.von[0] + ' hat ' + ausgleich.an[0] + ' ' + WG.euro(cent) + ' gezahlt.', 'gut');
+      ladeKonto();
+    } catch (e) {
+      $('ausgleich-speichern').disabled = false;
+      status('ausgleich-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+    }
+  });
+
+  // Ausgabe ohne Bon
+  const ausgabe = { zahler: [], geteilt: [] };
+  function zeichneAusgabe() {
+    chips($('ausgabe-zahler'), WG.PERSONEN, ausgabe.zahler, false, (n) => { ausgabe.zahler = n; zeichneAusgabe(); });
+    chips($('ausgabe-geteilt'), WG.PERSONEN, ausgabe.geteilt, true, (n) => { ausgabe.geteilt = WG.PERSONEN.filter(p => n.includes(p)); zeichneAusgabe(); });
+    const cent = WG.zuCent($('ausgabe-betrag').value);
+    $('ausgabe-vorschau').textContent = cent > 0 && ausgabe.geteilt.length
+      ? 'Je Person: ' + WG.verteile(cent, ausgabe.geteilt.length).map(WG.euro).join(' / ') : '';
+  }
+  $('ausgabe-betrag').addEventListener('input', zeichneAusgabe);
+  $('ausgabe-oeffnen').addEventListener('click', () => {
+    ausgabe.zahler = [zustand.einstellungen.ich]; ausgabe.geteilt = [];
+    $('ausgabe-text').value = ''; $('ausgabe-betrag').value = ''; $('ausgabe-datum').value = heute();
+    status('ausgabe-status', ''); $('ausgabe-speichern').disabled = false;
+    zeichneAusgabe(); zeige('ausgabe');
+  });
+  $('ausgabe-speichern').addEventListener('click', async () => {
+    const cent = WG.zuCent($('ausgabe-betrag').value);
+    const text = $('ausgabe-text').value.trim();
+    if (!text) return status('ausgabe-status', 'Bitte eintragen, wofür.', 'fehler');
+    if (!(cent > 0)) return status('ausgabe-status', 'Bitte einen Betrag eintragen.', 'fehler');
+    if (!ausgabe.zahler.length || !ausgabe.geteilt.length) return status('ausgabe-status', 'Bitte auswählen, wer bezahlt hat und mit wem geteilt wird.', 'fehler');
+    $('ausgabe-speichern').disabled = true;
+    status('ausgabe-status', 'Speichere …');
+    try {
+      await sende({ action: 'buchung', buchung: { datum: $('ausgabe-datum').value.trim() || heute(), art: 'Ausgabe', beschreibung: text,
+        bezahltVon: ausgabe.zahler[0], betrag: centZuEuro(cent), salden: centObjZuEuro(WG.ausgabeSalden(cent, ausgabe.zahler[0], ausgabe.geteilt)),
+        eingetragenVon: zustand.einstellungen.ich } });
+      status('ausgabe-status', 'Eingetragen: ' + text + ', ' + WG.euro(cent) + '.', 'gut');
+      ladeKonto();
+    } catch (e) {
+      $('ausgabe-speichern').disabled = false;
+      status('ausgabe-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+    }
   });
 
   // ---------- Logbuch ----------

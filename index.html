@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <header class="leiste">
@@ -39,6 +39,14 @@
     <!-- Start -->
     <section id="ansicht-start" class="ansicht" hidden>
       <button id="neuer-bon" class="haupt gross">📷 Neuer Bon</button>
+      <div class="karte konto-karte">
+        <div class="konto-kopf"><h2>Kontostand</h2><button id="konto-oeffnen" class="text-knopf">Verlauf ›</button></div>
+        <div id="kontostand"><p class="status">Lade …</p></div>
+        <div class="reihe">
+          <button id="ausgleich-oeffnen" class="zweit">💸 Ausgleich</button>
+          <button id="ausgabe-oeffnen" class="zweit">➕ Ausgabe ohne Bon</button>
+        </div>
+      </div>
       <h2 id="entwuerfe-titel" hidden>Entwürfe</h2>
       <ul id="entwuerfe" class="liste"></ul>
       <button id="neu-hinweis" class="neu-hinweis" hidden></button>
@@ -48,6 +56,56 @@
       <div class="fuss-links">
         <button id="feedback-oeffnen" class="zweit">💬 Idee oder Problem melden</button>
         <button id="logbuch-oeffnen" class="text-knopf">Was ist neu? <span id="app-version"></span></button>
+      </div>
+    </section>
+
+    <!-- Konto: Vorschlag und Verlauf -->
+    <section id="ansicht-konto" class="ansicht" hidden>
+      <div id="startstand-karte" class="karte" hidden>
+        <h2>Startstand aus Splitwise</h2>
+        <p class="hinweis">Einmalig: den aktuellen Stand aus Splitwise („Gruppenbilanz“) übernehmen. Plus = bekommt Geld, Minus = schuldet Geld. Die Summe muss 0 ergeben.</p>
+        <div id="startstand-felder"></div>
+        <p id="startstand-summe" class="hinweis"></p>
+        <button id="startstand-speichern" class="haupt">Startstand eintragen</button>
+        <p id="startstand-status" class="status"></p>
+      </div>
+      <div class="karte">
+        <h2>So wird ausgeglichen</h2>
+        <p class="hinweis">Möglichst wenige Zahlungen, damit alle bei 0 € landen. Antippen trägt die Zahlung ein.</p>
+        <ul id="vorschlag" class="liste"></ul>
+      </div>
+      <h2>Verlauf</h2>
+      <div id="verlauf-filter" class="chips"></div>
+      <ul id="buchungen" class="liste"></ul>
+    </section>
+
+    <!-- Ausgleich -->
+    <section id="ansicht-ausgleich" class="ansicht" hidden>
+      <div class="karte">
+        <h2>Ausgleich eintragen</h2>
+        <p class="hinweis">Jemand hat einer anderen Person Geld gegeben, z. B. per PayPal oder bar.</p>
+        <div class="feld">Wer hat gezahlt?<div id="ausgleich-von" class="chips"></div></div>
+        <div class="feld">An wen?<div id="ausgleich-an" class="chips"></div></div>
+        <label class="feld">Betrag (€)<input id="ausgleich-betrag" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <label class="feld">Notiz (optional)<input id="ausgleich-notiz" type="text" placeholder="z. B. PayPal, bar"></label>
+        <button id="ausgleich-speichern" class="haupt">Eintragen</button>
+        <p id="ausgleich-status" class="status"></p>
+      </div>
+    </section>
+
+    <!-- Ausgabe ohne Bon -->
+    <section id="ansicht-ausgabe" class="ansicht" hidden>
+      <div class="karte">
+        <h2>Ausgabe ohne Bon</h2>
+        <p class="hinweis">Z. B. Internet, Lieferdienst, Bar-Einkauf. Wird gleichmäßig geteilt.</p>
+        <label class="feld">Wofür?<input id="ausgabe-text" type="text" placeholder="z. B. Pizza-Lieferung"></label>
+        <label class="feld">Betrag (€)<input id="ausgabe-betrag" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <label class="feld">Datum<input id="ausgabe-datum" type="text" inputmode="numeric" placeholder="TT.MM.JJJJ"></label>
+        <div class="feld">Bezahlt von<div id="ausgabe-zahler" class="chips"></div></div>
+        <div class="feld">Geteilt mit<div id="ausgabe-geteilt" class="chips"></div></div>
+        <p id="ausgabe-vorschau" class="hinweis"></p>
+        <button id="ausgabe-speichern" class="haupt">Eintragen</button>
+        <p id="ausgabe-status" class="status"></p>
       </div>
     </section>
 
@@ -142,8 +200,8 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=11"></script>
-  <script src="logic.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="logbuch.js?v=13"></script>
+  <script src="logic.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

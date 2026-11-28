@@ -300,7 +300,45 @@
       gruppen: liste, proPerson, anteile, offen };
   }
 
-  const api = { PERSONEN, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  /** Saldo-Änderung eines Bons pro Person (Cent): Zahler bekommt den gemeinsamen Betrag, alle zahlen ihren Anteil. */
+  function bonSalden(r, zahler) {
+    const s = {};
+    PERSONEN.forEach(p => { s[p] = (p === zahler ? r.gemeinsamCent : 0) - (r.proPerson[p] || 0); });
+    return s;
+  }
+
+  /** Saldo-Änderung einer Ausgabe ohne Bon (Cent), gleich geteilt. */
+  function ausgabeSalden(cent, zahler, personen) {
+    const anteile = verteile(cent, personen.length);
+    const s = {};
+    PERSONEN.forEach(p => { const i = personen.indexOf(p); s[p] = (p === zahler ? cent : 0) - (i >= 0 ? anteile[i] : 0); });
+    return s;
+  }
+
+  /** Saldo-Änderung eines Ausgleichs (Cent): „von“ zahlt „an“. */
+  function ausgleichSalden(cent, von, an) {
+    const s = {};
+    PERSONEN.forEach(p => { s[p] = (p === von ? cent : 0) - (p === an ? cent : 0); });
+    return s;
+  }
+
+  /** Möglichst wenige Zahlungen, damit alle bei 0 landen. salden in Cent (positiv = bekommt). */
+  function ausgleichVorschlag(salden) {
+    const plus = PERSONEN.filter(p => salden[p] > 0).map(p => ({ p, c: salden[p] })).sort((a, b) => b.c - a.c);
+    const minus = PERSONEN.filter(p => salden[p] < 0).map(p => ({ p, c: -salden[p] })).sort((a, b) => b.c - a.c);
+    const zahlungen = [];
+    let i = 0, j = 0;
+    while (i < minus.length && j < plus.length) {
+      const c = Math.min(minus[i].c, plus[j].c);
+      if (c > 0) zahlungen.push({ von: minus[i].p, an: plus[j].p, cent: c });
+      minus[i].c -= c; plus[j].c -= c;
+      if (!minus[i].c) i++;
+      if (!plus[j].c) j++;
+    }
+    return zahlungen;
+  }
+
+  const api = { PERSONEN, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

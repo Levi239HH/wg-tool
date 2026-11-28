@@ -17,6 +17,11 @@ const BLATT_POSITIONEN = 'Positionen';
 const KOPF_BONS = ['Bon-ID', 'Datum', 'Laden', 'Bonsumme', 'Bonus', 'Gemeinsam', 'Pro Person',
   'Bezahlt von', 'Geteilt mit', 'Eingetragen von', 'Erstellt am', 'Splitwise'];
 const KOPF_POSITIONEN = ['Bon-ID', 'Artikel', 'Preis', 'Entscheidung', 'Grund'];
+const BLATT_BUCHUNGEN = 'Buchungen';
+const PERSONEN = ['Levi', 'Emil', 'Rieke'];
+// Saldo-Änderung pro Person: positiv = bekommt Geld, negativ = schuldet Geld.
+const KOPF_BUCHUNGEN = ['ID', 'Datum', 'Art', 'Beschreibung', 'Bezahlt von', 'Betrag', 'Levi', 'Emil', 'Rieke',
+  'Eingetragen von', 'Erstellt am', 'Bon-ID', 'Storniert'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 
@@ -120,6 +125,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_BONS, KOPF_BONS);
   blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
   blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK);
+  blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
   if (!p) throw new Error('Blatt „' + BLATT_PRODUKTE + '“ fehlt. Bitte das Produkt-Blatt so benennen.');
@@ -146,6 +152,7 @@ function doGet(e) {
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
+    if (aktion === 'konto') return json_(Object.assign({ ok: true }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
     return json_({ ok: false, fehler: String(err) });
@@ -164,6 +171,8 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     if (body.action === 'saveBon') return json_({ ok: true, id: speichereBon_(body.bon, body.positionen) });
+    if (body.action === 'buchung') return json_({ ok: true, id: neueBuchung_(body.buchung) });
+    if (body.action === 'storno') { storniere_(body.id, body.von); return json_({ ok: true }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
@@ -243,7 +252,56 @@ function speichereBon_(bon, positionen) {
   const pos = blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
   const zeilen = (positionen || []).map(x => [id, alsText_(x.artikel), alsText_(x.preis), x.entscheidung, x.grund]);
   if (zeilen.length) pos.getRange(pos.getLastRow() + 1, 1, zeilen.length, KOPF_POSITIONEN.length).setValues(zeilen);
+  if (bon.salden) {
+    neueBuchung_({ datum: bon.datum, art: 'Bon', beschreibung: (bon.laden || 'Einkauf') + ' (gemeinsam ' + bon.gemeinsam + ')',
+      bezahltVon: bon.bezahltVon, betrag: bon.gemeinsamEuro || 0, salden: bon.salden, eingetragenVon: bon.eingetragenVon, bonId: id });
+  }
   return id;
+}
+
+/** Eine Buchung: Bon, Ausgabe, Ausgleich oder Startstand. salden = Änderung pro Person in Euro. */
+function neueBuchung_(x) {
+  const summe = PERSONEN.reduce((a, p) => a + Math.round((Number(x.salden && x.salden[p]) || 0) * 100), 0);
+  if (summe !== 0) throw new Error('Buchung geht nicht auf (Summe ' + (summe / 100) + ' €)');
+  const id = Utilities.getUuid().slice(0, 8);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN).appendRow([
+    id, alsText_(x.datum || Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy')), x.art || '', alsText_(x.beschreibung || ''),
+    x.bezahltVon || '', Number(x.betrag) || 0,
+    ...PERSONEN.map(p => Math.round((Number(x.salden[p]) || 0) * 100) / 100),
+    x.eingetragenVon || '', alsText_(jetzt_()), x.bonId || '', ''
+  ]);
+  return id;
+}
+
+/** Kontostand (Summe aller nicht stornierten Buchungen) und die letzten Buchungen. */
+function leseKonto_(limit) {
+  const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_BUCHUNGEN);
+  const salden = { Levi: 0, Emil: 0, Rieke: 0 };
+  if (!b || b.getLastRow() < 2) return { salden, buchungen: [] };
+  const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_BUCHUNGEN.length).getValues();
+  const text = b.getRange(2, 1, b.getLastRow() - 1, KOPF_BUCHUNGEN.length).getDisplayValues();
+  const cent = { Levi: 0, Emil: 0, Rieke: 0 };
+  const liste = werte.map((r, i) => {
+    const o = { id: String(r[0]), datum: text[i][1], art: String(r[2]), beschreibung: text[i][3], bezahltVon: String(r[4]),
+      betrag: Number(r[5]) || 0, eingetragenVon: String(r[9]), erstellt: text[i][10], bonId: String(r[11]), storniert: String(r[12] || '') };
+    o.salden = {};
+    PERSONEN.forEach((p, j) => { o.salden[p] = Number(r[6 + j]) || 0; });
+    if (!o.storniert) PERSONEN.forEach(p => { cent[p] += Math.round(o.salden[p] * 100); });
+    return o;
+  });
+  PERSONEN.forEach(p => { salden[p] = cent[p] / 100; });
+  return { salden, buchungen: liste.slice(-limit).reverse() };
+}
+
+function storniere_(id, von) {
+  const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_BUCHUNGEN);
+  const ids = b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const i = ids.indexOf(String(id));
+  if (i < 0) throw new Error('Buchung nicht gefunden');
+  const zelle = b.getRange(i + 2, KOPF_BUCHUNGEN.indexOf('Storniert') + 1);
+  if (zelle.getValue()) throw new Error('Schon storniert');
+  zelle.setValue(alsText_('storniert von ' + (von || '?') + ' am ' + jetzt_()));
 }
 
 function speichereFeedback_(f) {

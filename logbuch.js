@@ -1,5 +1,12 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '1.7', datum: '28.11.2026', punkte: [
+    'Neu: Kontostand auf der Startseite – wer bekommt, wer schuldet. Ersetzt Splitwise.',
+    'Gespeicherte Bons werden automatisch im Kontostand verbucht.',
+    '„Ausgleich“ eintragen, wenn jemand Geld zurückgezahlt hat, und „Ausgabe ohne Bon“ für Internet, Lieferdienst & Co.',
+    'Verlauf mit Filter pro Person und Vorschlag, wie mit möglichst wenigen Zahlungen ausgeglichen wird.',
+    'Falsche Einträge lassen sich stornieren.'
+  ] },
   { version: '1.6', datum: '28.11.2026', punkte: [
     'Neu: „Was ist neu“ – dieses Logbuch mit allen Updates.',
     'Neu: „Idee oder Problem melden“ – Vorschläge direkt aus der App schicken.'

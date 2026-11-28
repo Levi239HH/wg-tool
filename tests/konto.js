@@ -1,0 +1,22 @@
+// Kontostand: Bon, Ausgabe, Ausgleich und Ausgleichsvorschlag
+const WG = require('../logic.js');
+let ok = true;
+const pruefe = (name, wert, soll) => { const g = JSON.stringify(wert) === JSON.stringify(soll); ok = ok && g; console.log(g ? '✔' : '✘', name, g ? '' : JSON.stringify(wert) + ' ≠ ' + JSON.stringify(soll)); };
+const summe = (s) => WG.PERSONEN.reduce((a, p) => a + s[p], 0);
+// Beispiel-Startstand (erfundene Zahlen)
+const start = { Levi: 10000, Emil: -12000, Rieke: 2000 };
+pruefe('Startstand geht auf', summe(start), 0);
+pruefe('Vorschlag Startstand', WG.ausgleichVorschlag(start), [{ von: 'Emil', an: 'Levi', cent: 10000 }, { von: 'Emil', an: 'Rieke', cent: 2000 }]);
+// gemischter Bon (aus test.js): Levi zahlt, Anteile Levi 450, Emil 450, Rieke 200
+const r = { gemeinsamCent: 1100, proPerson: { Levi: 450, Emil: 450, Rieke: 200 } };
+const b = WG.bonSalden(r, 'Levi');
+pruefe('Bon-Salden', b, { Levi: 650, Emil: -450, Rieke: -200 });
+pruefe('Bon geht auf', summe(b), 0);
+// Emil zahlt, aber nur Levi und Rieke teilen
+pruefe('Zahler teilt nicht mit', WG.bonSalden({ gemeinsamCent: 1000, proPerson: { Levi: 500, Rieke: 500 } }, 'Emil'), { Levi: -500, Emil: 1000, Rieke: -500 });
+const a = WG.ausgabeSalden(4000, 'Rieke', ['Levi', 'Emil', 'Rieke']);
+pruefe('Ausgabe 40 € ÷3', a, { Levi: -1333, Emil: -1333, Rieke: 2666 });
+pruefe('Ausgabe geht auf', summe(a), 0);
+pruefe('Ausgleich Emil → Levi 50 €', WG.ausgleichSalden(5000, 'Emil', 'Levi'), { Levi: -5000, Emil: 5000, Rieke: 0 });
+pruefe('Nichts offen', WG.ausgleichVorschlag({ Levi: 0, Emil: 0, Rieke: 0 }), []);
+if (!ok) process.exitCode = 1;

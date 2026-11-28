@@ -131,3 +131,23 @@ button { font: inherit; cursor: pointer; }
 .log-eintrag h3 span { color: var(--grau); font-weight: 400; font-size: 13px; }
 .log-eintrag ul { margin: 0; padding-left: 18px; font-size: 15px; }
 #feedback-text { margin-bottom: 10px; }
+
+.konto-karte { margin-top: 14px; }
+.konto-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.konto-kopf h2 { margin: 0; }
+.saldo { display: flex; justify-content: space-between; padding: 6px 0; font-size: 16px; border-bottom: 1px solid var(--linie); }
+.saldo:last-child { border-bottom: 0; }
+.saldo.ich { font-weight: 700; }
+.saldo .plus { color: var(--gruen); }
+.saldo .minus { color: var(--rot); }
+#kontostand { margin: 8px 0 12px; }
+.buchung { display: flex; gap: 10px; align-items: flex-start; }
+.buchung > div:first-child { flex: 1; }
+.buchung .wert { text-align: right; white-space: nowrap; font-size: 14px; }
+.buchung.storniert { opacity: .5; }
+.buchung.storniert .titel { text-decoration: line-through; }
+.vorschlag-zeile { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 0; color: var(--text); font-size: 16px; text-align: left; }
+
+.plus { color: var(--gruen); }
+.minus { color: var(--rot); }
+#einstellungen-knopf { margin-left: auto; }
