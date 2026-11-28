@@ -54,11 +54,11 @@
   // ---------- Ansichten ----------
   // Vier Bereiche unten (Start · Finanzen · Einkauf · Haushalt), Unterseiten mit „Zurück“
   const BEREICHE = ['start', 'konto', 'einkauf', 'haushalt'];
-  const ELTERN = { monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
+  const ELTERN = { 'bon-details': 'bons', monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
     logbuch: 'einrichtung', feedback: 'einrichtung', bon: 'start', einrichtung: 'start' };
   const TITEL = { start: "Die Stressi's", konto: 'Finanzen', einkauf: 'Einkauf', haushalt: 'Haushalt', einrichtung: 'Einstellungen',
     protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
-    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht' };
+    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht', 'bon-details': 'Bon' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
@@ -70,7 +70,7 @@
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
-    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons.'
+    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons – antippen zeigt alle Positionen.'
   };
   let aktuelleAnsicht = 'start';
   function zeige(name) {
@@ -209,10 +209,34 @@
     }
   }
   function zeichneVerlauf() {
-    $('verlauf').replaceChildren(...zustand.verlauf.map(b => el('li', {},
-      el('div', {}, el('strong', {}, (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '')), ' – ', b['Gemeinsam'] || ''),
-      el('div', { class: 'klein' }, 'bezahlt von ' + b['Bezahlt von'] + ' · geteilt mit ' + b['Geteilt mit'] + ' · je ' + b['Pro Person'])
+    $('verlauf').replaceChildren(...zustand.verlauf.map(b => el('li', { class: 'bon-zeile' },
+      el('button', { type: 'button', class: 'bon-oeffnen', onclick: () => oeffneBonDetails(b) },
+        el('div', {}, el('strong', {}, (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '')), ' – ', b['Gemeinsam'] || '', el('span', { class: 'pfeil' }, ' ›')),
+        el('div', { class: 'klein' }, 'bezahlt von ' + b['Bezahlt von'] + ' · geteilt mit ' + b['Geteilt mit'] + ' · ' + b['Pro Person']))
     )));
+  }
+  async function oeffneBonDetails(b) {
+    zeige('bon-details');
+    $('seiten-titel').textContent = (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '');
+    $('bon-details').replaceChildren(el('p', { class: 'status' }, 'Lade …'));
+    try {
+      const j = await hole('bon&id=' + encodeURIComponent(b['Bon-ID']));
+      if (!j.bon) throw new Error('Bon-Details brauchen das neue Apps Script');
+      const d = j.bon;
+      $('bon-details').replaceChildren(
+        el('div', { class: 'karte' },
+          el('div', { class: 'zeilen-liste bon-kopf' },
+            ...[['Bonsumme', d['Bonsumme']], ['Gemeinsam', d['Gemeinsam']], ['Pro Person', d['Pro Person']], ['Bezahlt von', d['Bezahlt von']],
+              ['Geteilt mit', d['Geteilt mit']], ['Eingetragen von', d['Eingetragen von'] + (d['Erstellt am'] ? ' · ' + d['Erstellt am'] : '')]]
+              .filter(z => z[1]).map(z => el('div', { class: 'bon-kopf-zeile' }, el('span', {}, z[0]), el('strong', {}, z[1]))))),
+        el('div', { class: 'karte liste-karte' },
+          el('ul', { class: 'zeilen-liste bon-positionen' }, ...(d.positionen || []).map(p => el('li', { class: /^geteilt/.test(p.entscheidung) ? 'geteilt' : 'privat' },
+            el('span', {}, p.artikel, el('span', { class: 'klein' }, ' · ' + p.entscheidung + (p.grund ? ' (' + p.grund + ')' : ''))),
+            el('strong', {}, p.preis))))),
+        el('p', { class: 'hinweis' }, 'Falsch verbucht? Unter Finanzen → Verlauf kannst du den Bon stornieren und neu einscannen.'));
+    } catch (e) {
+      $('bon-details').replaceChildren(el('p', { class: 'status fehler' }, 'Nicht erreichbar: ' + e.message));
+    }
   }
 
   // ---------- Entwürfe (nur auf diesem Handy) ----------
@@ -600,6 +624,19 @@
   function zeigeNachSpeichern(an) {
     $('nach-speichern').hidden = !an;
     $('entwurf-knopf').hidden = an;
+    zeichneAuchGekauft(an);
+  }
+  // Was noch auf den Listen steht (z. B. Tippfehler oder anderer Name auf dem Bon) – mit einem Tipp abhaken
+  function zeichneAuchGekauft(an) {
+    const ich = zustand.einstellungen.ich;
+    const offen = an ? zustand.einkauf.filter(x => x.status === 'fehlt' && (x.liste === 'gemeinsam' || x.liste === ich)) : [];
+    $('auch-gekauft').hidden = !offen.length;
+    $('auch-gekauft-liste').replaceChildren(...offen.map(x => el('li', {},
+      el('span', {}, x.name, x.liste !== 'gemeinsam' ? el('span', { class: 'klein' }, ' · privat') : null),
+      el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
+        ev.target.disabled = true; ev.target.textContent = 'Abgehakt ✓';
+        setzeStatus(x, true);
+      } }, 'Gekauft ✓'))));
   }
   $('zur-startseite').addEventListener('click', () => { zustand.bon = null; zeigeStart(); });
   $('weiterer-bon').addEventListener('click', () => neuerBon());
@@ -637,10 +674,10 @@
       b.gespeichert = true;
       loescheEntwurf(b.id);
       $('bon-verwerfen').hidden = true;
-      zeigeNachSpeichern(true);
       const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id, b.datum);
       status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
         + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');
+      zeigeNachSpeichern(true);
       ladeKonto();
       ladeProdukte().catch(() => {});
     } catch (e) {
@@ -1230,6 +1267,12 @@
       zustand.einkauf.push({ id: 'neu' + Date.now(), name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
     });
   }
+  // Kommentar, z. B. „bitte Gouda“ – optional, für alle sichtbar
+  function kommentiere(x) {
+    const text = prompt('Kommentar zu „' + x.name + '“ (z. B. welche Sorte) – leer lassen zum Entfernen:', x.kommentar || '');
+    if (text === null) return;
+    einkaufAendern({ op: 'kommentar', id: x.id, kommentar: text.trim() }, () => { x.kommentar = text.trim(); });
+  }
   function setzeStatus(x, erledigt) {
     einkaufAendern({ op: 'status', id: x.id, status: erledigt ? 'erledigt' : 'fehlt' }, () => {
       x.status = erledigt ? 'erledigt' : 'fehlt';
@@ -1254,7 +1297,11 @@
     return el('li', { class: erledigt ? 'erledigt' : '' },
       el('label', {},
         el('input', { type: 'checkbox', checked: erledigt, onchange: (ev) => setzeStatus(x, ev.target.checked) }),
-        el('span', { class: 'einkauf-text' }, el('span', { class: 'name' }, x.name), el('span', { class: 'klein' }, unter))),
+        el('span', { class: 'einkauf-text' }, el('span', { class: 'name' }, x.name),
+          x.kommentar ? el('span', { class: 'kommentar' }, x.kommentar) : null,
+          el('span', { class: 'klein' }, unter))),
+      erledigt ? null : el('button', { type: 'button', class: 'notiz-knopf', 'aria-label': 'Kommentar zu „' + x.name + '“', onclick: () => kommentiere(x) },
+        x.kommentar ? '✎' : '+ Notiz'),
       el('button', { type: 'button', class: 'weg-knopf', 'aria-label': '„' + x.name + '“ löschen', onclick: () => loescheEinkauf(x) }, '×'));
   }
   function zeichneEinkauf() {

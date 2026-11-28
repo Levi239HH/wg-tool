@@ -1,5 +1,12 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.3', datum: '29.11.2026', punkte: [
+    'Einkauf: „Schnell hinzufügen“ fasst ähnliche Sorten zusammen – z. B. nur noch „Käse“ statt Gouda, Butterkäse und Käsescheiben.',
+    'Einkauf: Zu jedem Eintrag kannst du eine Notiz schreiben (z. B. „bitte Gouda“) – alle sehen sie in der Liste.',
+    'Nach dem Speichern eines Bons zeigt die App, was noch auf der Einkaufsliste steht – mit einem Tipp als gekauft abhaken.',
+    'Abgekürzte Wörter auf dem Bon werden erkannt, z. B. „HAUCHSCHN KH“ als veganer Aufschnitt.',
+    'Gespeicherte Bons unter Finanzen → Bons antippen und alle Positionen sehen.'
+  ] },
   { version: '4.2', datum: '28.11.2026', punkte: [
     'Finanzen: „So wird ausgeglichen“ zeigt jetzt beide Möglichkeiten nebeneinander – pro Person und vereinfacht – mit Anzahl der Zahlungen.',
     'Der Schalter „Gruppenschulden vereinfachen“ ist jetzt unter „Kontostand ausgleichen“.'
