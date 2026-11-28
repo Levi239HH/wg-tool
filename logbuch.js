@@ -1,11 +1,14 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.9', datum: '28.11.2026', punkte: [
+    'Der Hinweis auf eine neue Version hat jetzt einen deutlichen Knopf „Jetzt aktualisieren“.'
+  ] },
   { version: '3.8', datum: '28.11.2026', punkte: [
     'Bon scannen: Ganz unten kannst du einen Bon jetzt jederzeit verwerfen.',
     'Angefangene Bons findest du auch oben auf der Bon-Seite und unter Finanzen → Bons – zum Weitermachen oder Löschen.'
   ] },
   { version: '3.7', datum: '28.11.2026', punkte: [
-    'Updates ohne Neuinstallieren: Gibt es eine neue Version, erscheint oben „Neue Version – tippen zum Aktualisieren“.'
+    'Updates ohne Neuinstallieren: Gibt es eine neue Version, erscheint ganz oben ein dunkler Balken mit dem Knopf „Jetzt aktualisieren“.'
   ] },
   { version: '3.6', datum: '28.11.2026', punkte: [
     'Bon einlesen: „PFAND 0,25 EURO“ wird richtig erkannt – das Pfand steht direkt unter dem Artikel und die Preise danach verrutschen nicht mehr.',

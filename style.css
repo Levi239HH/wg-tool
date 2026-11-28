@@ -353,5 +353,8 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .monat-tabelle .ich { font-weight: 700; }
 
 /* ---------- Version 3.7: Hinweis auf neue Version ---------- */
-.update-hinweis { display: block; width: calc(100% - 32px); max-width: 604px; margin: 4px auto 0; padding: 12px 14px; border: 0; border-radius: 12px;
+.update-hinweis { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 32px); max-width: 604px;
+  margin: 4px auto 8px; padding: 10px 10px 10px 14px; border: 0; border-radius: 14px;
   background: var(--pflaume-dunkel); color: #fff; font-size: 15px; font-weight: 600; text-align: left; }
+.update-hinweis[hidden] { display: none; }
+.update-pille { flex: none; background: var(--flieder); color: #2a2530; border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; }

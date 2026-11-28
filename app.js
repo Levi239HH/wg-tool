@@ -1546,7 +1546,7 @@
       const m = (await r.text()).match(/version:\s*'([^']+)'/);
       const neu = m && m[1];
       if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return;
-      $('update-hinweis').textContent = '✨ Neue Version ' + neu + ' – tippen zum Aktualisieren';
+      $('update-hinweis').replaceChildren(el('span', {}, '✨ Neue Version ' + neu + ' ist da'), el('span', { class: 'update-pille' }, 'Jetzt aktualisieren'));
       $('update-hinweis').hidden = false;
     } catch (e) { /* offline – egal */ }
   }
