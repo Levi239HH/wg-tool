@@ -205,6 +205,10 @@
         if (!k) continue;
         if (n.includes(' ' + k)) {
           if (!best || k.length > best.laenge) best = { produkt: p.produkt, entscheidung: p.entscheidung, laenge: k.length };
+        } else if (!k.includes(' ')) {
+          // Abgekürzt auf dem Bon („HAUCHSCHN KH“ = hauchschnitt): Bonwort ab 5 Buchstaben ist der Anfang des Stichworts
+          const t = n.trim().split(' ').find(x => x.length >= 5 && x.length < k.length && k.startsWith(x));
+          if (t && (!best || t.length - 0.5 > best.laenge)) best = { produkt: p.produkt, entscheidung: p.entscheidung, laenge: t.length - 0.5 };
         }
       }
     }
@@ -404,7 +408,7 @@
   }
   /** Termine und Abwesenheiten, die sich mit [vonTag, bisTag] überschneiden, nach Datum sortiert. */
   function anstehend(eintraege, vonTag, bisTag) {
-    return (eintraege || []).filter(e => e.art !== 'Hinweis' && e.status !== 'gelöscht' && tagKey(e.von)
+    return (eintraege || []).filter(e => e.art !== 'Hinweis' && e.art !== 'Info' && e.status !== 'gelöscht' && tagKey(e.von)
         && tagKey(e.von) <= bisTag && (tagKey(e.bis) || tagKey(e.von)) >= vonTag)
       .sort((x, y) => tagKey(x.von).localeCompare(tagKey(y.von)) || String(x.uhrzeit).localeCompare(String(y.uhrzeit)));
   }
@@ -415,6 +419,46 @@
   }
 
   // ---------- Einkaufsliste ----------
+  /** Produkte für Suche/Auswahl: Treffer im Namen, in der Gruppe oder in den Stichwörtern, beste zuerst. */
+  function sucheProdukte(produkte, text, anzahl) {
+    const q = normalisiere(text).trim();
+    const liste = (produkte || []).map(p => {
+      if (!q) return { p, punkte: 1 };
+      const name = normalisiere(p.produkt), rest = normalisiere((p.gruppe || '') + ' ' + (p.stichwoerter || ''));
+      const punkte = name.startsWith(' ' + q) ? 4 : name.includes(' ' + q) ? 3 : name.includes(q) ? 2 : rest.includes(q) ? 1 : 0;
+      return { p, punkte };
+    }).filter(x => x.punkte > 0);
+    liste.sort((a, b) => b.punkte - a.punkte || String(a.p.produkt).localeCompare(String(b.p.produkt), 'de'));
+    return liste.slice(0, anzahl || liste.length).map(x => x.p);
+  }
+  /** Produktliste nach Gruppen, „Neu“ zuerst (die sollte jemand einsortieren), Rest alphabetisch. */
+  function produktGruppen(produkte) {
+    const map = new Map();
+    for (const p of produkte || []) {
+      const g = String(p.gruppe || '').trim() || 'Ohne Gruppe';
+      if (!map.has(g)) map.set(g, []);
+      map.get(g).push(p);
+    }
+    const namen = [...map.keys()].sort((a, b) => (a === 'Neu' ? -1 : b === 'Neu' ? 1 : a.localeCompare(b, 'de')));
+    return namen.map(g => ({ gruppe: g, produkte: map.get(g).sort((a, b) => String(a.produkt).localeCompare(String(b.produkt), 'de')) }));
+  }
+  /** Bon-Zeile → Stichwort fürs Produkt: Kleinbuchstaben, ohne Zahlen/Mengen („HAUCHSCHN KH 1,59“ → „hauchschn kh“). */
+  function bonStichwort(text) {
+    return String(text || '').toLowerCase()
+      .replace(/\d+([.,]\d+)?\s*(kg|g|l|ml|stk|st|x|%)?\b/g, ' ')
+      .replace(/[^a-zäöüß ]+/g, ' ').split(' ').filter(w => w.length >= 2).join(' ').trim();
+  }
+
+  /** Name auf der Einkaufsliste: ähnliche Sorten zusammengefasst (von Levi so gewünscht), sonst Kurzname. */
+  function einkaufsName(p) {
+    const name = String(p && p.produkt || ''), gruppe = String(p && p.gruppe || '');
+    if (/^käse$/i.test(gruppe.trim())) return 'Käse';
+    if (/toast|sandwich/i.test(name)) return 'Toast';
+    if (/brötchen|laugen|croissant/i.test(name)) return 'Brötchen';
+    if (/aufschnitt/i.test(name)) return 'Aufschnitt';
+    if (/tomaten$/i.test(kurzname(name)) && !/produkt/i.test(name)) return 'Tomaten';
+    return kurzname(name);
+  }
   /** Kurzer Name für Knöpfe: „Sandwichbrot / Toast (Körner …)“ → „Sandwichbrot“. */
   function kurzname(produkt) {
     return String(produkt || '').split('(')[0].split(' / ')[0].trim();
@@ -423,13 +467,14 @@
   /** Gemeinsame Produkte für „Schnell hinzufügen“: häufig eingetragene zuerst, ohne das, was schon fehlt. */
   function schnellVorschlaege(produkte, einkauf, anzahl) {
     const fehlt = new Set((einkauf || []).filter(x => x.status === 'fehlt').map(x => normalisiere(x.name)));
+    // (Knopf „Käse“ verschwindet, wenn „Käse“ schon fehlt; Knopf „Gouda“ gibt es nicht mehr einzeln)
     const fehltProdukt = new Set((einkauf || []).filter(x => x.status === 'fehlt').map(x => { const z = ordneZu(x.name, produkte); return z && z.produkt; }).filter(Boolean));
     const haeufig = {};
     for (const x of einkauf || []) { const k = normalisiere(x.name); haeufig[k] = (haeufig[k] || 0) + 1; }
     const gesehen = new Set();
     return (produkte || [])
       .filter(p => regel(p.entscheidung) === 'teilen' && !fehltProdukt.has(p.produkt))
-      .map((p, i) => ({ name: kurzname(p.produkt), i }))
+      .map((p, i) => ({ name: einkaufsName(p), i }))
       .filter(x => { const k = normalisiere(x.name); if (!x.name || fehlt.has(k) || gesehen.has(k)) return false; gesehen.add(k); return true; })
       .sort((a, b) => (haeufig[normalisiere(b.name)] || 0) - (haeufig[normalisiere(a.name)] || 0) || a.i - b.i)
       .slice(0, anzahl || 12)
@@ -447,9 +492,11 @@
     einkauf = (einkauf || []).filter(x => (tag(x.erstellt) || heuteTag) <= bonTag);
     const texte = (bonTexte || []).map(normalisiere);
     const bonProdukte = new Set((bonTexte || []).map(t => { const z = ordneZu(t, produkte); return z && z.produkt; }).filter(Boolean));
+    const bonNamen = new Set((produkte || []).filter(p => bonProdukte.has(p.produkt)).map(p => normalisiere(einkaufsName(p))));
     return (einkauf || []).filter(x => x.status === 'fehlt').filter(x => {
       const z = ordneZu(x.name, produkte);
       if (z && bonProdukte.has(z.produkt)) return true;
+      if (bonNamen.has(normalisiere(x.name))) return true;
       const k = normalisiere(x.name).trim();
       const formen = [k, k.replace(/(en|n|e|s)$/, '')].filter(f => f.length >= 4);
       return texte.some(t => formen.some(f => t.includes(' ' + f)));
@@ -512,7 +559,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

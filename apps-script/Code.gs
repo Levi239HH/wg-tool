@@ -29,8 +29,8 @@ const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerä
 // Einkaufsliste: Liste = „gemeinsam“ oder der Name einer Person (private Liste, sehen die anderen nicht automatisch).
 // Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
 const BLATT_EINKAUF = 'Einkauf';
-const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID'];
-// Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis.
+const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID', 'Kommentar'];
+// Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis / Info (Wichtige Infos, seit 4.3).
 // Von/Bis als TT.MM.JJJJ (Hinweise ohne Datum). Zuhause = „ja“, wenn jemand zu Hause sein muss.
 // Antworten: „Levi:ja;Emil:nein“. Status: offen / erledigt / gelöscht. Alle dürfen alles ändern.
 const BLATT_HAUSHALT = 'Haushalt';
@@ -167,6 +167,7 @@ function doGet(e) {
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
+    if (aktion === 'bon') return json_({ ok: true, bon: leseBonDetails_(e.parameter.id) });
     if (aktion === 'haushalt') return json_({ ok: true, haushalt: leseHaushalt_() });
     if (aktion === 'einkauf') return json_({ ok: true, einkauf: leseEinkauf_(e.parameter.ich) });
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
@@ -192,6 +193,7 @@ function doPost(e) {
     if (body.action === 'storno') { storniere_(body.id, body.von); return json_({ ok: true }); }
     if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
+    if (body.action === 'produkt') { aendereProdukt_(body); return json_({ ok: true, produkte: leseProdukte_() }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return json_({ ok: true, id, haushalt: leseHaushalt_() }); }
     if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
@@ -363,20 +365,76 @@ function neuesProdukt_(x) {
   p.appendRow(zeile);
 }
 
+/** Produktliste in der App bearbeiten (seit 4.3). Produkte werden über ihren Namen gefunden.
+ *  op: neu | aendern (alt = bisheriger Name) | stichwort (Bon-Wort an ein Produkt hängen) | loeschen */
+function aendereProdukt_(x) {
+  const lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const p = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_PRODUKTE);
+    const kopf = p.getRange(1, 1, 1, p.getLastColumn()).getValues()[0].map(String);
+    const spalte = (k) => { const i = kopf.indexOf(k); if (i < 0) throw new Error('Spalte „' + k + '“ fehlt im Blatt Produkte'); return i + 1; };
+    const namen = p.getLastRow() > 1 ? p.getRange(2, spalte('Produkt'), p.getLastRow() - 1, 1).getValues().map(r => String(r[0]).trim()) : [];
+    const zeileVon = (name) => { const i = namen.indexOf(String(name || '').trim()); if (i < 0) throw new Error('Produkt „' + name + '“ nicht gefunden'); return i + 2; };
+    const text = (v, n) => alsText_(String(v || '').trim().slice(0, n || 200));
+    const notiz = 'geändert von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy');
+    if (x.op === 'neu') {
+      const name = String(x.produkt && x.produkt.produkt || '').trim();
+      if (!name) throw new Error('Name fehlt');
+      if (namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      const q = x.produkt;
+      p.appendRow(kopf.map(k => ({ 'Produkt': text(name, 120), 'Entscheidung': q.entscheidung || 'Kommt drauf an', 'Gruppe': text(q.gruppe || 'Neu', 60),
+        'Bisher': 'aus der App', 'Notiz': 'von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy'),
+        'Stichwörter': text(q.stichwoerter) }[k] || '')));
+      return;
+    }
+    const z = zeileVon(x.alt || (x.produkt && x.produkt.produkt));
+    if (x.op === 'loeschen') { p.deleteRow(z); return; }
+    if (x.op === 'stichwort') {
+      const c = spalte('Stichwörter');
+      const alt = String(p.getRange(z, c).getValue() || '').split(',').map(w => w.trim()).filter(Boolean);
+      const neu = String(x.stichwort || '').trim().toLowerCase();
+      if (neu && alt.indexOf(neu) < 0) alt.push(neu);
+      p.getRange(z, c).setValue(alsText_(alt.join(', ')));
+      return;
+    }
+    if (x.op === 'aendern') {
+      const q = x.produkt || {};
+      const name = String(q.produkt || '').trim();
+      if (!name) throw new Error('Name fehlt');
+      if (name !== String(x.alt).trim() && namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      p.getRange(z, spalte('Produkt')).setValue(text(name, 120));
+      p.getRange(z, spalte('Entscheidung')).setValue(q.entscheidung || 'Kommt drauf an');
+      if (kopf.indexOf('Gruppe') >= 0) p.getRange(z, spalte('Gruppe')).setValue(text(q.gruppe, 60));
+      if (kopf.indexOf('Stichwörter') >= 0) p.getRange(z, spalte('Stichwörter')).setValue(text(q.stichwoerter));
+      if (kopf.indexOf('Notiz') >= 0) p.getRange(z, spalte('Notiz')).setValue(notiz);
+      return;
+    }
+    throw new Error('Unbekannte Änderung');
+  } finally { lock.releaseLock(); }
+}
+
 /** Einkaufsliste für eine Person: gemeinsame Einträge + ihre private Liste. Gelöschtes und alte Erledigte fallen weg. */
 function leseEinkauf_(ich) {
-  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_EINKAUF, KOPF_EINKAUF);
+  const b = einkaufBlatt_();
   if (b.getLastRow() < 2) return [];
   const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getDisplayValues();
   const grenze = Date.now() - 7 * 24 * 3600 * 1000;
-  return werte.map(r => ({ id: r[0], name: r[1], liste: r[2], status: r[3], von: r[4], erstellt: r[5], erledigtVon: r[6], erledigtAm: r[7], bonId: r[8] }))
+  return werte.map(r => ({ id: r[0], name: r[1], liste: r[2], status: r[3], von: r[4], erstellt: r[5], erledigtVon: r[6], erledigtAm: r[7], bonId: r[8], kommentar: r[9] }))
     .filter(x => x.id && x.status !== 'gelöscht' && (x.liste === 'gemeinsam' || (ich && x.liste === ich)))
     .filter(x => x.status !== 'erledigt' || zeitAus_(x.erledigtAm) > grenze);
 }
 
 /** Änderungen an der Einkaufsliste: neu, status, loeschen, abhaken (nach einem Bon). */
-function aendereEinkauf_(x) {
+/** Blatt „Einkauf“ – ergänzt fehlende Spalten (z. B. „Kommentar“ seit 4.3) in der Kopfzeile. */
+function einkaufBlatt_() {
   const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_EINKAUF, KOPF_EINKAUF);
+  const kopf = b.getRange(1, 1, 1, KOPF_EINKAUF.length).getValues()[0];
+  KOPF_EINKAUF.forEach((k, i) => { if (!kopf[i]) b.getRange(1, i + 1).setValue(k).setFontWeight('bold').setBackground('#f3f3f3'); });
+  return b;
+}
+
+function aendereEinkauf_(x) {
+  const b = einkaufBlatt_();
   const spalte = (k) => KOPF_EINKAUF.indexOf(k) + 1;
   const zeilen = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getValues();
   const zeileVon = (id) => { const i = zeilen.findIndex(r => String(r[0]) === String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
@@ -387,8 +445,12 @@ function aendereEinkauf_(x) {
     const da = zeilen.find(r => String(r[2]) === liste && String(r[3]) === 'fehlt' && String(r[1]).toLowerCase() === name.toLowerCase());
     if (da) return String(da[0]);
     const id = Utilities.getUuid().slice(0, 8);
-    b.appendRow([id, alsText_(name), liste, 'fehlt', x.von || '', alsText_(jetzt_()), '', '', '']);
+    b.appendRow([id, alsText_(name), liste, 'fehlt', x.von || '', alsText_(jetzt_()), '', '', '', alsText_(String(x.kommentar || '').slice(0, 120))]);
     return id;
+  }
+  if (x.op === 'kommentar') {
+    b.getRange(zeileVon(x.id), spalte('Kommentar')).setValue(alsText_(String(x.kommentar || '').trim().slice(0, 120)));
+    return String(x.id);
   }
   if (x.op === 'status' || x.op === 'loeschen') {
     const z = zeileVon(x.id);
@@ -418,7 +480,7 @@ function leseHaushalt_() {
   return werte.map(r => ({ id: r[0], art: r[1], titel: r[2], von: r[3], bis: r[4], uhrzeit: r[5], personen: r[6], zuhause: r[7] === 'ja',
       antworten: r[8], notiz: r[9], eingetragenVon: r[10], erstellt: r[11], status: r[12], geaendertVon: r[13], geaendertAm: r[14] }))
     .filter(x => x.id && x.status !== 'gelöscht')
-    .filter(x => x.art === 'Hinweis' ? x.status !== 'erledigt' : zeitAus_(x.bis || x.von) >= heute.getTime());
+    .filter(x => x.art === 'Info' ? true : x.art === 'Hinweis' ? x.status !== 'erledigt' : zeitAus_(x.bis || x.von) >= heute.getTime());
 }
 
 /** Änderungen im Haushalt: neu, aendern, antwort (Wer ist zu Hause?), erledigt, loeschen. */
@@ -429,10 +491,11 @@ function aendereHaushalt_(x) {
   const zeile = (id) => { const i = ids.indexOf(String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
   const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[x.von || '', alsText_(jetzt_())]]);
   const e = x.eintrag || {};
-  const art = ['Termin', 'Abwesenheit', 'Hinweis'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
-  const felder = () => [art, alsText_(String(e.titel || '').slice(0, 120)), alsText_(art === 'Hinweis' ? '' : e.von || ''),
-    alsText_(art === 'Hinweis' ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
-    alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, 500))];
+  const art = ['Termin', 'Abwesenheit', 'Hinweis', 'Info'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
+  const ohneDatum = art === 'Hinweis' || art === 'Info';
+  const felder = () => [art, alsText_(String(e.titel || '').slice(0, 120)), alsText_(ohneDatum ? '' : e.von || ''),
+    alsText_(ohneDatum ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
+    alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, art === 'Info' ? 2000 : 500))];
   if (x.op === 'neu') {
     if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
     const id = Utilities.getUuid().slice(0, 8);
@@ -456,6 +519,22 @@ function aendereHaushalt_(x) {
   } else throw new Error('Unbekannte Haushalt-Aktion');
   geaendert(z);
   return String(x.id);
+}
+
+/** Ein gespeicherter Bon mit allen Positionen (für „Bon-Details“ in der App). */
+function leseBonDetails_(id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const bons = ss.getSheetByName(BLATT_BONS);
+  if (!bons || bons.getLastRow() < 2) throw new Error('Bon nicht gefunden');
+  const zeilen = bons.getRange(2, 1, bons.getLastRow() - 1, KOPF_BONS.length).getDisplayValues();
+  const z = zeilen.find(r => String(r[0]) === String(id));
+  if (!z) throw new Error('Bon nicht gefunden');
+  const bon = {};
+  KOPF_BONS.forEach((k, j) => { bon[k] = z[j]; });
+  const pos = ss.getSheetByName(BLATT_POSITIONEN);
+  const pz = pos && pos.getLastRow() > 1 ? pos.getRange(2, 1, pos.getLastRow() - 1, KOPF_POSITIONEN.length).getDisplayValues() : [];
+  bon.positionen = pz.filter(r => String(r[0]) === String(id)).map(r => ({ artikel: r[1], preis: r[2], entscheidung: r[3], grund: r[4] }));
+  return bon;
 }
 
 /** „TT.MM.JJJJ HH:MM“ → Millisekunden (0, wenn leer). */

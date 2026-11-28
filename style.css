@@ -377,3 +377,58 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .variante .klein-hinweis { margin: 2px 0 4px; }
 #ansicht-ausgleich .schalter { margin-top: 0; }
 .variante .klein-hinweis { color: var(--grau); }
+
+/* ---------- Version 4.3: Sammel-Update ---------- */
+.einkauf-text .kommentar { font-size: 14px; color: var(--gruen); font-style: italic; }
+.notiz-knopf { flex: none; min-height: 36px; padding: 4px 8px; border: 1px solid var(--linie); border-radius: 8px; background: none; color: var(--gruen); font-size: 13px; font-weight: 600; }
+.auch-gekauft { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--gruen-hell); }
+.auch-gekauft .zeilen-liste li { align-items: center; }
+.klein-knopf { width: auto; min-height: 38px; padding: 6px 12px; font-size: 14px; }
+.bon-zeile { padding: 0 !important; }
+.bon-oeffnen { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 10px 12px; color: var(--text); font: inherit; }
+.bon-oeffnen .pfeil { color: var(--gruen); }
+.bon-kopf-zeile { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 14px; border-top: 1px solid var(--linie); }
+.bon-kopf-zeile:first-child { border-top: 0; }
+.bon-kopf-zeile span { color: var(--grau); }
+.bon-positionen li.geteilt > span:first-child { color: var(--gruen); }
+
+.produkt-wahl { margin-top: 8px; }
+.produkt-wahl input { width: 100%; }
+.wahl-treffer { margin-top: 6px; }
+.wahl-treffer:empty { display: none; }
+.gelernt { margin: 6px 0 0; font-size: 13px; color: var(--gruen); }
+.gelernt .text-knopf { font-size: 13px; padding: 0; min-height: 0; }
+.produkt-liste li { padding: 0 !important; }
+.produkt-zeile { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; background: none; border: 0; text-align: left; font: inherit; color: var(--text); }
+.produkt-zeile .name { min-width: 0; overflow-wrap: anywhere; }
+.marke { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--hintergrund); color: var(--grau); }
+.marke.teilen { background: var(--teilen-hell); color: #2f6b45; }
+.marke.fragen { background: var(--gruen-hell); color: var(--gruen); }
+#produkt-form .feld { margin-bottom: 12px; }
+#pf-entscheidung { margin-bottom: 12px; }
+#produkte-oeffnen { margin-top: 12px; }
+.gefahr { color: #b3261e; }
+
+.infos .info-inhalt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--text); margin-top: 2px; }
+.info-zeile { flex-direction: column; align-items: stretch !important; gap: 6px; }
+.info-zeile .reihe { justify-content: flex-start; align-items: center; gap: 12px; }
+.fuer-dich-frage.gedaempft { opacity: .85; }
+.fuer-dich-frage.gedaempft .rand-knopf { width: auto; }
+#nur-offene { margin-bottom: 10px; }
+.positionen.nur-offene > li.pos.teilen:not(.warnung), .positionen.nur-offene > li.pos.privat:not(.warnung) { display: none; }
+
+.info-zeile details { width: 100%; }
+.info-zeile summary { cursor: pointer; font-weight: 700; padding: 4px 0; list-style: none; display: flex; justify-content: space-between; }
+.info-zeile summary::-webkit-details-marker { display: none; }
+.info-zeile summary::after { content: '›'; color: var(--gruen); transition: transform .15s; }
+.info-zeile details[open] summary::after { transform: rotate(90deg); }
+.info-zeile .reihe { margin-top: 8px; }
+.info-inhalt a { color: var(--gruen); font-weight: 600; }
+
+.verbindung summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+.verbindung summary::-webkit-details-marker { display: none; }
+.verbindung summary::after { content: '›'; color: var(--gruen); transition: transform .15s; }
+.verbindung[open] summary::after { transform: rotate(90deg); }
+.verbindung[open] summary { margin-bottom: 8px; }
+.einst-titel { margin: 18px 4px 6px; }
+#update-ergebnis { margin-left: auto; }

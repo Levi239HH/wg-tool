@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
   <header class="leiste">
@@ -33,15 +33,10 @@
     <!-- Einrichtung -->
     <section id="ansicht-einrichtung" class="ansicht" hidden>
       <div class="karte">
-        <h2>Dieses Handy</h2>
-        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
+        <h2>Ich</h2>
         <div class="feld">Wer bist du?<div id="ich-auswahl" class="chips"></div></div>
-        <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
-          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-        </label>
-      </div>
-      <div class="karte" id="profil-karte">
-        <h2>So möchte ich Geld bekommen</h2>
+        <div id="profil-karte">
+        <p class="mini-titel">So möchte ich Geld bekommen</p>
         <p class="hinweis">Sehen die anderen, wenn sie dir etwas zurückzahlen.</p>
         <div class="feld">Am liebsten per<div id="profil-weg" class="chips"></div></div>
         <label class="feld">PayPal (E-Mail oder paypal.me-Name)
@@ -51,11 +46,26 @@
           <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
         </label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
+        </div>
       </div>
+      <details id="verbindung" class="karte verbindung">
+        <summary>Verbindung zum Sheet</summary>
+        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi. Danach musst du hier nichts mehr ändern.</p>
+        <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
+          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        </label>
+      </details>
       <button id="einrichtung-speichern" class="haupt">Speichern</button>
       <p id="einrichtung-status" class="status"></p>
+      <p class="mini-titel einst-titel" id="wg-daten-titel">WG-Daten</p>
+      <div class="karte liste-karte" id="wg-daten-karte">
+        <button id="einst-produkte" class="zeilen-knopf">Produktliste bearbeiten<span class="pfeil">›</span></button>
+        <button id="einst-infos" class="zeilen-knopf">Wichtige Infos (WLAN, Notfallnummern)<span class="pfeil">›</span></button>
+      </div>
+      <p class="mini-titel einst-titel">App</p>
       <div class="karte liste-karte" id="mehr-karte">
         <button id="logbuch-oeffnen" class="zeilen-knopf">Was ist neu? <span id="app-version" class="klein"></span><span class="pfeil">›</span></button>
+        <button id="update-suchen" class="zeilen-knopf">Nach Update suchen<span id="update-ergebnis" class="klein"></span></button>
         <button id="feedback-oeffnen" class="zeilen-knopf">Idee oder Problem melden<span class="pfeil">›</span></button>
       </div>
     </section>
@@ -145,6 +155,11 @@
       <ul id="verlauf" class="liste"></ul>
     </section>
 
+    <!-- Bon-Details -->
+    <section id="ansicht-bon-details" class="ansicht" hidden>
+      <div id="bon-details"></div>
+    </section>
+
     <!-- Monatsübersicht -->
     <section id="ansicht-monate" class="ansicht" hidden>
       <p class="hinweis">Gemeinsame Ausgaben aus Bons und Ausgaben ohne Bon – ohne Startstand und Ausgleiche.</p>
@@ -180,6 +195,38 @@
       </div>
       <p id="einkauf-status" class="status"></p>
       <p class="hinweis">Beim Speichern eines Bons hakt die App gekaufte Sachen automatisch ab.</p>
+      <button id="produkte-oeffnen" type="button" class="zeilen-knopf karte">Produktliste bearbeiten<span class="pfeil">›</span></button>
+    </section>
+
+    <!-- Produktliste -->
+    <section id="ansicht-produkte" class="ansicht" hidden>
+      <div class="eingabe-zeile">
+        <label class="unsichtbar" for="produkt-suche">Produkt suchen</label>
+        <input id="produkt-suche" type="search" placeholder="Produkt suchen" autocomplete="off">
+        <button id="produkt-neu" type="button" class="plus-knopf" aria-label="Neues Produkt">+</button>
+      </div>
+      <p id="produkte-status" class="status"></p>
+      <div id="produkte-liste"></div>
+    </section>
+
+    <!-- Ein Produkt bearbeiten -->
+    <section id="ansicht-produkt" class="ansicht" hidden>
+      <form id="produkt-form" class="karte">
+        <label class="feld">Name<input id="pf-name" type="text" required maxlength="120"></label>
+        <p class="mini-titel">Wie wird es geteilt?</p>
+        <div id="pf-entscheidung" class="chips" role="group" aria-label="Wie wird es geteilt?">
+          <button type="button" class="chip" data-wert="Teilen">Teilen</button>
+          <button type="button" class="chip" data-wert="Privat">Privat</button>
+          <button type="button" class="chip" data-wert="Kommt drauf an">Kommt drauf an</button>
+        </div>
+        <label class="feld">Gruppe<input id="pf-gruppe" type="text" list="pf-gruppen" maxlength="60" placeholder="z. B. Käse"></label>
+        <datalist id="pf-gruppen"></datalist>
+        <label class="feld">Wörter auf dem Bon<input id="pf-stichwoerter" type="text" placeholder="z. B. gouda, goudascheiben" autocomplete="off"></label>
+        <p class="hinweis">Mit Komma trennen. Steht eines dieser Wörter auf dem Bon, erkennt die App das Produkt.</p>
+        <button id="pf-speichern" class="haupt">Speichern</button>
+        <p id="produkt-status" class="status"></p>
+      </form>
+      <button id="pf-loeschen" type="button" class="text-knopf gefahr">Produkt löschen</button>
     </section>
 
     <!-- Haushalt -->
@@ -212,12 +259,16 @@
         <div id="monat-tag"></div>
       </div>
       <p id="haushalt-status" class="status"></p>
+      <div id="infos-karte" class="karte">
+        <div class="karten-kopf"><h2>Wichtige Infos</h2><button id="info-neu" type="button" class="text-knopf">+ Info</button></div>
+        <ul id="infos" class="haushalt-liste infos"></ul>
+      </div>
     </section>
 
     <!-- Haushalt: Eintrag anlegen / bearbeiten -->
     <section id="ansicht-eintrag" class="ansicht" hidden>
       <div class="karte">
-        <div class="feld">Was ist es?<div id="eintrag-art" class="chips"></div></div>
+        <div class="feld" id="eintrag-art-feld">Was ist es?<div id="eintrag-art" class="chips"></div></div>
         <label class="feld">Titel<input id="eintrag-titel" type="text" placeholder="z. B. Handwerker Heizung" autocomplete="off"></label>
         <div id="eintrag-datum">
           <div class="reihe">
@@ -228,7 +279,7 @@
         </div>
         <div class="feld" id="eintrag-personen-feld">Wer ist weg?<div id="eintrag-personen" class="chips"></div></div>
         <label class="schalter" id="eintrag-zuhause-feld"><input type="checkbox" id="eintrag-zuhause"><span>Es muss jemand zu Hause sein</span></label>
-        <label class="feld">Notiz (optional)<textarea id="eintrag-notiz" rows="2"></textarea></label>
+        <label class="feld"><span id="eintrag-notiz-label">Notiz (optional)</span><textarea id="eintrag-notiz" rows="2"></textarea></label>
         <button id="eintrag-speichern" class="haupt">Speichern</button>
         <button id="eintrag-loeschen" class="text-knopf loeschen-knopf" hidden>Eintrag löschen</button>
         <p id="eintrag-status" class="status"></p>
@@ -321,7 +372,7 @@
         </label>
         <div id="ocr-fortschritt" class="fortschritt" hidden><div></div><span></span></div>
         <p id="ocr-grund" class="status"></p>
-        <details class="andere-wege">
+        <details class="andere-wege" hidden>
           <summary>Text einfügen (iPhone Live Text)</summary>
           <p class="hinweis">In <b>Fotos</b> auf das Text-Symbol tippen → <b>Alles auswählen</b> → <b>Kopieren</b> → hier einfügen.</p>
           <textarea id="text-eingabe" rows="4" placeholder="Bontext hier einfügen"></textarea>
@@ -342,7 +393,7 @@
           </div>
           <div class="reihe">
             <label class="feld klein">Bonsumme (€)<input id="summe-feld" type="text" inputmode="decimal"></label>
-            <label class="feld klein">Bonus für ganzen Einkauf (€)<input id="bonus-feld" type="text" inputmode="decimal" placeholder="0,00"></label>
+            <label class="feld klein" hidden>Bonus für ganzen Einkauf (€)<input id="bonus-feld" type="text" inputmode="decimal" placeholder="0,00"></label>
           </div>
           <p id="summen-check" class="status"></p>
         </div>
@@ -350,6 +401,7 @@
         <div class="karte">
           <h2>4 · Einordnen</h2>
           <p class="hinweis">Grün wird geteilt, grau ist privat. Gelbe Zeilen brauchen deine Antwort.</p>
+          <button id="nur-offene" type="button" class="zweit klein-knopf" aria-pressed="false" hidden>Nur Offene zeigen</button>
           <ul id="positionen" class="positionen"></ul>
           <button id="zeile-dazu" class="text-knopf">+ Zeile hinzufügen</button>
           <details id="geloescht" class="geloescht" hidden></details>
@@ -362,6 +414,10 @@
           <button id="speichern" class="haupt">Speichern</button>
           <button id="entwurf-knopf" class="text-knopf">Als Entwurf speichern und später weitermachen</button>
           <p id="speicher-status" class="status"></p>
+          <div id="auch-gekauft" class="auch-gekauft" hidden>
+            <p class="mini-titel">Noch auf der Einkaufsliste – auch gekauft?</p>
+            <ul id="auch-gekauft-liste" class="zeilen-liste"></ul>
+          </div>
           <div id="nach-speichern" class="reihe nach-speichern" hidden>
             <button id="zur-startseite" class="zweit">Zur Startseite</button>
             <button id="weiterer-bon" class="haupt flieder">Weiteren Bon scannen</button>
@@ -380,8 +436,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=34"></script>
-  <script src="logic.js?v=34"></script>
-  <script src="app.js?v=34"></script>
+  <script src="logbuch.js?v=40"></script>
+  <script src="logic.js?v=40"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

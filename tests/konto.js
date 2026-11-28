@@ -56,7 +56,7 @@ const produkteE = [
 pruefe('Kurzname', WG.kurzname('Sandwichbrot / Toast (Körner, Vollkorn)'), 'Sandwichbrot');
 const liste = [{ id: '1', name: 'Klopapier', status: 'fehlt' }, { id: '2', name: 'Zwiebeln', status: 'fehlt' },
   { id: '3', name: 'Haferdrink', status: 'erledigt' }, { id: '4', name: 'Tomaten', status: 'fehlt' }];
-pruefe('Schnell: nur Geteiltes, ohne Fehlendes', WG.schnellVorschlaege(produkteE, liste), ['Haferdrink', 'Sandwichbrot']);
+pruefe('Schnell: nur Geteiltes, ohne Fehlendes', WG.schnellVorschlaege(produkteE, liste), ['Haferdrink', 'Toast']);
 pruefe('Bon hakt ab (Produkt + Plural)', WG.einkaufTreffer(liste, ['KLOPAPIER 8X150', 'ZWIEBEL 1KG', 'TOFU NATUR'], produkteE).map(x => x.id), ['1', '2']);
 // Alter Bon hakt nichts ab, was erst nach dem Einkauf auf die Liste kam
 const mitZeit = [{ id: 'x', name: 'Klopapier', status: 'fehlt', erstellt: '20.11.2026 09:00' },
@@ -86,4 +86,26 @@ const mu = WG.monatsUebersicht([
 pruefe('Monat: nur Bons/Ausgaben, ohne Storno', mu.map(m => [m.monat, m.summe, m.anzahl]), [['202611', 2000, 2]]);
 pruefe('Monat: bezahlt', mu[0].bezahlt, { Levi: 1100, Emil: 900, Rieke: 0 });
 pruefe('Monat: Anteile', mu[0].anteil, { Levi: 750, Emil: 750, Rieke: 500 });
+// Sammel-Update 4.3: abgekürzte Bonwörter, Einkaufsnamen, Abhaken über den Einkaufsnamen
+const prod43 = [
+  { produkt: 'Gouda (Scheiben, jung, gerieben)', entscheidung: 'Teilen', gruppe: 'Käse', stichwoerter: 'gouda' },
+  { produkt: 'Butterkäse', entscheidung: 'Teilen', gruppe: 'Käse', stichwoerter: 'butterkäse' },
+  { produkt: 'Sandwichbrot / Toast (Körner, Vollkorn, Dinkel)', entscheidung: 'Teilen', gruppe: 'Brot & Brötchen', stichwoerter: 'sandwich, toast, dinkelsandwich' },
+  { produkt: 'Veganer Aufschnitt (Hauchschnitt Curry, Schinken Spicker, Salami)', entscheidung: 'Teilen', gruppe: 'Aufschnitt & Frühstück', stichwoerter: 'hauchschnitt, spicker, salami, aufschnitt, schinken' },
+  { produkt: 'Zwiebeln', entscheidung: 'Teilen', gruppe: 'Obst & Gemüse', stichwoerter: 'zwiebel' },
+  { produkt: 'Rispentomaten', entscheidung: 'Teilen', gruppe: 'Obst & Gemüse', stichwoerter: 'rispentomate, tomate' },
+  { produkt: 'Cherrytomaten', entscheidung: 'Teilen', gruppe: 'Obst & Gemüse', stichwoerter: 'cherrytomate' },
+  { produkt: 'Tomatenprodukte (passiert, gehackt)', entscheidung: 'Teilen', gruppe: 'Nudeln, Saucen, Basics', stichwoerter: 'passiert, gehackt' }
+];
+pruefe('HAUCHSCHN KH erkannt', (WG.ordneZu('HAUCHSCHN KH', prod43) || {}).produkt, prod43[3].produkt);
+pruefe('Kein falscher Treffer bei kurzen Wörtern', WG.ordneZu('KH 1,59', prod43), null);
+pruefe('Einkaufsnamen', prod43.map(WG.einkaufsName), ['Käse', 'Käse', 'Toast', 'Aufschnitt', 'Zwiebeln', 'Tomaten', 'Tomaten', 'Tomatenprodukte']);
+pruefe('Schnell: zusammengefasst', WG.schnellVorschlaege(prod43, []), ['Käse', 'Toast', 'Aufschnitt', 'Zwiebeln', 'Tomaten', 'Tomatenprodukte']);
+pruefe('Schnell: Käse fehlt schon', WG.schnellVorschlaege(prod43, [{ name: 'Käse', status: 'fehlt' }]).includes('Käse'), false);
+pruefe('Bon hakt Käse und Veganer Aufschnitt ab', WG.einkaufTreffer([{ id: 'k', name: 'Käse', status: 'fehlt' }, { id: 'a', name: 'Veganer Aufschnitt', status: 'fehlt' }],
+  ['GOUDA', 'HAUCHSCHN KH'], prod43).map(x => x.id), ['k', 'a']);
+pruefe('Bon-Stichwort', [WG.bonStichwort('HAUCHSCHN KH 1,59'), WG.bonStichwort('Champignon braun 250g'), WG.bonStichwort('NOUGAT BITS')], ['hauchschn kh', 'champignon braun', 'nougat bits']);
+pruefe('Produkt suchen', WG.sucheProdukte(prod43, 'auf', 3).map(p => p.produkt), [prod43[3].produkt]);
+pruefe('Produkt suchen über Stichwort', WG.sucheProdukte(prod43, 'gouda', 2).map(p => p.produkt)[0], prod43[0].produkt);
+pruefe('Gruppen, Neu zuerst', WG.produktGruppen([...prod43, { produkt: 'X', gruppe: 'Neu' }]).map(g => g.gruppe)[0], 'Neu');
 if (!ok) process.exitCode = 1;

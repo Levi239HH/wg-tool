@@ -1,5 +1,19 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.3', datum: '28.11.2026', punkte: [
+    'Einkauf: „Schnell hinzufügen“ fasst ähnliche Sorten zusammen – z. B. nur noch „Käse“ statt Gouda, Butterkäse und Käsescheiben.',
+    'Einkauf: Zu jedem Eintrag kannst du eine Notiz schreiben (z. B. „bitte Gouda“) – alle sehen sie in der Liste.',
+    'Nach dem Speichern eines Bons zeigt die App, was noch auf der Einkaufsliste steht – mit einem Tipp als gekauft abhaken.',
+    'Abgekürzte Wörter auf dem Bon werden erkannt, z. B. „HAUCHSCHN KH“ als veganer Aufschnitt.',
+    'Neu: Produktliste in der App bearbeiten (Einkauf → ganz unten) – Name, Gruppe, Teilen/Privat und die Wörter auf dem Bon. Alles landet sofort im Google Sheet.',
+    'Beim Bon: Unbekannte Zeile? Unter „Ist das …?“ das passende Produkt wählen – die App merkt sich das Bonwort für alle.',
+    'Haushalt: neue Karte „Wichtige Infos“ ganz unten – WLAN, Vermieter, Hausverwaltung und Notfallnummern. Antippen klappt auf, Telefonnummern rufen direkt an.',
+    'Startseite: Termine, bei denen noch niemand zu Hause ist, stehen unter „Für dich“ – auch wenn du schon „kann nicht“ gesagt hast. „Neues von den Stressis“ zeigt jetzt auch deine eigenen Einträge.',
+    'Lange Bons: „Nur Offene zeigen“ blendet grüne und graue Zeilen aus.',
+    'Einstellungen aufgeräumt: Ich (Name und Auszahlungsweg), WG-Daten, App mit „Nach Update suchen“; die Verbindung zum Sheet ist zugeklappt.',
+    'Gespeicherte Bons unter Finanzen → Bons antippen und die geteilten Produkte sehen.',
+    'Bon scannen ist aufgeräumt: „Text einfügen (Live Text)“ und „Bonus für ganzen Einkauf“ sind weg, von Hand eintragen geht weiter.'
+  ] },
   { version: '4.2', datum: '28.11.2026', punkte: [
     'Finanzen: „So wird ausgeglichen“ zeigt jetzt beide Möglichkeiten nebeneinander – pro Person und vereinfacht – mit Anzahl der Zahlungen.',
     'Der Schalter „Gruppenschulden vereinfachen“ ist jetzt unter „Kontostand ausgleichen“.'

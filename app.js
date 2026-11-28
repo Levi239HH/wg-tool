@@ -54,23 +54,25 @@
   // ---------- Ansichten ----------
   // Vier Bereiche unten (Start · Finanzen · Einkauf · Haushalt), Unterseiten mit „Zurück“
   const BEREICHE = ['start', 'konto', 'einkauf', 'haushalt'];
-  const ELTERN = { monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
+  const ELTERN = { produkte: 'einkauf', produkt: 'produkte', 'bon-details': 'bons', monate: 'konto', eintrag: 'haushalt', protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
     logbuch: 'einrichtung', feedback: 'einrichtung', bon: 'start', einrichtung: 'start' };
   const TITEL = { start: "Die Stressi's", konto: 'Finanzen', einkauf: 'Einkauf', haushalt: 'Haushalt', einrichtung: 'Einstellungen',
     protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
-    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht' };
+    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht', 'bon-details': 'Bon', produkte: 'Produktliste', produkt: 'Produkt' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: '„Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
+    haushalt: '„Wichtige Infos“ sind Dauer-Infos wie WLAN oder Nummern aus dem Hausflur – mit „Kopieren“ schnell zur Hand. „Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
-    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons.'
+    produkte: 'Die Produktliste ist das Gedächtnis der App: Hier steht, was die WG teilt und an welchen Wörtern die App ein Produkt auf dem Bon erkennt. Änderungen landen sofort im Google Sheet und gelten für alle. Unter „Neu“ stehen Produkte, die noch jemand einsortieren sollte.',
+    produkt: '„Teilen“ = wird immer geteilt, „Privat“ = immer privat, „Kommt drauf an“ = die App fragt beim Bon nach. Die Wörter auf dem Bon dürfen auch abgekürzt sein, z. B. „hauchschn“.',
+    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons – antippen zeigt die geteilten Produkte.'
   };
   let aktuelleAnsicht = 'start';
   function zeige(name) {
@@ -151,6 +153,9 @@
     neuZeichnen();
     fuelleProfil();
     $('profil-karte').hidden = !eingerichtet();   // beim allerersten Einrichten erst verbinden
+    $('verbindung').open = !eingerichtet();
+    $('wg-daten-karte').hidden = $('wg-daten-titel').hidden = !eingerichtet();
+    $('update-ergebnis').textContent = '';
     status('einrichtung-status', '');
     zeige('einrichtung');
   }
@@ -209,10 +214,40 @@
     }
   }
   function zeichneVerlauf() {
-    $('verlauf').replaceChildren(...zustand.verlauf.map(b => el('li', {},
-      el('div', {}, el('strong', {}, (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '')), ' – ', b['Gemeinsam'] || ''),
-      el('div', { class: 'klein' }, 'bezahlt von ' + b['Bezahlt von'] + ' · geteilt mit ' + b['Geteilt mit'] + ' · je ' + b['Pro Person'])
+    $('verlauf').replaceChildren(...zustand.verlauf.map(b => el('li', { class: 'bon-zeile' },
+      el('button', { type: 'button', class: 'bon-oeffnen', onclick: () => oeffneBonDetails(b) },
+        el('div', {}, el('strong', {}, (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '')), ' – ', b['Gemeinsam'] || '', el('span', { class: 'pfeil' }, ' ›')),
+        el('div', { class: 'klein' }, 'bezahlt von ' + b['Bezahlt von'] + ' · geteilt mit ' + b['Geteilt mit'] + ' · ' + b['Pro Person']))
     )));
+  }
+  async function oeffneBonDetails(b) {
+    zeige('bon-details');
+    $('seiten-titel').textContent = (b['Laden'] || 'Bon') + ' · ' + (b['Datum'] || '');
+    $('bon-details').replaceChildren(el('p', { class: 'status' }, 'Lade …'));
+    try {
+      const j = await hole('bon&id=' + encodeURIComponent(b['Bon-ID']));
+      if (!j.bon) throw new Error('Bon-Details brauchen das neue Apps Script');
+      const d = j.bon;
+      // Nur Geteiltes zeigen – private Sachen gehen die anderen nichts an
+      const geteilt = (d.positionen || []).filter(p => /^geteilt/i.test(p.entscheidung));
+      const pfand = geteilt.filter(p => /pfand/i.test(p.artikel)).reduce((s, p) => s + (WG.zuCent(p.preis) || 0), 0);
+      $('bon-details').replaceChildren(
+        el('div', { class: 'karte' },
+          el('div', { class: 'zeilen-liste bon-kopf' },
+            ...[['Bonsumme', d['Bonsumme']], ['Gemeinsam', d['Gemeinsam']], ['Pro Person', d['Pro Person']], ['Bezahlt von', d['Bezahlt von']],
+              ['Geteilt mit', d['Geteilt mit']], ['Eingetragen von', d['Eingetragen von'] + (d['Erstellt am'] ? ' · ' + d['Erstellt am'] : '')]]
+              .filter(z => z[1]).map(z => el('div', { class: 'bon-kopf-zeile' }, el('span', {}, z[0]), el('strong', {}, z[1]))))),
+        el('p', { class: 'mini-titel' }, 'Geteilte Produkte'),
+        el('div', { class: 'karte liste-karte' },
+          geteilt.length ? el('ul', { class: 'zeilen-liste bon-positionen' }, ...geteilt.map(p => el('li', {},
+            el('span', {}, p.artikel, el('span', { class: 'klein' }, ' · ' + p.entscheidung.replace(/^geteilt\s*/, '').replace(/[()]/g, ''))),
+            el('strong', {}, p.preis))))
+            : el('p', { class: 'hinweis' }, 'Auf diesem Bon war nichts geteilt.'),
+          pfand ? el('p', { class: 'hinweis' }, 'Darin ' + WG.euro(pfand) + ' Pfand – wird wie das Produkt geteilt. Wer das Leergut wegbringt, behält das Geld.') : null),
+        el('p', { class: 'hinweis' }, 'Falsch verbucht? Unter Finanzen → Verlauf kannst du den Bon stornieren und neu einscannen.'));
+    } catch (e) {
+      $('bon-details').replaceChildren(el('p', { class: 'status fehler' }, 'Nicht erreichbar: ' + e.message));
+    }
   }
 
   // ---------- Entwürfe (nur auf diesem Handy) ----------
@@ -449,6 +484,8 @@
   $('summe-feld').addEventListener('input', (e) => { const c = WG.zuCent(e.target.value); zustand.bon.summeCent = isNaN(c) ? null : c; zeichneErgebnis(); });
   $('bonus-feld').addEventListener('input', (e) => { const c = WG.zuCent(e.target.value); zustand.bon.bonusCent = isNaN(c) ? 0 : Math.abs(c); zeichneErgebnis(); });
 
+  let nurOffene = false;
+  $('nur-offene').addEventListener('click', () => { nurOffene = !nurOffene; zeichnePositionen(); });
   function zeichnePositionen() {
     const b = zustand.bon;
     const liste = b.eintraege.map(e => {
@@ -493,21 +530,50 @@
       } else {
         info.append(el('span', { class: e.antwort ? '' : 'frage' }, e.produkt ? 'Für dich allein oder für die WG? · ' + e.produkt : 'Neues Produkt: für dich allein oder für die WG?'));
       }
-      const li = el('li', { class: 'pos ' + klasse + farbe }, el('div', { class: 'pos-kopf' }, name, preis, weg), info);
+      const li = el('li', { class: 'pos ' + klasse + farbe + (info.querySelector('.pruefen') ? ' warnung' : '') }, el('div', { class: 'pos-kopf' }, name, preis, weg), info);
       if (!e.gehoertZu && e.regel === 'fragen') {
         const antw = (wert, text) => el('button', { type: 'button', class: 'chip' + (e.antwort === wert ? ' an' : ''),
           onclick: () => { e.antwort = e.antwort === wert ? null : wert; zeichnePositionen(); zeichneErgebnis(); } }, text);
         li.append(el('div', { class: 'antworten' }, antw('ich', 'Für mich'), antw('wg', 'Für die WG')));
         if (!e.produkt) {
+          li.append(produktWahl(e));
           li.append(el('label', { class: 'haken' }, el('input', { type: 'checkbox', checked: e.merken,
-            onchange: (ev) => { e.merken = ev.target.checked; } }), 'In der Produktliste merken'));
+            onchange: (ev) => { e.merken = ev.target.checked; } }), 'Als neues Produkt merken'));
         }
+      }
+      if (e.lernen && e.produkt === e.lernen.produkt) {
+        li.append(el('p', { class: 'gelernt' }, 'Merkt sich „' + e.lernen.stichwort + '“ für ' + WG.kurzname(e.lernen.produkt) + ' ',
+          el('button', { type: 'button', class: 'text-knopf', onclick: () => {
+            e.lernen = null; WG.aktualisiereZuordnung(e, zustand.produkte); zeichnePositionen(); zeichneErgebnis();
+          } }, 'rückgängig')));
       }
       if (!e.gehoertZu && geteilt === true && b.geteilt.length) li.append(aufteilung(e));
       return li;
     });
     $('positionen').replaceChildren(...liste);
+    // Lange Bons: Erledigtes (grün/grau) zuklappen
+    const offen = b.eintraege.filter(e => !e.gehoertZu && WG.istGeteilt(e, b.eintraege) === null).length;
+    $('nur-offene').hidden = b.eintraege.length < 8;
+    $('nur-offene').textContent = nurOffene ? 'Alle ' + b.eintraege.length + ' Zeilen zeigen' : 'Nur Offene zeigen (' + offen + ')';
+    $('nur-offene').setAttribute('aria-pressed', String(nurOffene));
+    $('positionen').classList.toggle('nur-offene', nurOffene && b.eintraege.length >= 8);
     zeichneGeloeschte();
+  }
+
+  // Unbekannte Bonzeile einem bekannten Produkt zuordnen – die App merkt sich das Bonwort beim Speichern
+  function produktWahl(e) {
+    const treffer = el('div', { class: 'chips wahl-treffer' });
+    const zeigeTreffer = (q) => treffer.replaceChildren(...(q.trim() ? WG.sucheProdukte(zustand.produkte, q, 5) : []).map(p =>
+      el('button', { type: 'button', class: 'chip', onclick: () => {
+        e.produkt = p.produkt; e.regel = WG.regel(p.entscheidung); if (e.regel !== 'fragen') e.antwort = null;
+        e.merken = false;
+        const stichwort = WG.bonStichwort(e.text);
+        e.lernen = stichwort ? { produkt: p.produkt, stichwort } : null;
+        zeichnePositionen(); zeichneErgebnis();
+      } }, WG.kurzname(p.produkt))));
+    const feld = el('input', { type: 'search', placeholder: 'Ist das …? Produkt suchen', 'aria-label': 'Bekanntes Produkt suchen', autocomplete: 'off',
+      oninput: (ev) => zeigeTreffer(ev.target.value) });
+    return el('div', { class: 'produkt-wahl' }, feld, treffer);
   }
 
   /** Gelöschte Zeilen dieses Bons – mit „Wiederherstellen“ an der alten Stelle. */
@@ -600,6 +666,19 @@
   function zeigeNachSpeichern(an) {
     $('nach-speichern').hidden = !an;
     $('entwurf-knopf').hidden = an;
+    zeichneAuchGekauft(an);
+  }
+  // Was noch auf den Listen steht (z. B. Tippfehler oder anderer Name auf dem Bon) – mit einem Tipp abhaken
+  function zeichneAuchGekauft(an) {
+    const ich = zustand.einstellungen.ich;
+    const offen = an ? zustand.einkauf.filter(x => x.status === 'fehlt' && (x.liste === 'gemeinsam' || x.liste === ich)) : [];
+    $('auch-gekauft').hidden = !offen.length;
+    $('auch-gekauft-liste').replaceChildren(...offen.map(x => el('li', {},
+      el('span', {}, x.name, x.liste !== 'gemeinsam' ? el('span', { class: 'klein' }, ' · privat') : null),
+      el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
+        ev.target.disabled = true; ev.target.textContent = 'Abgehakt ✓';
+        setzeStatus(x, true);
+      } }, 'Gekauft ✓'))));
   }
   $('zur-startseite').addEventListener('click', () => { zustand.bon = null; zeigeStart(); });
   $('weiterer-bon').addEventListener('click', () => neuerBon());
@@ -634,13 +713,18 @@
         await sende({ action: 'addProdukt', produkt: { produkt: e.text, entscheidung: e.antwort === 'wg' ? 'Teilen' : 'Privat',
           stichwoerter: e.text.toLowerCase(), notiz: 'von ' + zustand.einstellungen.ich + ' am ' + new Date().toLocaleDateString('de-DE') } });
       }
+      const lernen = b.eintraege.filter(e => e.lernen && e.produkt === e.lernen.produkt);
+      for (const e of lernen) {
+        try { await sende({ action: 'produkt', op: 'stichwort', alt: e.lernen.produkt, stichwort: e.lernen.stichwort, von: zustand.einstellungen.ich }); } catch (err) { /* nicht schlimm */ }
+      }
+      if (lernen.length || neu.length) ladeProdukte();
       b.gespeichert = true;
       loescheEntwurf(b.id);
       $('bon-verwerfen').hidden = true;
-      zeigeNachSpeichern(true);
       const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id, b.datum);
       status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
         + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');
+      zeigeNachSpeichern(true);
       ladeKonto();
       ladeProdukte().catch(() => {});
     } catch (e) {
@@ -758,11 +842,11 @@
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
     const neu = new Set(neueEreignisse().map(e => e.id));
-    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e) && werHatsGemacht(e) !== ich).slice(0, 3);
+    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e)).slice(0, 5);
     $('neues').replaceChildren(...(liste.length ? liste.map(e => {
-      const wer = werHatsGemacht(e);
+      const wer = werHatsGemacht(e) === ich ? 'Du' : werHatsGemacht(e);
       const b = e.b;
-      const text = e.art === 'storno' ? wer + ' hat „' + (b.beschreibung || b.art) + '“ storniert'
+      const text = e.art === 'storno' ? wer + (wer === 'Du' ? ' hast „' : ' hat „') + (b.beschreibung || b.art) + '“ storniert'
         : b.art === 'Einstellung' ? wer + ': ' + b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet')
         : wer + ': ' + (b.beschreibung || b.art);
       const fuerMich = e.aenderung[ich] || 0;
@@ -779,11 +863,20 @@
     if (k && !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert))
       punkte.push(el('button', { type: 'button', class: 'fuer-dich-zeile', onclick: zeigeFinanzen }, 'Startstand aus Splitwise eintragen ›'));
     for (const e of offeneZuhauseFragen()) {
-      punkte.push(el('div', { class: 'fuer-dich-frage' },
-        el('p', {}, el('strong', {}, zeitraum(e) + ': ' + e.titel), el('br'), 'Wer ist zu Hause? Noch niemand.'),
-        el('div', { class: 'reihe' },
-          el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
-          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'nein') }, 'Ich kann nicht'))));
+      const st = WG.zuhauseStatus(e, zustand.haushalt);
+      const meins = st[zustand.einstellungen.ich];
+      const titel = el('strong', {}, zeitraum(e) + ': ' + e.titel);
+      if (meins === 'offen') {
+        punkte.push(el('div', { class: 'fuer-dich-frage' },
+          el('p', {}, titel, el('br'), 'Wer ist zu Hause? Noch niemand.'),
+          el('div', { class: 'reihe' },
+            el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
+            el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'nein') }, 'Ich kann nicht'))));
+      } else {
+        punkte.push(el('div', { class: 'fuer-dich-frage gedaempft' },
+          el('p', {}, titel, el('br'), (meins === 'weg' ? 'Du bist da weg' : 'Du kannst nicht') + ' · noch niemand zu Hause'),
+          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'ja') }, 'Doch, ich übernehme')));
+      }
     }
     const nichts = !punkte.length && !$('entwuerfe').childElementCount && $('neu-hinweis').hidden;
     $('fuer-dich').replaceChildren(...punkte, ...(nichts ? [el('p', { class: 'fuer-dich-leer' }, 'Alles erledigt ✓ – gerade steht nichts für dich an.')] : []));
@@ -1230,6 +1323,12 @@
       zustand.einkauf.push({ id: 'neu' + Date.now(), name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
     });
   }
+  // Kommentar, z. B. „bitte Gouda“ – optional, für alle sichtbar
+  function kommentiere(x) {
+    const text = prompt('Kommentar zu „' + x.name + '“ (z. B. welche Sorte) – leer lassen zum Entfernen:', x.kommentar || '');
+    if (text === null) return;
+    einkaufAendern({ op: 'kommentar', id: x.id, kommentar: text.trim() }, () => { x.kommentar = text.trim(); });
+  }
   function setzeStatus(x, erledigt) {
     einkaufAendern({ op: 'status', id: x.id, status: erledigt ? 'erledigt' : 'fehlt' }, () => {
       x.status = erledigt ? 'erledigt' : 'fehlt';
@@ -1254,9 +1353,81 @@
     return el('li', { class: erledigt ? 'erledigt' : '' },
       el('label', {},
         el('input', { type: 'checkbox', checked: erledigt, onchange: (ev) => setzeStatus(x, ev.target.checked) }),
-        el('span', { class: 'einkauf-text' }, el('span', { class: 'name' }, x.name), el('span', { class: 'klein' }, unter))),
+        el('span', { class: 'einkauf-text' }, el('span', { class: 'name' }, x.name),
+          x.kommentar ? el('span', { class: 'kommentar' }, x.kommentar) : null,
+          el('span', { class: 'klein' }, unter))),
+      erledigt ? null : el('button', { type: 'button', class: 'notiz-knopf', 'aria-label': 'Kommentar zu „' + x.name + '“', onclick: () => kommentiere(x) },
+        x.kommentar ? '✎' : '+ Notiz'),
       el('button', { type: 'button', class: 'weg-knopf', 'aria-label': '„' + x.name + '“ löschen', onclick: () => loescheEinkauf(x) }, '×'));
   }
+  // ---------- Produktliste bearbeiten (4.3) ----------
+  let produktInArbeit = null;   // null = neues Produkt, sonst das Produkt-Objekt
+  function zeichneProdukte() {
+    const q = $('produkt-suche').value;
+    const liste = q.trim() ? [{ gruppe: 'Treffer', produkte: WG.sucheProdukte(zustand.produkte, q) }] : WG.produktGruppen(zustand.produkte);
+    const zeile = (p) => el('li', {}, el('button', { type: 'button', class: 'produkt-zeile', onclick: () => oeffneProdukt(p) },
+      el('span', { class: 'name' }, p.produkt),
+      el('span', { class: 'marke ' + WG.regel(p.entscheidung) }, WG.regel(p.entscheidung) === 'teilen' ? 'Teilen' : WG.regel(p.entscheidung) === 'privat' ? 'Privat' : 'Fragen')));
+    $('produkte-liste').replaceChildren(...liste.filter(g => g.produkte.length).map(g => el('div', { class: 'karte liste-karte' },
+      el('div', { class: 'karten-kopf' }, el('h2', {}, g.gruppe), el('span', { class: 'klein' }, String(g.produkte.length))),
+      el('ul', { class: 'zeilen-liste produkt-liste' }, ...g.produkte.map(zeile)))),
+      ...(q.trim() && !liste[0].produkte.length ? [el('p', { class: 'hinweis' }, 'Nichts gefunden – mit + legst du „' + q.trim() + '“ neu an.')] : []));
+  }
+  function oeffneProdukte() {
+    zeige('produkte');
+    zeichneProdukte();
+    ladeProdukte().then(() => { if (aktuelleAnsicht === 'produkte') zeichneProdukte(); }).catch(() => {});
+  }
+  function oeffneProdukt(p) {
+    produktInArbeit = p || null;
+    zeige('produkt');
+    $('seiten-titel').textContent = p ? WG.kurzname(p.produkt) : 'Neues Produkt';
+    $('pf-name').value = p ? p.produkt : $('produkt-suche').value.trim();
+    $('pf-gruppe').value = p ? (p.gruppe || '') : '';
+    $('pf-stichwoerter').value = p ? (p.stichwoerter || '') : '';
+    setzeEntscheidung(p ? (WG.regel(p.entscheidung) === 'teilen' ? 'Teilen' : WG.regel(p.entscheidung) === 'privat' ? 'Privat' : 'Kommt drauf an') : 'Teilen');
+    $('pf-gruppen').replaceChildren(...[...new Set(zustand.produkte.map(x => x.gruppe).filter(Boolean))].sort().map(g => el('option', { value: g })));
+    $('pf-loeschen').hidden = !p;
+    status('produkt-status', '');
+  }
+  function setzeEntscheidung(wert) {
+    for (const k of $('pf-entscheidung').querySelectorAll('button')) {
+      k.classList.toggle('an', k.dataset.wert === wert); k.setAttribute('aria-pressed', String(k.dataset.wert === wert));
+    }
+  }
+  $('pf-entscheidung').addEventListener('click', (ev) => { const k = ev.target.closest('button'); if (k) setzeEntscheidung(k.dataset.wert); });
+  $('produkte-oeffnen').addEventListener('click', oeffneProdukte);
+  $('produkt-suche').addEventListener('input', zeichneProdukte);
+  $('produkt-neu').addEventListener('click', () => oeffneProdukt(null));
+  $('produkt-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const an = $('pf-entscheidung').querySelector('.an');
+    const neu = { produkt: $('pf-name').value.trim(), entscheidung: an ? an.dataset.wert : 'Kommt drauf an',
+      gruppe: $('pf-gruppe').value.trim(), stichwoerter: $('pf-stichwoerter').value.split(',').map(w => w.trim().toLowerCase()).filter(Boolean).join(', ') };
+    if (!neu.produkt) return status('produkt-status', 'Bitte einen Namen eintragen.', 'fehler');
+    $('pf-speichern').disabled = true;
+    status('produkt-status', 'Speichere …');
+    try {
+      const j = await sende({ action: 'produkt', op: produktInArbeit ? 'aendern' : 'neu', alt: produktInArbeit && produktInArbeit.produkt, produkt: neu, von: zustand.einstellungen.ich });
+      if (!j.produkte) throw new Error('Dafür braucht es das neue Apps Script');
+      zustand.produkte = j.produkte; sichere(PRODUKTE_CACHE, j.produkte);
+      zeige('produkte'); zeichneProdukte();
+      status('produkte-status', '„' + neu.produkt + '“ gespeichert.', 'gut');
+    } catch (e) {
+      status('produkt-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+    } finally { $('pf-speichern').disabled = false; }
+  });
+  $('pf-loeschen').addEventListener('click', async () => {
+    const p = produktInArbeit;
+    if (!p || !confirm('„' + p.produkt + '“ aus der Produktliste löschen? Die App fragt dann beim Bon wieder nach.')) return;
+    try {
+      const j = await sende({ action: 'produkt', op: 'loeschen', alt: p.produkt, von: zustand.einstellungen.ich });
+      zustand.produkte = j.produkte || zustand.produkte.filter(x => x !== p); sichere(PRODUKTE_CACHE, zustand.produkte);
+      zeige('produkte'); zeichneProdukte();
+      status('produkte-status', '„' + p.produkt + '“ gelöscht.', 'gut');
+    } catch (e) { status('produkt-status', 'Nicht gelöscht: ' + e.message, 'fehler'); }
+  });
+
   function zeichneEinkauf() {
     const ich = zustand.einstellungen.ich;
     const liste = zustand.einkauf.filter(x => x.liste === listenName());
@@ -1384,6 +1555,19 @@
       e.art === 'Abwesenheit' ? el('p', { class: 'klein-hinweis' }, 'Bei Terminen automatisch „kann nicht“ · bei „Mit wem geteilt?“ nicht vorausgewählt') : null,
       el('p', { class: 'klein-hinweis' }, unter));
   }
+  // „040 / 47 83 29“ → antippbarer Link tel:040478329
+  function mitTelefonLinks(text) {
+    const teile = []; let rest = String(text); const re = /(?:\+49|0)[\d][\d \/\-]{5,}\d/g; let m, pos = 0;
+    while ((m = re.exec(rest))) {
+      // keine Kundennummern („Kd.-Nr. 015/2239“, „40105319/1“)
+      if (/[\w\/.-]$/.test(rest.slice(0, m.index)) || /nr\.?\s*:?\s*$/i.test(rest.slice(Math.max(0, m.index - 10), m.index))) continue;
+      if (m.index > pos) teile.push(rest.slice(pos, m.index));
+      teile.push(el('a', { href: 'tel:' + m[0].replace(/[^\d+]/g, '') }, m[0]));
+      pos = m.index + m[0].length;
+    }
+    if (pos < rest.length) teile.push(rest.slice(pos));
+    return teile;
+  }
   function zeichneHaushalt() {
     // Hinweise ohne Datum
     const hinweise = zustand.haushalt.filter(e => e.art === 'Hinweis');
@@ -1400,6 +1584,18 @@
         } }, 'Erledigt'),
         )))
       : [el('li', { class: 'leer' }, 'Gerade keine Hinweise.')]));
+    // Wichtige Infos (WLAN, Kontakte aus dem Hausflur …)
+    // Reihenfolge wie eingetragen; zugeklappt, antippen öffnet; Telefonnummern zum Antippen
+    const infos = zustand.haushalt.filter(e => e.art === 'Info');
+    $('infos').replaceChildren(...(infos.length ? infos.map(e => el('li', { class: 'info-zeile' },
+      el('details', {}, el('summary', {}, e.titel), e.notiz ? el('div', { class: 'info-inhalt' }, ...mitTelefonLinks(e.notiz)) : null,
+      el('div', { class: 'reihe' },
+        e.notiz ? el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
+          const k = ev.target;
+          (navigator.clipboard ? navigator.clipboard.writeText(e.notiz) : Promise.reject()).then(() => { k.textContent = 'Kopiert ✓'; setTimeout(() => { k.textContent = 'Kopieren'; }, 1500); }, () => {});
+        } }, 'Kopieren') : null,
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => oeffneEintrag(e) }, 'Bearbeiten')))))
+      : [el('li', { class: 'leer' }, 'Noch nichts eingetragen – z. B. WLAN, Hausmeister oder Nummern aus dem Hausflur.')]));
     // Liste
     const heute = heuteKey();
     const termine = WG.anstehend(zustand.haushalt, heute, '99991231');
@@ -1463,13 +1659,12 @@
     if (hinweise) zeilen.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 Hinweis für alle' : hinweise + ' Hinweise für alle'), el('span', { class: 'klein' }, 'Notiz')));
     $('diese-woche').replaceChildren(...(zeilen.length ? zeilen : [el('li', { class: 'leer' }, 'Diese Woche steht nichts an.')]));
   }
-  // Für dich: Termine, bei denen noch niemand zu Hause ist und du noch nicht geantwortet hast
+  // Für dich: Termine, bei denen noch niemand zu Hause ist (auch wenn du schon „kann nicht“ gesagt hast)
   function offeneZuhauseFragen() {
-    const ich = zustand.einstellungen.ich;
     return WG.anstehend(zustand.haushalt, heuteKey(), '99991231').filter(e => {
       if (e.art !== 'Termin' || !e.zuhause) return false;
       const st = WG.zuhauseStatus(e, zustand.haushalt);
-      return st[ich] === 'offen' && !WG.PERSONEN.some(p => st[p] === 'ja');
+      return !WG.PERSONEN.some(p => st[p] === 'ja');
     });
   }
   // Formular
@@ -1486,19 +1681,23 @@
     status('eintrag-status', '');
     zeichneEintragForm();
     zeige('eintrag');
-    $('seiten-titel').textContent = f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
+    $('seiten-titel').textContent = f.art === 'Info' ? (f.id ? 'Info bearbeiten' : 'Neue Info') : f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   }
   function zeichneEintragForm() {
     const f = eintragForm;
     chips($('eintrag-art'), ['Termin', 'Abwesenheit'], [f.art], false, (n) => { f.art = n[0] || f.art; zeichneEintragForm(); });
     const personen = WG.personenAus(f.personen);
     chips($('eintrag-personen'), WG.PERSONEN, personen, true, (n) => { f.personen = WG.PERSONEN.filter(p => n.includes(p)).join(', '); zeichneEintragForm(); });
-    $('eintrag-datum').hidden = f.art === 'Hinweis';
+    const info = f.art === 'Info';
+    $('eintrag-art-feld').hidden = info;
+    $('eintrag-notiz-label').textContent = info ? 'Inhalt (z. B. Name und Passwort, Telefonnummer)' : 'Notiz (optional)';
+    $('eintrag-notiz').rows = info ? 5 : 2;
+    $('eintrag-datum').hidden = f.art === 'Hinweis' || info;
     $('eintrag-bis-feld').hidden = f.art !== 'Abwesenheit';
     $('eintrag-uhrzeit-feld').hidden = f.art !== 'Termin';
     $('eintrag-personen-feld').hidden = f.art !== 'Abwesenheit';
     $('eintrag-zuhause-feld').hidden = f.art !== 'Termin';
-    $('eintrag-titel').placeholder = f.art === 'Abwesenheit' ? 'z. B. Urlaub (optional)' : f.art === 'Hinweis' ? 'z. B. Abfluss im Bad läuft langsam' : 'z. B. Handwerker Heizung';
+    $('eintrag-titel').placeholder = info ? 'z. B. WLAN oder Hausmeister' : f.art === 'Abwesenheit' ? 'z. B. Urlaub (optional)' : f.art === 'Hinweis' ? 'z. B. Abfluss im Bad läuft langsam' : 'z. B. Handwerker Heizung';
   }
   $('eintrag-speichern').addEventListener('click', async () => {
     const f = eintragForm;
@@ -1508,11 +1707,11 @@
     let titel = $('eintrag-titel').value.trim();
     if (f.art === 'Abwesenheit' && !titel) titel = personen.join(', ') + ' ist weg';
     if (!titel) return status('eintrag-status', 'Bitte einen Titel eintragen.', 'fehler');
-    if (f.art !== 'Hinweis' && !von) return status('eintrag-status', 'Bitte ein Datum wählen.', 'fehler');
+    if (f.art !== 'Hinweis' && f.art !== 'Info' && !von) return status('eintrag-status', 'Bitte ein Datum wählen.', 'fehler');
     if (f.art === 'Abwesenheit' && !personen.length) return status('eintrag-status', 'Bitte auswählen, wer weg ist.', 'fehler');
     if (f.art === 'Abwesenheit' && bis && WG.tagKey(bis) < WG.tagKey(von)) return status('eintrag-status', '„bis“ liegt vor dem Datum.', 'fehler');
     if (f.art !== 'Abwesenheit') bis = '';
-    const eintrag = { art: f.art, titel, von: f.art === 'Hinweis' ? '' : von, bis, uhrzeit: f.art === 'Termin' ? $('eintrag-uhrzeit').value.trim() : '',
+    const eintrag = { art: f.art, titel, von: f.art === 'Hinweis' || f.art === 'Info' ? '' : von, bis, uhrzeit: f.art === 'Termin' ? $('eintrag-uhrzeit').value.trim() : '',
       personen: f.art === 'Abwesenheit' ? personen : [], zuhause: f.art === 'Termin' && $('eintrag-zuhause').checked,
       antworten: f.antworten || '', notiz: $('eintrag-notiz').value.trim() };
     $('eintrag-speichern').disabled = true;
@@ -1529,6 +1728,7 @@
     if (j) oeffneBereich('haushalt');
   });
   $('haushalt-neu').addEventListener('click', () => oeffneEintrag(null));
+  $('info-neu').addEventListener('click', () => oeffneEintrag(null, 'Info'));
   $('hinweis-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const titel = $('hinweis-feld').value.trim();
@@ -1586,11 +1786,22 @@
       const r = await fetch('logbuch.js?pruefen=' + Date.now(), { cache: 'no-store' });
       const m = (await r.text()).match(/version:\s*'([^']+)'/);
       const neu = m && m[1];
-      if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return;
+      if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return false;
       $('update-hinweis').replaceChildren(el('span', {}, '✨ Neue Version ' + neu + ' ist da'), el('span', { class: 'update-pille' }, 'Jetzt aktualisieren'));
       $('update-hinweis').hidden = false;
-    } catch (e) { /* offline – egal */ }
+      return true;
+    } catch (e) { return null; /* offline – egal */ }
   }
+  $('update-suchen').addEventListener('click', async () => {
+    $('update-ergebnis').textContent = 'suche …';
+    const da = await pruefeUpdate();
+    $('update-ergebnis').textContent = da ? 'Neue Version – oben antippen' : da === false ? 'Du hast die neueste ✓' : 'Gerade offline';
+  });
+  $('einst-produkte').addEventListener('click', oeffneProdukte);
+  $('einst-infos').addEventListener('click', () => {
+    oeffneBereich('haushalt');
+    setTimeout(() => { const k = $('infos-karte'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+  });
   $('update-hinweis').addEventListener('click', () => {
     if (!$('ansicht-bon').hidden) sichereEntwurf();   // angefangener Bon bleibt als Entwurf erhalten
     const neuLaden = () => location.reload();
