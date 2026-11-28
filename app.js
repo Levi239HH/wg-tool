@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const SPEICHER = 'wgtool-einstellungen';
   const PRODUKTE_CACHE = 'wgtool-produkte';
+  const ENTWUERFE = 'wgtool-entwuerfe';
 
   const zustand = {
     einstellungen: lade(SPEICHER) || { url: '', ich: '' },
@@ -99,6 +100,7 @@
   // ---------- Start ----------
   async function zeigeStart() {
     zeige('start');
+    zeichneEntwuerfe();
     status('verlauf-status', 'Lade …');
     try {
       ladeProdukte().catch(() => {});
@@ -117,9 +119,50 @@
     )));
   }
 
+  // ---------- Entwürfe (nur auf diesem Handy) ----------
+  function ladeEntwuerfe() { return lade(ENTWUERFE) || {}; }
+  function sichereEntwurf() {
+    const b = zustand.bon;
+    if (!b || b.gespeichert) return;
+    const alle = ladeEntwuerfe();
+    if (!b.eintraege.length && !b.laden && !b.datum) { delete alle[b.id]; }
+    else { b.geaendert = Date.now(); alle[b.id] = b; }
+    sichere(ENTWUERFE, alle);
+  }
+  function loescheEntwurf(id) {
+    const alle = ladeEntwuerfe();
+    delete alle[id];
+    sichere(ENTWUERFE, alle);
+  }
+  function zeichneEntwuerfe() {
+    const liste = Object.values(ladeEntwuerfe()).sort((a, b) => b.geaendert - a.geaendert);
+    $('entwuerfe-titel').hidden = !liste.length;
+    $('entwuerfe').replaceChildren(...liste.map(d => {
+      const r = WG.rechne(d.eintraege, d.geteilt, d.bonusCent);
+      const zeit = new Date(d.geaendert).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return el('li', { class: 'entwurf' },
+        el('button', { type: 'button', class: 'entwurf-oeffnen', onclick: () => oeffneEntwurf(d.id) },
+          el('strong', {}, (d.laden || 'Bon') + (d.datum ? ' · ' + d.datum : '')),
+          el('div', { class: 'klein' }, d.eintraege.length + ' Positionen · ' + (r.offen ? r.offen + ' offen · ' : '') + 'zuletzt ' + zeit)),
+        el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Entwurf löschen',
+          onclick: () => { if (confirm('Entwurf „' + (d.laden || 'Bon') + '“ löschen?')) { loescheEntwurf(d.id); zeichneEntwuerfe(); } } }, '×'));
+    }));
+  }
+  function oeffneEntwurf(id) {
+    const d = ladeEntwuerfe()[id];
+    if (!d) return zeichneEntwuerfe();
+    zustand.bon = d;
+    $('text-eingabe').value = '';
+    $('ocr-fortschritt').hidden = true;
+    status('speicher-status', '');
+    zeichneKopf();
+    if (d.eintraege.length || d.laden) zeigeBonInhalt(); else $('bon-inhalt').hidden = true;
+    zeige('bon');
+  }
+
   // ---------- Bon ----------
   function neuerBon() {
-    zustand.bon = { zahler: [zustand.einstellungen.ich], geteilt: [], laden: '', datum: '', summeCent: null, bonusCent: 0, eintraege: [], gespeichert: false };
+    zustand.bon = { id: 'b' + Date.now().toString(36), zahler: [zustand.einstellungen.ich], geteilt: [], laden: '', datum: '', summeCent: null, bonusCent: 0, eintraege: [], gespeichert: false };
     $('bon-inhalt').hidden = true;
     $('foto-eingabe').value = '';
     $('text-eingabe').value = '';
@@ -367,6 +410,7 @@
     $('splitwise-text').value = probleme.length ? '' : splitwiseText(b, r);
     $('splitwise-text').rows = Math.max(3, r.gruppen.length * 3);
     $('speichern').disabled = !!probleme.length || b.gespeichert;
+    sichereEntwurf();
     $('kopieren').disabled = !!probleme.length;
   }
 
@@ -412,6 +456,7 @@
           stichwoerter: e.text.toLowerCase(), notiz: 'von ' + zustand.einstellungen.ich + ' am ' + new Date().toLocaleDateString('de-DE') } });
       }
       b.gespeichert = true;
+      loescheEntwurf(b.id);
       status('speicher-status', 'Gespeichert' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '') + '. Text kopieren und in Splitwise eintragen.', 'gut');
       ladeProdukte().catch(() => {});
     } catch (e) {
@@ -420,12 +465,16 @@
     }
   });
 
+  $('entwurf-knopf').addEventListener('click', () => {
+    sichereEntwurf();
+    zeigeStart();
+  });
+
   // ---------- Navigation ----------
   $('neuer-bon').addEventListener('click', neuerBon);
   $('einstellungen-knopf').addEventListener('click', zeigeEinrichtung);
   $('zurueck').addEventListener('click', () => {
-    if (!$('ansicht-bon').hidden && zustand.bon && zustand.bon.eintraege.length && !zustand.bon.gespeichert &&
-      !confirm('Bon verwerfen? Nicht gespeicherte Eingaben gehen verloren.')) return;
+    if (!$('ansicht-bon').hidden) sichereEntwurf(); // angefangene Bons bleiben als Entwurf erhalten
     zeigeStart();
   });
 

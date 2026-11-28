@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <header class="leiste">
@@ -39,6 +39,8 @@
     <!-- Start -->
     <section id="ansicht-start" class="ansicht" hidden>
       <button id="neuer-bon" class="haupt gross">📷 Neuer Bon</button>
+      <h2 id="entwuerfe-titel" hidden>Entwürfe</h2>
+      <ul id="entwuerfe" class="liste"></ul>
       <h2>Zuletzt eingetragen</h2>
       <p id="verlauf-status" class="status"></p>
       <ul id="verlauf" class="liste"></ul>
@@ -101,6 +103,7 @@
             <button id="kopieren" class="zweit">Text kopieren</button>
             <button id="speichern" class="haupt">Speichern</button>
           </div>
+          <button id="entwurf-knopf" class="text-knopf">Als Entwurf speichern und später weitermachen</button>
           <p id="speicher-status" class="status"></p>
         </div>
       </div>
@@ -108,7 +111,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logic.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="logic.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

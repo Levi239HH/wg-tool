@@ -102,3 +102,6 @@ button { font: inherit; cursor: pointer; }
 .aufteilung-knopf.eigen { border-color: var(--gruen); color: var(--gruen); font-weight: 600; }
 .chips.klein .chip { padding: 6px 12px; font-size: 14px; }
 .klein-hinweis { font-size: 12px; }
+
+.entwurf { display: flex; align-items: center; gap: 8px; background: var(--gelb-hell) !important; }
+.entwurf-oeffnen { flex: 1; text-align: left; background: none; border: 0; padding: 0; color: var(--text); }
