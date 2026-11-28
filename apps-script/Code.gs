@@ -237,11 +237,11 @@ function speichereBon_(bon, positionen) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const id = Utilities.getUuid().slice(0, 8);
   blattMitKopf_(ss, BLATT_BONS, KOPF_BONS).appendRow([
-    id, bon.datum, bon.laden, bon.bonsumme, bon.bonus, bon.gemeinsam, bon.proPerson,
-    bon.bezahltVon, bon.geteiltMit, bon.eingetragenVon, new Date(), 'offen'
+    id, alsText_(bon.datum), bon.laden, alsText_(bon.bonsumme), alsText_(bon.bonus), alsText_(bon.gemeinsam), alsText_(bon.proPerson),
+    bon.bezahltVon, bon.geteiltMit, bon.eingetragenVon, alsText_(jetzt_()), 'offen'
   ]);
   const pos = blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
-  const zeilen = (positionen || []).map(x => [id, x.artikel, x.preis, x.entscheidung, x.grund]);
+  const zeilen = (positionen || []).map(x => [id, alsText_(x.artikel), alsText_(x.preis), x.entscheidung, x.grund]);
   if (zeilen.length) pos.getRange(pos.getLastRow() + 1, 1, zeilen.length, KOPF_POSITIONEN.length).setValues(zeilen);
   return id;
 }
@@ -249,7 +249,7 @@ function speichereBon_(bon, positionen) {
 function speichereFeedback_(f) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK).appendRow([
-    new Date(), f.von || '', f.art || '', String(f.text || '').slice(0, 5000), f.version || '', f.geraet || '', 'neu'
+    alsText_(jetzt_()), f.von || '', f.art || '', alsText_(String(f.text || '').slice(0, 5000)), alsText_(f.version), f.geraet || '', 'neu'
   ]);
 }
 
@@ -271,6 +271,16 @@ function blattMitKopf_(ss, name, kopf) {
     s.setFrozenRows(1);
   }
   return s;
+}
+
+/** Text so speichern, dass Google ihn nicht in ein Datum oder eine Zahl umwandelt (z. B. „1.6“ oder „05.11.2026“). */
+function alsText_(v) {
+  return v === null || v === undefined || v === '' ? '' : "'" + String(v);
+}
+
+/** Zeitstempel in deutscher Zeit, unabhängig von der Zeitzone des Sheets. */
+function jetzt_() {
+  return Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy HH:mm');
 }
 
 function json_(o) {
