@@ -289,7 +289,9 @@
           el('label', { class: 'haken' }, el('input', { type: 'checkbox', checked: e.diesmalPrivat,
             onchange: (ev) => { e.diesmalPrivat = ev.target.checked; zeichnePositionen(); zeichneErgebnis(); } }), 'Dieses Mal privat'));
       } else if (e.regel === 'privat') {
-        info.append('Privat' + (e.produkt ? ' · ' + e.produkt : ''));
+        info.append(el('span', {}, (e.diesmalGeteilt ? 'Sonst privat' : 'Privat') + (e.produkt ? ' · ' + e.produkt : '')),
+          el('label', { class: 'haken' }, el('input', { type: 'checkbox', checked: e.diesmalGeteilt,
+            onchange: (ev) => { e.diesmalGeteilt = ev.target.checked; zeichnePositionen(); zeichneErgebnis(); } }), 'Dieses Mal geteilt'));
       } else {
         info.append(el('span', { class: e.antwort ? '' : 'frage' }, e.produkt ? 'Für dich allein oder für die WG? · ' + e.produkt : 'Neues Produkt: für dich allein oder für die WG?'));
       }
@@ -303,15 +305,39 @@
             onchange: (ev) => { e.merken = ev.target.checked; } }), 'In der Produktliste merken'));
         }
       }
+      if (!e.gehoertZu && geteilt === true && b.geteilt.length) li.append(aufteilung(e));
       return li;
     });
     $('positionen').replaceChildren(...liste);
   }
 
+  /** Kleine Auswahl, mit wem dieser eine Artikel geteilt wird (Standard: wie beim Bon). */
+  function aufteilung(e) {
+    const b = zustand.bon;
+    const pers = WG.personenVon(e, b.eintraege, b.geteilt);
+    const eigen = !!(e.personen && e.personen.length);
+    const kopf = el('button', { type: 'button', class: 'aufteilung-knopf' + (eigen ? ' eigen' : ''),
+      onclick: () => { e.aufgeklappt = !e.aufgeklappt; zeichnePositionen(); } },
+      '÷' + pers.length + ' ' + (eigen ? pers.join(' + ') : 'wie der Bon') + ' ▾');
+    const box = el('div', { class: 'aufteilung' }, kopf);
+    if (e.aufgeklappt) {
+      box.append(el('div', { class: 'chips klein' }, ...WG.PERSONEN.map(p => el('button', {
+        type: 'button', class: 'chip' + (pers.includes(p) ? ' an' : ''),
+        onclick: () => {
+          let neu = pers.includes(p) ? pers.filter(x => x !== p) : [...pers, p];
+          if (!neu.length) return;
+          neu = WG.PERSONEN.filter(x => neu.includes(x));
+          e.personen = neu.join() === WG.PERSONEN.filter(x => b.geteilt.includes(x)).join() ? null : neu;
+          zeichnePositionen(); zeichneErgebnis();
+        } }, p))));
+    }
+    return box;
+  }
+
   function zeichneErgebnis() {
     const b = zustand.bon;
     if (!b) return;
-    const r = WG.rechne(b.eintraege, b.geteilt.length || 1, b.bonusCent);
+    const r = WG.rechne(b.eintraege, b.geteilt, b.bonusCent);
     // Summen-Check
     if (b.summeCent != null) {
       const diff = r.summeCent - b.summeCent;
@@ -322,8 +348,12 @@
     const box = $('ergebnis');
     const zeilen = [el('div', { class: 'zahl' }, WG.euro(r.gemeinsamCent)), el('div', { class: 'hinweis' }, 'gemeinsam')];
     if (r.bonusAnteilCent) zeilen.push(el('div', { class: 'zeile' }, el('span', {}, 'davon Bonus abgezogen'), el('span', {}, '−' + WG.euro(r.bonusAnteilCent))));
-    if (b.geteilt.length) {
-      b.geteilt.forEach((p, i) => zeilen.push(el('div', { class: 'zeile' }, el('span', {}, p), el('span', {}, WG.euro(r.anteile[i])))));
+    for (const p of WG.PERSONEN) {
+      if (r.proPerson[p] != null) zeilen.push(el('div', { class: 'zeile' }, el('span', {}, p), el('span', {}, WG.euro(r.proPerson[p]))));
+    }
+    if (r.gruppen.length > 1) {
+      zeilen.push(el('p', { class: 'hinweis' }, 'In Splitwise als ' + r.gruppen.length + ' Ausgaben eintragen:'));
+      r.gruppen.forEach(g => zeilen.push(el('div', { class: 'zeile' }, el('span', {}, '÷' + g.personen.length + ' ' + g.personen.join(', ')), el('span', {}, WG.euro(g.gemeinsamCent)))));
     }
     const probleme = [];
     if (!b.zahler.length) probleme.push('Wer hat bezahlt?');
@@ -334,10 +364,16 @@
     if (probleme.length) zeilen.push(el('p', { class: 'status fehler' }, probleme.join(' · ')));
     box.replaceChildren(...zeilen);
 
-    $('splitwise-text').value = probleme.length ? '' :
-      `${b.laden || 'Einkauf'} ${b.datum}: ${WG.euro(r.gemeinsamCent)} – bezahlt von ${b.zahler[0]}, gleich geteilt mit ${b.geteilt.join(', ')} (${r.anteile.map(WG.euro).join(' / ')})`;
+    $('splitwise-text').value = probleme.length ? '' : splitwiseText(b, r);
+    $('splitwise-text').rows = Math.max(3, r.gruppen.length * 3);
     $('speichern').disabled = !!probleme.length || b.gespeichert;
     $('kopieren').disabled = !!probleme.length;
+  }
+
+  function splitwiseText(b, r) {
+    const titel = (b.laden || 'Einkauf') + ' ' + b.datum;
+    return r.gruppen.map((g, i) => `${titel}${r.gruppen.length > 1 ? ' (' + (i + 1) + '/' + r.gruppen.length + ')' : ''}: ${WG.euro(g.gemeinsamCent)} – bezahlt von ${b.zahler[0]}, gleich geteilt mit ${g.personen.join(', ')} (${g.anteile.map(WG.euro).join(' / ')})`).join('\n')
+      || `${titel}: nichts Gemeinsames`;
   }
 
   $('kopieren').addEventListener('click', async () => {
@@ -348,7 +384,7 @@
 
   $('speichern').addEventListener('click', async () => {
     const b = zustand.bon;
-    const r = WG.rechne(b.eintraege, b.geteilt.length, b.bonusCent);
+    const r = WG.rechne(b.eintraege, b.geteilt, b.bonusCent);
     const summe = WG.euro(b.summeCent != null ? b.summeCent : r.summeCent);
     const doppelt = zustand.verlauf.find(v => v['Datum'] === b.datum && v['Laden'] === b.laden && String(v['Bonsumme']).replace(/\s/g, '') === summe.replace(/\s/g, ''));
     if (doppelt && !confirm('Diesen Bon (' + b.laden + ', ' + b.datum + ', ' + summe + ') hat ' + (doppelt['Eingetragen von'] || 'jemand') + ' schon eingetragen. Trotzdem speichern?')) return;
@@ -358,13 +394,17 @@
       const positionen = b.eintraege.map(e => {
         const g = WG.istGeteilt(e, b.eintraege);
         const grund = e.gehoertZu ? 'folgt Artikel' : e.regel === 'teilen' ? (e.diesmalPrivat ? 'dieses Mal privat' : 'Produktliste')
-          : e.regel === 'privat' ? 'Produktliste' : 'Antwort';
-        return { artikel: e.text, preis: WG.euro(e.cent), entscheidung: g ? 'geteilt' : 'privat', grund };
+          : e.regel === 'privat' ? (e.diesmalGeteilt ? 'dieses Mal geteilt' : 'Produktliste') : 'Antwort';
+        const mit = g ? WG.personenVon(e, b.eintraege, b.geteilt) : [];
+        return { artikel: e.text, preis: WG.euro(e.cent), entscheidung: g ? 'geteilt (' + mit.join(', ') + ')' : 'privat', grund };
       });
       await sende({ action: 'saveBon', bon: {
         datum: b.datum, laden: b.laden, bonsumme: summe, bonus: b.bonusCent ? WG.euro(b.bonusCent) : '',
-        gemeinsam: WG.euro(r.gemeinsamCent), proPerson: r.anteile.map(WG.euro).join(' / '),
-        bezahltVon: b.zahler[0], geteiltMit: b.geteilt.join(', '), eingetragenVon: zustand.einstellungen.ich
+        gemeinsam: WG.euro(r.gemeinsamCent),
+        proPerson: WG.PERSONEN.filter(p => r.proPerson[p] != null).map(p => p + ' ' + WG.euro(r.proPerson[p])).join(' · '),
+        bezahltVon: b.zahler[0],
+        geteiltMit: r.gruppen.map(g => g.personen.join(', ') + (r.gruppen.length > 1 ? ' (' + WG.euro(g.gemeinsamCent) + ')' : '')).join(' + '),
+        eingetragenVon: zustand.einstellungen.ich
       }, positionen });
       const neu = b.eintraege.filter(e => !e.gehoertZu && !e.produkt && e.merken && e.antwort && e.text);
       for (const e of neu) {

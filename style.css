@@ -97,3 +97,8 @@ button { font: inherit; cursor: pointer; }
 #text-eingabe { margin: 0 0 10px; font-size: 15px; }
 .foto-knopf { margin-top: 10px; }
 .pruefen { color: var(--rot); font-weight: 600; }
+.aufteilung { margin: 6px 8px 0; }
+.aufteilung-knopf { background: none; border: 1px solid var(--linie); border-radius: 999px; padding: 3px 10px; font-size: 13px; color: var(--grau); }
+.aufteilung-knopf.eigen { border-color: var(--gruen); color: var(--gruen); font-weight: 600; }
+.chips.klein .chip { padding: 6px 12px; font-size: 14px; }
+.klein-hinweis { font-size: 12px; }

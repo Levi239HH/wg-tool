@@ -97,3 +97,16 @@ probe[1].antwort = 'wg'; probe[3].antwort = 'ich';
 const r = WG.rechne(probe, 3, 100);
 console.log('\nProbe:', r);
 if (r.geteiltCent !== 1667 || r.anteile.reduce((a, b) => a + b, 0) !== r.gemeinsamCent) process.exitCode = 1;
+
+// Gemischte Aufteilung: meistes durch 3, ein Artikel nur durch 2, ein privater Artikel dieses Mal geteilt
+const mix = WG.baueEintraege([
+  { text: 'GOUDA', cent: 300 }, { text: 'FELDSALAT', cent: 100 }, { text: 'PAULANER SPEZI', cent: 400 }, { text: 'PFAND', cent: 100 }, { text: 'PIZZASNACK', cent: 200 }
+], produkte);
+mix[2].antwort = 'wg'; mix[2].personen = ['Levi', 'Emil'];   // Spezi + Pfand nur Levi & Emil
+mix[4].diesmalGeteilt = true;                                  // Pizzasnack dieses Mal für alle
+const rm = WG.rechne(mix, ['Levi', 'Emil', 'Rieke'], 0);
+console.log('\nGemischt:', JSON.stringify(rm.gruppen), JSON.stringify(rm.proPerson));
+const okMix = rm.gruppen.length === 2 && rm.gruppen[0].cent === 600 && rm.gruppen[1].cent === 500
+  && rm.proPerson.Levi === 450 && rm.proPerson.Emil === 450 && rm.proPerson.Rieke === 200 && rm.gemeinsamCent === 1100;
+console.log(okMix ? '✔' : '✘', 'gemischte Aufteilung');
+if (!okMix) process.exitCode = 1;

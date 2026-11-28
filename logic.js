@@ -160,7 +160,7 @@
     return positionen.map((p, i) => {
       const a = art(p.text, p.cent);
       const e = { id: 'p' + Date.now().toString(36) + i, text: p.text, cent: p.cent, art: a, gehoertZu: null,
-        produkt: null, regel: 'fragen', antwort: null, diesmalPrivat: false, merken: true, hinweis: p.hinweis || '' };
+        produkt: null, regel: 'fragen', antwort: null, diesmalPrivat: false, diesmalGeteilt: false, personen: null, merken: true, hinweis: p.hinweis || '' };
       if (a !== 'artikel' && letzterArtikel) {
         e.gehoertZu = letzterArtikel.id;
       } else {
@@ -178,6 +178,7 @@
     e.regel = t ? regel(t.entscheidung) : 'fragen';
     if (e.regel !== 'fragen') e.antwort = null;
     if (e.regel !== 'teilen') e.diesmalPrivat = false;
+    if (e.regel !== 'privat') e.diesmalGeteilt = false;
   }
 
   /** true = geteilt, false = privat, null = noch offen */
@@ -187,37 +188,70 @@
       return vater ? istGeteilt(vater, eintraege) : null;
     }
     if (e.regel === 'teilen') return !e.diesmalPrivat;
-    if (e.regel === 'privat') return false;
+    if (e.regel === 'privat') return !!e.diesmalGeteilt;
     return e.antwort === 'wg' ? true : e.antwort === 'ich' ? false : null;
+  }
+
+  /** Mit wem ein geteilter Eintrag geteilt wird (eigene Auswahl oder Standard des Bons). */
+  function personenVon(e, eintraege, standard) {
+    if (e.gehoertZu) {
+      const vater = eintraege.find(x => x.id === e.gehoertZu);
+      if (vater) return personenVon(vater, eintraege, standard);
+    }
+    const p = e.personen && e.personen.length ? e.personen : standard;
+    return PERSONEN.filter(x => p.includes(x));
+  }
+
+  function verteile(cent, n) {
+    const basis = Math.floor(cent / n);
+    const rest = cent - basis * n;
+    return Array.from({ length: n }, (_, i) => basis + (i >= n - rest ? 1 : 0));
   }
 
   /**
    * Rechnet den gemeinsamen Betrag aus.
+   * standard: Personen, mit denen der Bon standardmäßig geteilt wird (oder deren Anzahl).
+   * Einzelne Einträge können eine eigene Personenauswahl haben (z. B. nur durch 2).
    * bonusCent: Bonus/Gutschein für den ganzen Einkauf – wird anteilig verrechnet (ohne Pfand).
    */
-  function rechne(eintraege, anzahlPersonen, bonusCent) {
-    let geteilt = 0, geteiltOhnePfand = 0, alleOhnePfand = 0, offen = 0, summe = 0;
+  function rechne(eintraege, standard, bonusCent) {
+    const std = typeof standard === 'number' ? PERSONEN.slice(0, Math.max(1, standard)) : (standard || []);
+    let geteilt = 0, alleOhnePfand = 0, offen = 0, summe = 0;
+    const gruppen = new Map();
     for (const e of eintraege) {
       summe += e.cent;
-      const g = istGeteilt(e, eintraege);
       if (e.art !== 'pfand') alleOhnePfand += e.cent;
+      const g = istGeteilt(e, eintraege);
       if (g === null) { offen++; continue; }
-      if (g) {
-        geteilt += e.cent;
-        if (e.art !== 'pfand') geteiltOhnePfand += e.cent;
-      }
+      if (!g) continue;
+      geteilt += e.cent;
+      const pers = personenVon(e, eintraege, std);
+      if (!pers.length) continue;
+      const k = pers.join(', ');
+      if (!gruppen.has(k)) gruppen.set(k, { personen: pers, cent: 0, ohnePfand: 0 });
+      const gr = gruppen.get(k);
+      gr.cent += e.cent;
+      if (e.art !== 'pfand') gr.ohnePfand += e.cent;
     }
     const bonus = Math.abs(bonusCent || 0);
-    const bonusAnteil = bonus && alleOhnePfand > 0 ? Math.round(bonus * geteiltOhnePfand / alleOhnePfand) : 0;
-    const gemeinsam = Math.max(0, geteilt - bonusAnteil);
-    const n = Math.max(1, anzahlPersonen || 1);
-    const basis = Math.floor(gemeinsam / n);
-    const rest = gemeinsam - basis * n;
-    const anteile = Array.from({ length: n }, (_, i) => basis + (i >= n - rest ? 1 : 0));
-    return { summeCent: summe, geteiltCent: geteilt, bonusAnteilCent: bonusAnteil, gemeinsamCent: gemeinsam, anteile, offen };
+    let bonusAnteil = 0;
+    const liste = [...gruppen.values()].sort((a, b) => b.personen.length - a.personen.length || b.cent - a.cent);
+    const proPerson = {};
+    for (const gr of liste) {
+      gr.bonusCent = bonus && alleOhnePfand > 0 ? Math.round(bonus * gr.ohnePfand / alleOhnePfand) : 0;
+      bonusAnteil += gr.bonusCent;
+      gr.gemeinsamCent = Math.max(0, gr.cent - gr.bonusCent);
+      gr.anteile = verteile(gr.gemeinsamCent, gr.personen.length);
+      gr.personen.forEach((p, i) => { proPerson[p] = (proPerson[p] || 0) + gr.anteile[i]; });
+      delete gr.ohnePfand;
+    }
+    const gemeinsam = liste.reduce((s, g) => s + g.gemeinsamCent, 0);
+    const anteile = std.map(p => proPerson[p] || 0);
+    return { summeCent: summe, geteiltCent: geteilt, bonusAnteilCent: bonusAnteil, gemeinsamCent: gemeinsam,
+      gruppen: liste, proPerson, anteile, offen };
   }
 
-  const api = { PERSONEN, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, rechne };
+  const api = { PERSONEN, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);
