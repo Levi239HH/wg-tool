@@ -32,5 +32,7 @@ Nach Änderungen an `Code.gs`: Code neu einfügen, einmal **setup** ausführen (
 
 ## Entwicklung
 
+- Bei jedem Update: Eintrag oben in `logbuch.js` (neue Versionsnummer, Punkte in einfachen Worten) und `?v=` in `index.html`/`sw.js` sowie `VERSION` in `sw.js` erhöhen.
+- Feedback aus der App steht im Blatt „Feedback“ des Sheets (Status „neu“ → nach Umsetzung „erledigt“).
 - `logic.js` – Bon lesen, einordnen, rechnen · `app.js` – Oberfläche · `sw.js` – Offline-Cache (bei Änderungen `VERSION` erhöhen)
 - Test mit Emils ALDI-Bons: `node tests/test.js`
