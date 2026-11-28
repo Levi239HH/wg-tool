@@ -257,18 +257,55 @@
     zeigeBonInhalt();
   });
 
+  /** Foto verkleinern und als JPEG (Base64) für Googles Texterkennung vorbereiten. */
+  function alsJpeg(datei, max) {
+    return new Promise((ok, fehler) => {
+      const img = new Image();
+      img.onload = () => {
+        const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+      };
+      img.onerror = () => fehler(new Error('Bild konnte nicht geöffnet werden'));
+      img.src = URL.createObjectURL(datei);
+    });
+  }
+  async function googleTexterkennung(datei, nr, von) {
+    meldung('Bild ' + nr + '/' + von + ' wird gelesen …');
+    const balken = $('ocr-fortschritt').firstElementChild;
+    balken.style.width = '30%';
+    const bild = await alsJpeg(datei, 2200);
+    balken.style.width = '60%';
+    const j = await sende({ action: 'ocr', bild, typ: 'image/jpeg' });
+    balken.style.width = '100%';
+    if (typeof j.text !== 'string') throw new Error('keine Antwort');
+    return j.text;
+  }
+
   $('foto-eingabe').addEventListener('change', async (ev) => {
     const dateien = [...ev.target.files];
     if (!dateien.length) return;
     const b = zustand.bon;
+    const vorher = b.eintraege.length;
+    let ersatz = false;
     try {
       for (let i = 0; i < dateien.length; i++) {
-        uebernimm(await texterkennung(dateien[i], i + 1, dateien.length));
+        let text;
+        if (!ersatz) {
+          try { text = await googleTexterkennung(dateien[i], i + 1, dateien.length); }
+          catch (e) { ersatz = true; console.warn('Google-Texterkennung nicht verfügbar:', e.message); }
+        }
+        if (ersatz) text = await texterkennung(dateien[i], i + 1, dateien.length);
+        uebernimm(text);
       }
-      $('ocr-fortschritt').lastElementChild.textContent = b.eintraege.length + ' Positionen gelesen – bitte kurz prüfen';
+      const n = b.eintraege.length - vorher;
+      meldung(n + ' Positionen gelesen' + (ersatz ? ' (Ersatz-Texterkennung, bitte genau prüfen)' : '') + ' – bitte kurz prüfen');
       zeigeBonInhalt();
     } catch (e) {
-      $('ocr-fortschritt').lastElementChild.textContent = 'Fehler: ' + e.message;
+      meldung('Fehler: ' + e.message);
     }
     ev.target.value = '';
   });

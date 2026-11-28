@@ -105,3 +105,7 @@ button { font: inherit; cursor: pointer; }
 
 .entwurf { display: flex; align-items: center; gap: 8px; background: var(--gelb-hell) !important; }
 .entwurf-oeffnen { flex: 1; text-align: left; background: none; border: 0; padding: 0; color: var(--text); }
+
+.andere-wege { margin-top: 12px; }
+.andere-wege summary { color: var(--gruen); font-size: 15px; padding: 6px 0; cursor: pointer; }
+.andere-wege[open] summary { margin-bottom: 6px; }

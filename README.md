@@ -7,7 +7,9 @@ Kostenlos: Die Texterkennung läuft im Handy-Browser (Tesseract.js), die Daten l
 
 1. Link zur App in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm**.
 2. Beim ersten Start: auswählen, wer du bist, und den Sheet-Link von Levi einfügen.
-3. **Neuer Bon** → wer hat bezahlt, mit wem geteilt → Bon fotografieren → gelbe Zeilen beantworten → **Speichern** → **Text kopieren** und in Splitwise eintragen.
+3. **Neuer Bon** → wer hat bezahlt, mit wem geteilt → **Foto aufnehmen oder auswählen** → gelbe Zeilen beantworten → **Speichern** → **Text kopieren** und in Splitwise eintragen.
+
+Texterkennung: Das Foto wird über das Apps Script von Googles Texterkennung gelesen (kurz als Google-Dokument in Levis Drive angelegt und sofort in den Papierkorb gelegt). Fällt das aus, liest die App das Foto selbst (ungenauer). Alternativ: iPhone Live Text kopieren und unter „Text einfügen“ einfügen.
 
 ## Regeln
 
@@ -26,7 +28,7 @@ Kostenlos: Die Texterkennung läuft im Handy-Browser (Tesseract.js), die Daten l
 4. **Bereitstellen → Neue Bereitstellung** → Typ **Web-App** · Ausführen als **Ich** · Zugriff **Jeder** → Bereitstellen.
 5. Die Web-App-URL (endet auf `/exec`) nur an Emil und Rieke schicken – nicht öffentlich posten.
 
-Nach Änderungen an `Code.gs`: Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version „Neu“ → Bereitstellen (die URL bleibt gleich).
+Nach Änderungen an `Code.gs`: Code neu einfügen, einmal **setup** ausführen (fragt ggf. neue Berechtigungen ab), dann Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version „Neu“ → Bereitstellen (die URL bleibt gleich).
 
 ## Entwicklung
 

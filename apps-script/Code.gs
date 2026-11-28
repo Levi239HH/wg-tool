@@ -130,7 +130,11 @@ function setup() {
   if (n < 1) return;
   const namen = p.getRange(2, 1, n, 1).getValues();
   const vorhanden = p.getRange(2, spalte, n, 1).getValues();
-  const neu = namen.map((r, i) => [vorhanden[i][0] || STICHWOERTER[String(r[0]).trim()] || '']);
+  const KORREKTUREN = { 'äpfel, apfel': 'äpfel, tafelapfel, tafeläpfel' };  // alte, zu allgemeine Stichwörter
+  const neu = namen.map((r, i) => {
+    const alt = String(vorhanden[i][0] || '');
+    return [KORREKTUREN[alt] || alt || STICHWOERTER[String(r[0]).trim()] || ''];
+  });
   p.getRange(2, spalte, n, 1).setValues(neu);
 }
 
@@ -146,10 +150,16 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  let body;
+  try {
+    body = JSON.parse(e.postData.contents);
+    if (body.action === 'ocr') return json_({ ok: true, text: texterkennung_(body.bild, body.typ) });
+  } catch (err) {
+    return json_({ ok: false, fehler: String(err) });
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const body = JSON.parse(e.postData.contents);
     if (body.action === 'saveBon') return json_({ ok: true, id: speichereBon_(body.bon, body.positionen) });
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
@@ -158,6 +168,39 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Liest ein Bonfoto mit Googles Texterkennung: Das Bild wird kurz als Google-Dokument in Drive angelegt
+ * (Google erkennt dabei den Text), der Text gelesen und die Datei sofort in den Papierkorb gelegt.
+ */
+function texterkennung_(base64, typ) {
+  const grenze = 'wgtool' + Date.now();
+  const meta = { name: 'WG-Tool Bon (temporär)', mimeType: 'application/vnd.google-apps.document' };
+  const kopf = '--' + grenze + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
+    '\r\n--' + grenze + '\r\nContent-Type: ' + (typ || 'image/jpeg') + '\r\n\r\n';
+  const fuss = '\r\n--' + grenze + '--';
+  const daten = Utilities.newBlob(kopf).getBytes()
+    .concat(Utilities.base64Decode(base64))
+    .concat(Utilities.newBlob(fuss).getBytes());
+  const antwort = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=de&fields=id', {
+    method: 'post', contentType: 'multipart/related; boundary=' + grenze, payload: daten,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (antwort.getResponseCode() >= 300) throw new Error('Texterkennung fehlgeschlagen: ' + antwort.getContentText().slice(0, 200));
+  const id = JSON.parse(antwort.getContentText()).id;
+  try {
+    return DocumentApp.openById(id).getBody().getText();
+  } finally {
+    try { DriveApp.getFileById(id).setTrashed(true); } catch (e) { /* egal */ }
+  }
+}
+
+/** Zum Testen im Editor: prüft, ob alle Berechtigungen da sind. */
+function berechtigungenPruefen() {
+  DriveApp.getRootFolder();
+  UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  Logger.log('Alles bereit für die Texterkennung.');
 }
 
 function leseProdukte_() {
