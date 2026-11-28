@@ -267,7 +267,7 @@
           zeichnePositionen(); zeichneErgebnis();
         } });
       const preis = el('input', { type: 'text', class: 'preis', inputmode: 'decimal', value: (e.cent / 100).toFixed(2).replace('.', ','), 'aria-label': 'Preis',
-        onchange: (ev) => { const c = WG.zuCent(ev.target.value); e.cent = isNaN(c) ? 0 : c; zeichnePositionen(); zeichneErgebnis(); } });
+        onchange: (ev) => { const c = WG.zuCent(ev.target.value); e.cent = isNaN(c) ? 0 : c; e.hinweis = ''; zeichnePositionen(); zeichneErgebnis(); } });
       const weg = el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Zeile löschen',
         onclick: () => {
           b.eintraege = b.eintraege.filter(x => x !== e);
@@ -278,7 +278,8 @@
         } }, '×');
 
       const info = el('div', { class: 'pos-info' });
-      if (Math.abs(e.cent) >= 5000 || (b.summeCent && Math.abs(e.cent) > b.summeCent)) {
+      if (e.hinweis) info.append(el('span', { class: 'pruefen' }, '⚠︎ ' + e.hinweis));
+      else if (Math.abs(e.cent) >= 5000 || (b.summeCent && Math.abs(e.cent) > b.summeCent)) {
         info.append(el('span', { class: 'pruefen' }, '⚠︎ Preis prüfen'));
       }
       if (e.gehoertZu) {
@@ -326,6 +327,7 @@
     }
     const probleme = [];
     if (!b.zahler.length) probleme.push('Wer hat bezahlt?');
+    if (!b.datum) probleme.push('Datum eintragen (oben bei „Bon prüfen“)');
     if (!b.geteilt.length) probleme.push('Mit wem geteilt? (oben auswählen)');
     if (r.offen) probleme.push(r.offen + (r.offen === 1 ? ' Zeile braucht' : ' Zeilen brauchen') + ' noch deine Antwort');
     if (!b.eintraege.length) probleme.push('Noch keine Positionen');

@@ -94,7 +94,17 @@
         if (offen.length) nimmPreis(zuCent(preise[preise.length - 1]));
       } else if (!preise && hatName && !namenEnde) {
         offen.push(name);
+      } else if (!preise && !hatName && offen.length && /\d/.test(zeile) && /€|\d[^\d\s]{1,2}\d{2}/.test(zeile)) {
+        nimmPreis(null); // unleserlicher Preis („1DD49 €“) – Platz halten, damit die Reihenfolge stimmt
       }
+    }
+
+    // Unleserliche Preise: ist es genau einer, ergibt er sich aus der Bonsumme.
+    const fehlend = ergebnis.positionen.filter(p => p.cent == null);
+    const bekannt = ergebnis.positionen.reduce((s, p) => s + (p.cent || 0), 0);
+    for (const p of fehlend) {
+      if (fehlend.length === 1 && ergebnis.summeCent != null) { p.cent = ergebnis.summeCent - bekannt; p.hinweis = 'Preis aus Bonsumme ergänzt – bitte prüfen'; }
+      else { p.cent = 0; p.hinweis = 'Preis unleserlich – bitte eintragen'; }
     }
     return ergebnis;
   }
@@ -150,7 +160,7 @@
     return positionen.map((p, i) => {
       const a = art(p.text, p.cent);
       const e = { id: 'p' + Date.now().toString(36) + i, text: p.text, cent: p.cent, art: a, gehoertZu: null,
-        produkt: null, regel: 'fragen', antwort: null, diesmalPrivat: false, merken: true };
+        produkt: null, regel: 'fragen', antwort: null, diesmalPrivat: false, merken: true, hinweis: p.hinweis || '' };
       if (a !== 'artikel' && letzterArtikel) {
         e.gehoertZu = letzterArtikel.id;
       } else {
