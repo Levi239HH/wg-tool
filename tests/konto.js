@@ -32,4 +32,18 @@ pruefe('Paar spiegelbildlich', paar.Emil.Levi, -paar.Levi.Emil);
 pruefe('Paar Emil–Rieke leer', paar.Emil.Rieke, 0);
 pruefe('Paare passen zum Gesamtstand Levi', paar.Levi.Emil + paar.Levi.Rieke, 5000 - 700 + 650 - 2000);
 pruefe('Ausgabe ÷3 paarweise', WG.paarSalden([WG.ausgabeSalden(4000, 'Rieke', ['Levi', 'Emil', 'Rieke'])]).Rieke, { Levi: 1333, Emil: 1333 });
+// Zahlungen pro Paar (ohne Vereinfachen)
+pruefe('Paar-Zahlungen', WG.paarZahlungen(WG.paarSalden([{ Levi: 5000, Emil: -5000, Rieke: 0 }, { Levi: -700, Emil: 0, Rieke: 700 }])),
+  [{ von: 'Emil', an: 'Levi', cent: 5000 }, { von: 'Levi', an: 'Rieke', cent: 700 }]);
+pruefe('Vereinfacht', WG.ausgleichVorschlag({ Levi: 4300, Emil: -5000, Rieke: 700 }),
+  [{ von: 'Emil', an: 'Levi', cent: 4300 }, { von: 'Emil', an: 'Rieke', cent: 700 }]);
+// Protokoll mit Storno, erfundene Zahlen
+const pr = WG.protokoll([
+  { id: 'a', erstellt: '28.11.2026 10:00', salden: { Levi: 5000, Emil: -5000, Rieke: 0 }, storniert: '' },
+  { id: 'b', erstellt: '28.11.2026 11:00', salden: { Levi: 600, Emil: -300, Rieke: -300 }, storniert: 'storniert von Emil am 28.11.2026 12:00' },
+  { id: 'c', erstellt: '28.11.2026 11:30', salden: { Levi: -1000, Emil: 1000, Rieke: 0 }, storniert: '' }
+]);
+pruefe('Protokoll Reihenfolge', pr.map(e => e.id), ['b:storno', 'c', 'b', 'a']);
+pruefe('Protokoll Storno vorher', pr[0].vorher, { Levi: 4600, Emil: -4300, Rieke: -300 });
+pruefe('Protokoll Storno nachher', pr[0].nachher, { Levi: 4000, Emil: -4000, Rieke: 0 });
 if (!ok) process.exitCode = 1;

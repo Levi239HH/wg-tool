@@ -335,6 +335,46 @@
     return paar;
   }
 
+  /** Zahlungen pro Paar (ohne Vereinfachen): jede offene Paar-Schuld wird direkt beglichen. */
+  function paarZahlungen(paar) {
+    const z = [];
+    PERSONEN.forEach((a, i) => PERSONEN.slice(i + 1).forEach(b => {
+      const c = paar[a][b];
+      if (c > 0) z.push({ von: b, an: a, cent: c });
+      if (c < 0) z.push({ von: a, an: b, cent: -c });
+    }));
+    return z.sort((x, y) => y.cent - x.cent);
+  }
+
+  /** Zeitstempel „TT.MM.JJJJ HH:MM“ (auch in längerem Text) → sortierbarer Schlüssel „JJJJMMTTHHMM“. */
+  function zeitSchluessel(text) {
+    const m = String(text || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/);
+    if (!m) return '';
+    const zwei = (x) => String(x || 0).padStart(2, '0');
+    return m[3] + zwei(m[2]) + zwei(m[1]) + zwei(m[4]) + zwei(m[5]);
+  }
+
+  /** Protokoll: jede Änderung am Kontostand in zeitlicher Reihenfolge, mit Stand vorher und nachher.
+   *  buchungen in Reihenfolge des Sheets (älteste zuerst), salden in Cent. Stornos sind eigene Ereignisse. */
+  function protokoll(buchungen) {
+    const ereignisse = [];
+    buchungen.forEach((b, i) => {
+      ereignisse.push({ id: b.id, art: 'buchung', b, zeit: zeitSchluessel(b.erstellt), nr: i, aenderung: b.salden });
+      if (b.storniert) {
+        const minus = {}; PERSONEN.forEach(p => { minus[p] = -(b.salden[p] || 0); });
+        ereignisse.push({ id: b.id + ':storno', art: 'storno', b, zeit: zeitSchluessel(b.storniert) || zeitSchluessel(b.erstellt), nr: i + 0.5, aenderung: minus });
+      }
+    });
+    ereignisse.sort((x, y) => (x.zeit && y.zeit && x.zeit !== y.zeit) ? (x.zeit < y.zeit ? -1 : 1) : x.nr - y.nr);
+    const stand = {}; PERSONEN.forEach(p => { stand[p] = 0; });
+    for (const e of ereignisse) {
+      e.vorher = { ...stand };
+      PERSONEN.forEach(p => { stand[p] += e.aenderung[p] || 0; });
+      e.nachher = { ...stand };
+    }
+    return ereignisse.reverse();
+  }
+
   /** Möglichst wenige Zahlungen, damit alle bei 0 landen. salden in Cent (positiv = bekommt). */
   function ausgleichVorschlag(salden) {
     const plus = PERSONEN.filter(p => salden[p] > 0).map(p => ({ p, c: salden[p] })).sort((a, b) => b.c - a.c);
@@ -351,7 +391,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, paarSalden, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

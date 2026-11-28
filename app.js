@@ -6,6 +6,7 @@
   const SPEICHER = 'wgtool-einstellungen';
   const PRODUKTE_CACHE = 'wgtool-produkte';
   const ENTWUERFE = 'wgtool-entwuerfe';
+  const PROTOKOLL_GESEHEN = 'wgtool-protokoll-gesehen';
 
   const zustand = {
     einstellungen: lade(SPEICHER) || { url: '', ich: '' },
@@ -585,6 +586,12 @@
       const aktiv = zustand.konto.buchungen.filter(b => !b.storniert).map(b => {
         const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return c; });
       zustand.konto.paare = WG.paarSalden(aktiv);
+      // Gruppenschulden vereinfachen: gemeinsame Einstellung, als Buchung ohne Beträge gespeichert (neueste gilt)
+      const einst = zustand.konto.buchungen.find(b => b.art === 'Einstellung' && !b.storniert && /Gruppenschulden vereinfachen/.test(b.beschreibung));
+      zustand.konto.vereinfachen = !!(einst && /: an$/.test(einst.beschreibung));
+      zustand.konto.protokoll = WG.protokoll(zustand.konto.buchungen.slice().reverse().map(b => {
+        const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return { ...b, salden: c }; }));
+      if (lade(PROTOKOLL_GESEHEN) == null) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
       zeichneKontostand();
       if (!$('ansicht-konto').hidden) zeichneKonto();
     } catch (e) {
@@ -603,8 +610,17 @@
     if (c < 0) return el('span', { class: 'minus' }, (du ? 'Du schuldest' : p + ' schuldet') + ' insgesamt ' + WG.euro(-c));
     return el('span', {}, du ? 'Du bist ausgeglichen' : p + ' ist ausgeglichen');
   }
+  function anzeigePaare() {
+    const k = zustand.konto;
+    if (!k) return null;
+    return k.vereinfachen ? WG.paarSalden([k.salden]) : k.paare;
+  }
+  function vorschlaege() {
+    const k = zustand.konto;
+    return k.vereinfachen ? WG.ausgleichVorschlag(k.salden) : WG.paarZahlungen(k.paare);
+  }
   function paarZeilen(p) {
-    const paare = zustand.konto && zustand.konto.paare;
+    const paare = anzeigePaare();
     if (!paare) return [];
     const du = p === zustand.einstellungen.ich;
     return WG.PERSONEN.filter(q => q !== p && paare[p][q] !== 0).map(q => {
@@ -625,6 +641,9 @@
         ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : [])] : []),
       ...WG.PERSONEN.filter(p => p !== ich).map(p => el('div', { class: 'saldo' }, el('span', {}, p), saldoText(k.salden[p]))),
       ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeige('konto'); zeichneKonto(); } }, '➜ Startstand aus Splitwise eintragen')] : []));
+    const neu = neueEreignisse().length;
+    $('protokoll-hinweis').hidden = !neu;
+    $('protokoll-hinweis').textContent = '🔔 ' + neu + (neu === 1 ? ' neue Änderung' : ' neue Änderungen') + ' am Kontostand – ansehen ›';
   }
   function zeichneProPerson() {
     const k = zustand.konto;
@@ -710,13 +729,14 @@
     if (!k) return;
     zeichneStartstand();
     zeichneProPerson();
-    const vorschlag = WG.ausgleichVorschlag(k.salden);
+    const vorschlag = vorschlaege();
+    zeichneVereinfachen();
     $('vorschlag').replaceChildren(...(vorschlag.length ? vorschlag.map(z => el('li', {},
       el('button', { type: 'button', class: 'vorschlag-zeile', onclick: () => oeffneAusgleich(z) },
         el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent) + ' ›')))) : [el('li', {}, 'Alles ausgeglichen 🎉')]));
     chips($('verlauf-filter'), ['Alle', ...WG.PERSONEN], [verlaufFilter], false, (n) => { verlaufFilter = n[0]; zeichneKonto(); });
     const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁' };
-    const liste = k.buchungen.filter(b => verlaufFilter === 'Alle' || euroZuCent(b.salden[verlaufFilter]) !== 0);
+    const liste = k.buchungen.filter(b => b.art !== 'Einstellung' && (verlaufFilter === 'Alle' || euroZuCent(b.salden[verlaufFilter]) !== 0));
     $('buchungen').replaceChildren(...(liste.length ? liste.map(b => {
       const wer = verlaufFilter === 'Alle' ? zustand.einstellungen.ich : verlaufFilter;
       const wirkung = euroZuCent(b.salden[wer]);
@@ -739,6 +759,74 @@
   }
   $('konto-oeffnen').addEventListener('click', () => { zeige('konto'); zeichneKonto(); ladeKonto(); });
 
+  // ---------- Gruppenschulden vereinfachen ----------
+  function zeichneVereinfachen() {
+    const an = !!zustand.konto.vereinfachen;
+    $('vereinfachen').checked = an;
+    $('vereinfachen-hinweis').textContent = an
+      ? 'An: möglichst wenige Zahlungen. Dabei kann jemand an eine Person zahlen, der er direkt nichts schuldet. Gilt für alle in der WG.'
+      : 'Aus: Jede Person zahlt direkt an die, der sie etwas schuldet. Gilt für alle in der WG.';
+  }
+  $('vereinfachen').addEventListener('change', async (ev) => {
+    const an = ev.target.checked;
+    ev.target.disabled = true;
+    try {
+      const null0 = {}; WG.PERSONEN.forEach(p => { null0[p] = 0; });
+      await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Einstellung', beschreibung: 'Gruppenschulden vereinfachen: ' + (an ? 'an' : 'aus'),
+        bezahltVon: '', betrag: 0, salden: null0, eingetragenVon: zustand.einstellungen.ich } });
+      zustand.konto.vereinfachen = an;
+      zeichneKonto(); zeichneKontostand();
+      ladeKonto();
+    } catch (e) {
+      ev.target.checked = !an;
+      alert('Nicht gespeichert: ' + e.message);
+    } finally { ev.target.disabled = false; }
+  });
+
+  // ---------- Protokoll: jede Änderung am Kontostand ----------
+  function werHatsGemacht(e) {
+    if (e.art === 'storno') { const m = String(e.b.storniert).match(/von (\S+)/); return m ? m[1] : ''; }
+    return e.b.eingetragenVon || '';
+  }
+  function neueEreignisse() {
+    const k = zustand.konto;
+    if (!k || !k.protokoll) return [];
+    const gesehen = new Set(lade(PROTOKOLL_GESEHEN) || []);
+    return k.protokoll.filter(e => !gesehen.has(e.id) && werHatsGemacht(e) !== zustand.einstellungen.ich);
+  }
+  function standText(c) { return c > 0 ? 'bekommt ' + WG.euro(c) : c < 0 ? 'schuldet ' + WG.euro(-c) : 'ausgeglichen'; }
+  function zeichneProtokoll() {
+    const k = zustand.konto;
+    if (!k || !k.protokoll) return;
+    const neu = new Set(neueEreignisse().map(e => e.id));
+    const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁', Einstellung: '⚙︎' };
+    $('protokoll-liste').replaceChildren(...(k.protokoll.length ? k.protokoll.map(e => {
+      const b = e.b;
+      const einstellung = b.art === 'Einstellung';
+      let titel = (icon[b.art] || '•') + ' ' + (b.beschreibung || b.art);
+      if (einstellung) titel = '⚙︎ ' + b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet');
+      if (e.art === 'storno') titel = '↩︎ Storniert: ' + (b.beschreibung || b.art);
+      const wann = e.art === 'storno' ? b.storniert : [b.erstellt || b.datum, 'eingetragen von ' + (b.eingetragenVon || '?')].join(' · ');
+      const zeilen = WG.PERSONEN.filter(p => e.aenderung[p]).map(p => el('li', {},
+        el('span', { class: 'person' }, p),
+        el('span', {}, standText(e.vorher[p]) + ' → ', el('strong', {}, standText(e.nachher[p]))),
+        el('span', { class: e.aenderung[p] > 0 ? 'plus' : 'minus' }, ' (' + (e.aenderung[p] > 0 ? '+' : '') + WG.euro(e.aenderung[p]) + ')')));
+      return el('li', { class: 'protokoll-eintrag' + (neu.has(e.id) ? ' neu' : '') },
+        el('div', { class: 'titel' }, neu.has(e.id) ? el('span', { class: 'neu-marke' }, 'Neu') : null, titel),
+        el('div', { class: 'klein' }, wann),
+        zeilen.length ? el('ul', { class: 'protokoll-zeilen' }, ...zeilen) : null);
+    }) : [el('li', {}, 'Noch keine Änderungen.')]));
+  }
+  function oeffneProtokoll() {
+    zeige('protokoll');
+    zeichneProtokoll();
+    if (zustand.konto && zustand.konto.protokoll) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
+    zeichneKontostand();
+  }
+  $('protokoll-hinweis').addEventListener('click', oeffneProtokoll);
+  $('protokoll-oeffnen').addEventListener('click', oeffneProtokoll);
+
+
   // Ausgleich
   const ausgleich = { von: [], an: [] };
   function paypalLink(paypal, cent) {
@@ -759,7 +847,7 @@
     chips($('ausgleich-an'), WG.PERSONEN.filter(p => p !== ausgleich.von[0]), ausgleich.an, false, (n) => { ausgleich.an = n; zeichneAusgleich(); });
     // Vorschläge: möglichst wenige Zahlungen, eigene zuerst
     const ich = zustand.einstellungen.ich;
-    const vs = k ? WG.ausgleichVorschlag(k.salden).sort((a, b) => ((b.von === ich || b.an === ich) - (a.von === ich || a.an === ich))) : [];
+    const vs = k ? vorschlaege().sort((a, b) => ((b.von === ich || b.an === ich) - (a.von === ich || a.an === ich))) : [];
     $('ausgleich-vorschlaege').replaceChildren(...(vs.length ? [el('div', { class: 'vorschlaege' },
       el('p', { class: 'klein-titel' }, 'Vorschläge (möglichst wenige Zahlungen) – antippen zum Übernehmen:'),
       ...vs.map(z => el('button', { type: 'button', class: 'vorschlag-knopf' + (z.von === ich || z.an === ich ? ' meins' : ''),

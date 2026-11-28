@@ -1,5 +1,10 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '2.1', datum: '28.11.2026', punkte: [
+    'Neu: „Gruppenschulden vereinfachen“ unter Kontostand → So wird ausgeglichen. Aus: Jede Person zahlt direkt an die, der sie etwas schuldet. An: möglichst wenige Zahlungen. Gilt für alle in der WG.',
+    'Neu: Protokoll – jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
+    'Auf der Startseite siehst du, wenn jemand anderes etwas am Kontostand geändert hat.'
+  ] },
   { version: '2.0', datum: '28.11.2026', punkte: [
     'Wie bei Splitwise: Auf der Startseite siehst du, was du insgesamt bekommst oder schuldest – und darunter, wer dir wie viel schuldet und wem du wie viel schuldest.',
     'Unter Kontostand gibt es „Stand pro Person“ für alle drei.',
