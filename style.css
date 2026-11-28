@@ -424,3 +424,11 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .info-zeile details[open] summary::after { transform: rotate(90deg); }
 .info-zeile .reihe { margin-top: 8px; }
 .info-inhalt a { color: var(--gruen); font-weight: 600; }
+
+.verbindung summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+.verbindung summary::-webkit-details-marker { display: none; }
+.verbindung summary::after { content: '›'; color: var(--gruen); transition: transform .15s; }
+.verbindung[open] summary::after { transform: rotate(90deg); }
+.verbindung[open] summary { margin-bottom: 8px; }
+.einst-titel { margin: 18px 4px 6px; }
+#update-ergebnis { margin-left: auto; }

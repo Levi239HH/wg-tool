@@ -153,6 +153,9 @@
     neuZeichnen();
     fuelleProfil();
     $('profil-karte').hidden = !eingerichtet();   // beim allerersten Einrichten erst verbinden
+    $('verbindung').open = !eingerichtet();
+    $('wg-daten-karte').hidden = $('wg-daten-titel').hidden = !eingerichtet();
+    $('update-ergebnis').textContent = '';
     status('einrichtung-status', '');
     zeige('einrichtung');
   }
@@ -1783,11 +1786,22 @@
       const r = await fetch('logbuch.js?pruefen=' + Date.now(), { cache: 'no-store' });
       const m = (await r.text()).match(/version:\s*'([^']+)'/);
       const neu = m && m[1];
-      if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return;
+      if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return false;
       $('update-hinweis').replaceChildren(el('span', {}, '✨ Neue Version ' + neu + ' ist da'), el('span', { class: 'update-pille' }, 'Jetzt aktualisieren'));
       $('update-hinweis').hidden = false;
-    } catch (e) { /* offline – egal */ }
+      return true;
+    } catch (e) { return null; /* offline – egal */ }
   }
+  $('update-suchen').addEventListener('click', async () => {
+    $('update-ergebnis').textContent = 'suche …';
+    const da = await pruefeUpdate();
+    $('update-ergebnis').textContent = da ? 'Neue Version – oben antippen' : da === false ? 'Du hast die neueste ✓' : 'Gerade offline';
+  });
+  $('einst-produkte').addEventListener('click', oeffneProdukte);
+  $('einst-infos').addEventListener('click', () => {
+    oeffneBereich('haushalt');
+    setTimeout(() => { const k = $('infos-karte'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+  });
   $('update-hinweis').addEventListener('click', () => {
     if (!$('ansicht-bon').hidden) sichereEntwurf();   // angefangener Bon bleibt als Entwurf erhalten
     const neuLaden = () => location.reload();

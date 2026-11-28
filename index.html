@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
   <header class="leiste">
@@ -33,15 +33,10 @@
     <!-- Einrichtung -->
     <section id="ansicht-einrichtung" class="ansicht" hidden>
       <div class="karte">
-        <h2>Dieses Handy</h2>
-        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
+        <h2>Ich</h2>
         <div class="feld">Wer bist du?<div id="ich-auswahl" class="chips"></div></div>
-        <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
-          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-        </label>
-      </div>
-      <div class="karte" id="profil-karte">
-        <h2>So möchte ich Geld bekommen</h2>
+        <div id="profil-karte">
+        <p class="mini-titel">So möchte ich Geld bekommen</p>
         <p class="hinweis">Sehen die anderen, wenn sie dir etwas zurückzahlen.</p>
         <div class="feld">Am liebsten per<div id="profil-weg" class="chips"></div></div>
         <label class="feld">PayPal (E-Mail oder paypal.me-Name)
@@ -51,11 +46,26 @@
           <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
         </label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
+        </div>
       </div>
+      <details id="verbindung" class="karte verbindung">
+        <summary>Verbindung zum Sheet</summary>
+        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi. Danach musst du hier nichts mehr ändern.</p>
+        <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
+          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        </label>
+      </details>
       <button id="einrichtung-speichern" class="haupt">Speichern</button>
       <p id="einrichtung-status" class="status"></p>
+      <p class="mini-titel einst-titel" id="wg-daten-titel">WG-Daten</p>
+      <div class="karte liste-karte" id="wg-daten-karte">
+        <button id="einst-produkte" class="zeilen-knopf">Produktliste bearbeiten<span class="pfeil">›</span></button>
+        <button id="einst-infos" class="zeilen-knopf">Wichtige Infos (WLAN, Notfallnummern)<span class="pfeil">›</span></button>
+      </div>
+      <p class="mini-titel einst-titel">App</p>
       <div class="karte liste-karte" id="mehr-karte">
         <button id="logbuch-oeffnen" class="zeilen-knopf">Was ist neu? <span id="app-version" class="klein"></span><span class="pfeil">›</span></button>
+        <button id="update-suchen" class="zeilen-knopf">Nach Update suchen<span id="update-ergebnis" class="klein"></span></button>
         <button id="feedback-oeffnen" class="zeilen-knopf">Idee oder Problem melden<span class="pfeil">›</span></button>
       </div>
     </section>
@@ -426,8 +436,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=39"></script>
-  <script src="logic.js?v=39"></script>
-  <script src="app.js?v=39"></script>
+  <script src="logbuch.js?v=40"></script>
+  <script src="logic.js?v=40"></script>
+  <script src="app.js?v=40"></script>
 </body>
 </html>

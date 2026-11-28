@@ -10,6 +10,7 @@ window.WG_LOGBUCH = [
     'Haushalt: neue Karte „Wichtige Infos“ ganz unten – WLAN, Vermieter, Hausverwaltung und Notfallnummern. Antippen klappt auf, Telefonnummern rufen direkt an.',
     'Startseite: Termine, bei denen noch niemand zu Hause ist, stehen unter „Für dich“ – auch wenn du schon „kann nicht“ gesagt hast. „Neues von den Stressis“ zeigt jetzt auch deine eigenen Einträge.',
     'Lange Bons: „Nur Offene zeigen“ blendet grüne und graue Zeilen aus.',
+    'Einstellungen aufgeräumt: Ich (Name und Auszahlungsweg), WG-Daten, App mit „Nach Update suchen“; die Verbindung zum Sheet ist zugeklappt.',
     'Gespeicherte Bons unter Finanzen → Bons antippen und die geteilten Produkte sehen.',
     'Bon scannen ist aufgeräumt: „Text einfügen (Live Text)“ und „Bonus für ganzen Einkauf“ sind weg, von Hand eintragen geht weiter.'
   ] },
