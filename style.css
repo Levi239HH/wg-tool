@@ -416,3 +416,11 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .fuer-dich-frage.gedaempft .rand-knopf { width: auto; }
 #nur-offene { margin-bottom: 10px; }
 .positionen.nur-offene > li.pos.teilen:not(.warnung), .positionen.nur-offene > li.pos.privat:not(.warnung) { display: none; }
+
+.info-zeile details { width: 100%; }
+.info-zeile summary { cursor: pointer; font-weight: 700; padding: 4px 0; list-style: none; display: flex; justify-content: space-between; }
+.info-zeile summary::-webkit-details-marker { display: none; }
+.info-zeile summary::after { content: '›'; color: var(--gruen); transition: transform .15s; }
+.info-zeile details[open] summary::after { transform: rotate(90deg); }
+.info-zeile .reihe { margin-top: 8px; }
+.info-inhalt a { color: var(--gruen); font-weight: 600; }

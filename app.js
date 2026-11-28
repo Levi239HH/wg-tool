@@ -1552,6 +1552,19 @@
       e.art === 'Abwesenheit' ? el('p', { class: 'klein-hinweis' }, 'Bei Terminen automatisch „kann nicht“ · bei „Mit wem geteilt?“ nicht vorausgewählt') : null,
       el('p', { class: 'klein-hinweis' }, unter));
   }
+  // „040 / 47 83 29“ → antippbarer Link tel:040478329
+  function mitTelefonLinks(text) {
+    const teile = []; let rest = String(text); const re = /(?:\+49|0)[\d][\d \/\-]{5,}\d/g; let m, pos = 0;
+    while ((m = re.exec(rest))) {
+      // keine Kundennummern („Kd.-Nr. 015/2239“, „40105319/1“)
+      if (/[\w\/.-]$/.test(rest.slice(0, m.index)) || /nr\.?\s*:?\s*$/i.test(rest.slice(Math.max(0, m.index - 10), m.index))) continue;
+      if (m.index > pos) teile.push(rest.slice(pos, m.index));
+      teile.push(el('a', { href: 'tel:' + m[0].replace(/[^\d+]/g, '') }, m[0]));
+      pos = m.index + m[0].length;
+    }
+    if (pos < rest.length) teile.push(rest.slice(pos));
+    return teile;
+  }
   function zeichneHaushalt() {
     // Hinweise ohne Datum
     const hinweise = zustand.haushalt.filter(e => e.art === 'Hinweis');
@@ -1569,15 +1582,16 @@
         )))
       : [el('li', { class: 'leer' }, 'Gerade keine Hinweise.')]));
     // Wichtige Infos (WLAN, Kontakte aus dem Hausflur …)
-    const infos = zustand.haushalt.filter(e => e.art === 'Info').sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'de'));
+    // Reihenfolge wie eingetragen; zugeklappt, antippen öffnet; Telefonnummern zum Antippen
+    const infos = zustand.haushalt.filter(e => e.art === 'Info');
     $('infos').replaceChildren(...(infos.length ? infos.map(e => el('li', { class: 'info-zeile' },
-      el('div', { class: 'hinweis-text' }, el('strong', {}, e.titel), e.notiz ? el('span', { class: 'info-inhalt' }, e.notiz) : null),
+      el('details', {}, el('summary', {}, e.titel), e.notiz ? el('div', { class: 'info-inhalt' }, ...mitTelefonLinks(e.notiz)) : null,
       el('div', { class: 'reihe' },
         e.notiz ? el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
           const k = ev.target;
           (navigator.clipboard ? navigator.clipboard.writeText(e.notiz) : Promise.reject()).then(() => { k.textContent = 'Kopiert ✓'; setTimeout(() => { k.textContent = 'Kopieren'; }, 1500); }, () => {});
         } }, 'Kopieren') : null,
-        el('button', { type: 'button', class: 'text-knopf', onclick: () => oeffneEintrag(e) }, 'Bearbeiten'))))
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => oeffneEintrag(e) }, 'Bearbeiten')))))
       : [el('li', { class: 'leer' }, 'Noch nichts eingetragen – z. B. WLAN, Hausmeister oder Nummern aus dem Hausflur.')]));
     // Liste
     const heute = heuteKey();

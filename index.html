@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="style.css?v=39">
 </head>
 <body>
   <header class="leiste">
@@ -231,10 +231,6 @@
           <button class="plus-knopf" aria-label="Hinweis hinzufügen">+</button>
         </form>
       </div>
-      <div class="karte">
-        <div class="karten-kopf"><h2>Wichtige Infos</h2><button id="info-neu" type="button" class="text-knopf">+ Info</button></div>
-        <ul id="infos" class="haushalt-liste infos"></ul>
-      </div>
       <div id="kalender-wahl" class="umschalter" role="group" aria-label="Kalender-Ansicht">
         <button data-ansicht="liste" class="an" aria-pressed="true">Liste</button>
         <button data-ansicht="monat" aria-pressed="false">Monat</button>
@@ -253,6 +249,10 @@
         <div id="monat-tag"></div>
       </div>
       <p id="haushalt-status" class="status"></p>
+      <div id="infos-karte" class="karte">
+        <div class="karten-kopf"><h2>Wichtige Infos</h2><button id="info-neu" type="button" class="text-knopf">+ Info</button></div>
+        <ul id="infos" class="haushalt-liste infos"></ul>
+      </div>
     </section>
 
     <!-- Haushalt: Eintrag anlegen / bearbeiten -->
@@ -426,8 +426,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=38"></script>
-  <script src="logic.js?v=38"></script>
-  <script src="app.js?v=38"></script>
+  <script src="logbuch.js?v=39"></script>
+  <script src="logic.js?v=39"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>
