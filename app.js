@@ -63,8 +63,8 @@
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. Mit „Kontostand ausgleichen“ zahlst du zurück oder trägst eine Zahlung ein.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: 'Hinweise ohne Datum bleiben, bis jemand „Erledigt“ tippt – mit „Termin geben“ wird daraus ein Termin. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
-    eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt), Abwesenheit (wer wann weg ist) oder Hinweis ohne Datum.',
+    haushalt: '„Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
+    eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
@@ -1360,8 +1360,8 @@
             $('haushalt-status').className = 'status';
           });
         } }, 'Erledigt'),
-        el('button', { type: 'button', class: 'zweit', onclick: () => oeffneEintrag(e, 'Termin') }, 'Termin geben'))))
-      : [el('li', { class: 'leer' }, 'Keine offenen Hinweise.')]));
+        )))
+      : [el('li', { class: 'leer' }, 'Gerade keine Hinweise.')]));
     // Liste
     const heute = heuteKey();
     const termine = WG.anstehend(zustand.haushalt, heute, '99991231');
@@ -1422,7 +1422,7 @@
       return el('li', {}, el('span', {}, el('strong', {}, zeitraum(e).split(',')[0]), ' ' + titel + (e.uhrzeit ? ', ' + e.uhrzeit : '')),
         el('span', { class: 'klein' + (rechts.includes('offen') ? ' offen' : '') }, rechts));
     });
-    if (hinweise) zeilen.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 offener Hinweis' : hinweise + ' offene Hinweise'), el('span', { class: 'klein' }, 'Hinweis')));
+    if (hinweise) zeilen.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 Hinweis für alle' : hinweise + ' Hinweise für alle'), el('span', { class: 'klein' }, 'Notiz')));
     $('diese-woche').replaceChildren(...(zeilen.length ? zeilen : [el('li', { class: 'leer' }, 'Diese Woche steht nichts an.')]));
   }
   // Für dich: Termine, bei denen noch niemand zu Hause ist und du noch nicht geantwortet hast
@@ -1448,11 +1448,11 @@
     status('eintrag-status', '');
     zeichneEintragForm();
     zeige('eintrag');
-    $('seiten-titel').textContent = f.id ? (neueArt && neueArt !== e.art ? 'Termin geben' : 'Eintrag bearbeiten') : 'Neuer Eintrag';
+    $('seiten-titel').textContent = f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   }
   function zeichneEintragForm() {
     const f = eintragForm;
-    chips($('eintrag-art'), ['Termin', 'Abwesenheit', 'Hinweis'], [f.art], false, (n) => { f.art = n[0] || f.art; zeichneEintragForm(); });
+    chips($('eintrag-art'), ['Termin', 'Abwesenheit'], [f.art], false, (n) => { f.art = n[0] || f.art; zeichneEintragForm(); });
     const personen = WG.personenAus(f.personen);
     chips($('eintrag-personen'), WG.PERSONEN, personen, true, (n) => { f.personen = WG.PERSONEN.filter(p => n.includes(p)).join(', '); zeichneEintragForm(); });
     $('eintrag-datum').hidden = f.art === 'Hinweis';

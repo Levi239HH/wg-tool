@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body>
   <header class="leiste">
@@ -179,13 +179,13 @@
 
     <!-- Haushalt -->
     <section id="ansicht-haushalt" class="ansicht" hidden>
-      <button id="haushalt-neu" class="haupt neu-knopf">+ Termin, Abwesenheit oder Hinweis</button>
+      <button id="haushalt-neu" class="haupt neu-knopf">+ Termin oder Abwesenheit</button>
       <div class="karte">
-        <div class="karten-kopf"><h2>Hinweise</h2><span class="klein">ohne Datum</span></div>
+        <h2>Hinweis für alle</h2>
         <ul id="hinweise" class="haushalt-liste"></ul>
         <form id="hinweis-form" class="eingabe-zeile">
-          <label class="unsichtbar" for="hinweis-feld">Neuer Hinweis</label>
-          <input id="hinweis-feld" type="text" placeholder="z. B. Abfluss im Bad läuft langsam" autocomplete="off" enterkeyhint="done">
+          <label class="unsichtbar" for="hinweis-feld">Neuer Hinweis für alle</label>
+          <input id="hinweis-feld" type="text" placeholder="Notiz für alle, z. B. Abfluss läuft langsam" autocomplete="off" enterkeyhint="done">
           <button class="plus-knopf" aria-label="Hinweis hinzufügen">+</button>
         </form>
       </div>
@@ -370,8 +370,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=23"></script>
-  <script src="logic.js?v=23"></script>
-  <script src="app.js?v=23"></script>
+  <script src="logbuch.js?v=24"></script>
+  <script src="logic.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

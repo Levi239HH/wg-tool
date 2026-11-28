@@ -1,6 +1,6 @@
 // Hält die App-Dateien offline bereit. Bei jeder neuen Version VERSION erhöhen.
-const VERSION = 'wg-tool-v23';
-const DATEIEN = ['./', 'index.html', 'style.css?v=23', 'logbuch.js?v=23', 'logic.js?v=23', 'app.js?v=23', 'manifest.webmanifest',
+const VERSION = 'wg-tool-v24';
+const DATEIEN = ['./', 'index.html', 'style.css?v=24', 'logbuch.js?v=24', 'logic.js?v=24', 'app.js?v=24', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

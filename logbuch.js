@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.5', datum: '28.11.2026', punkte: [
+    'Haushalt: Hinweise heißen jetzt „Hinweis für alle“ – eine einfache Notiz für die ganze WG, ohne Datum. Termine trägst du separat ein.'
+  ] },
   { version: '3.4', datum: '28.11.2026', punkte: [
     'Neu: Monatsübersicht unter Finanzen – gemeinsame Ausgaben pro Monat, wer wie viel bezahlt hat und wie hoch der Anteil war.',
     'Neues App-Symbol in Pflaume und Flieder. Auf dem iPhone erscheint es, wenn du die App einmal vom Home-Bildschirm löschst und neu hinzufügst.'
