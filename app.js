@@ -1529,6 +1529,31 @@
   function anwesendHeute() { return WG.PERSONEN.filter(p => !WG.abwesend(zustand.haushalt, p, heuteKey())); }
 
   // ---------- Navigation ----------
+  // Wischen vom linken Bildschirmrand nach rechts = Zurück (wie in iPhone-Apps)
+  let wisch = null;
+  const pfeil = () => $('wisch-pfeil');
+  function wischEnde() { wisch = null; pfeil().style.opacity = '0'; pfeil().style.transform = 'translate(-60px, -50%)'; }
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    wisch = e.touches.length === 1 && t.clientX < 30 && !$('zurueck').hidden ? { x: t.clientX, y: t.clientY, dx: 0 } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!wisch) return;
+    const t = e.touches[0];
+    wisch.dx = t.clientX - wisch.x;
+    const dy = Math.abs(t.clientY - wisch.y);
+    if (dy > 50 && dy > wisch.dx) return wischEnde();   // eher nach oben/unten gescrollt
+    const weg = Math.max(0, Math.min(wisch.dx, 100));
+    pfeil().style.opacity = String(Math.min(1, weg / 70));
+    pfeil().style.transform = 'translate(' + (weg - 60) + 'px, -50%)';
+    pfeil().classList.toggle('bereit', wisch.dx > 80);
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    const zurueck = wisch && wisch.dx > 80;
+    wischEnde();
+    if (zurueck && !$('zurueck').hidden) $('zurueck').click();
+  });
+  document.addEventListener('touchcancel', wischEnde);
   $('neuer-bon').addEventListener('click', neuerBon);
   $('einstellungen-knopf').addEventListener('click', zeigeEinrichtung);
   $('zurueck').addEventListener('click', () => {

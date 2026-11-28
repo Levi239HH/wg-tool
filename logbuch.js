@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.0', datum: '28.11.2026', punkte: [
+    'Neu: Vom linken Bildschirmrand nach rechts wischen = Zurück – überall dort, wo oben „‹ Zurück“ steht.'
+  ] },
   { version: '3.9', datum: '28.11.2026', punkte: [
     'Der Hinweis auf eine neue Version hat jetzt einen deutlichen Knopf „Jetzt aktualisieren“.'
   ] },
