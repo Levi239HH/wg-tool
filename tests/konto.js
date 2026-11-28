@@ -63,4 +63,17 @@ const mitZeit = [{ id: 'x', name: 'Klopapier', status: 'fehlt', erstellt: '20.11
   { id: 'y', name: 'Zwiebeln', status: 'fehlt', erstellt: '25.11.2026 18:00' }, { id: 'z', name: 'Tomaten', status: 'fehlt', erstellt: '' }];
 pruefe('Bon vom 22.11. am 28.11. gescannt', WG.einkaufTreffer(mitZeit, ['KLOPAPIER', 'ZWIEBEL', 'TOMATEN'], produkteE, '22.11.2026', '28.11.2026').map(x => x.id), ['x']);
 pruefe('Bon von heute', WG.einkaufTreffer(mitZeit, ['KLOPAPIER', 'ZWIEBEL', 'TOMATEN'], produkteE, '28.11.2026', '28.11.2026').map(x => x.id), ['x', 'y', 'z']);
+// Haushalt (erfundene Einträge)
+const hh = [
+  { id: 'w', art: 'Abwesenheit', titel: 'Emil ist weg', von: '05.12.2026', bis: '07.12.2026', personen: 'Emil', status: 'offen' },
+  { id: 't', art: 'Termin', titel: 'Handwerker', von: '06.12.2026', uhrzeit: '10–12 Uhr', zuhause: true, antworten: 'Rieke:nein', status: 'offen' },
+  { id: 'u', art: 'Termin', titel: 'WG-Abend', von: '13.12.2026', status: 'offen' },
+  { id: 'h', art: 'Hinweis', titel: 'Abfluss langsam', status: 'offen' }
+];
+pruefe('tagKey', [WG.tagKey('5.12.2026'), WG.tagKey('2026-12-05'), WG.tagKey('')], ['20261205', '20261205', '']);
+pruefe('Emil weg am 6.12.', WG.abwesend(hh, 'Emil', '20261206'), true);
+pruefe('Emil da am 8.12.', WG.abwesend(hh, 'Emil', '20261208'), false);
+pruefe('Wer ist zu Hause', WG.zuhauseStatus(hh[1], hh), { Levi: 'offen', Emil: 'weg', Rieke: 'nein' });
+pruefe('Diese Woche', WG.anstehend(hh, '20261201', '20261207').map(x => x.id), ['w', 't']);
+pruefe('tagPlus', WG.tagPlus('20261228', 6), '20270103');
 if (!ok) process.exitCode = 1;

@@ -335,6 +335,48 @@
     return paar;
   }
 
+  // ---------- Haushalt ----------
+  /** „TT.MM.JJJJ“ oder „JJJJ-MM-TT“ → „JJJJMMTT“ ('' wenn kein Datum). */
+  function tagKey(text) {
+    const t = String(text || '').trim();
+    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return m[1] + m[2] + m[3];
+    m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+    return m ? m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0') : '';
+  }
+  function keyZuDatum(k) { return k ? k.slice(6, 8) + '.' + k.slice(4, 6) + '.' + k.slice(0, 4) : ''; }
+  function keyZuIso(k) { return k ? k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8) : ''; }
+  function antwortenAus(text) {
+    const m = {};
+    String(text || '').split(';').forEach(t => { const [p, a] = t.split(':'); if (p && a) m[p.trim()] = a.trim(); });
+    return m;
+  }
+  function personenAus(text) { return String(text || '').split(',').map(x => x.trim()).filter(Boolean); }
+  /** Ist die Person an diesem Tag (JJJJMMTT) als abwesend eingetragen? */
+  function abwesend(eintraege, person, tag) {
+    return (eintraege || []).some(e => e.art === 'Abwesenheit' && e.status !== 'gelöscht' && personenAus(e.personen).includes(person)
+      && tagKey(e.von) <= tag && (tagKey(e.bis) || tagKey(e.von)) >= tag);
+  }
+  /** Wer ist bei einem Termin zu Hause? ja / nein / weg (abwesend) / offen – pro Person. */
+  function zuhauseStatus(termin, eintraege) {
+    const a = antwortenAus(termin.antworten);
+    const tag = tagKey(termin.von);
+    const s = {};
+    PERSONEN.forEach(p => { s[p] = a[p] === 'ja' ? 'ja' : abwesend(eintraege, p, tag) ? 'weg' : a[p] === 'nein' ? 'nein' : 'offen'; });
+    return s;
+  }
+  /** Termine und Abwesenheiten, die sich mit [vonTag, bisTag] überschneiden, nach Datum sortiert. */
+  function anstehend(eintraege, vonTag, bisTag) {
+    return (eintraege || []).filter(e => e.art !== 'Hinweis' && e.status !== 'gelöscht' && tagKey(e.von)
+        && tagKey(e.von) <= bisTag && (tagKey(e.bis) || tagKey(e.von)) >= vonTag)
+      .sort((x, y) => tagKey(x.von).localeCompare(tagKey(y.von)) || String(x.uhrzeit).localeCompare(String(y.uhrzeit)));
+  }
+  /** JJJJMMTT + n Tage */
+  function tagPlus(k, n) {
+    const d = new Date(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8)) + n);
+    return String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  }
+
   // ---------- Einkaufsliste ----------
   /** Kurzer Name für Knöpfe: „Sandwichbrot / Toast (Körner …)“ → „Sandwichbrot“. */
   function kurzname(produkt) {
@@ -433,7 +475,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

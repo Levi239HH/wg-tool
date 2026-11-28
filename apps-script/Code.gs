@@ -30,6 +30,12 @@ const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerä
 // Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
 const BLATT_EINKAUF = 'Einkauf';
 const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID'];
+// Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis.
+// Von/Bis als TT.MM.JJJJ (Hinweise ohne Datum). Zuhause = „ja“, wenn jemand zu Hause sein muss.
+// Antworten: „Levi:ja;Emil:nein“. Status: offen / erledigt / gelöscht. Alle dürfen alles ändern.
+const BLATT_HAUSHALT = 'Haushalt';
+const KOPF_HAUSHALT = ['ID', 'Art', 'Titel', 'Von', 'Bis', 'Uhrzeit', 'Personen', 'Zuhause', 'Antworten', 'Notiz',
+  'Eingetragen von', 'Erstellt am', 'Status', 'Geändert von', 'Geändert am'];
 
 // Stichwörter, mit denen die App Bonzeilen den Produkten zuordnet.
 // Ein Stichwort passt, wenn ein Wort auf dem Bon damit anfängt (Groß-/Kleinschreibung egal, ä = ae).
@@ -133,6 +139,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK);
   blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
   blattMitKopf_(ss, BLATT_EINKAUF, KOPF_EINKAUF);
+  blattMitKopf_(ss, BLATT_HAUSHALT, KOPF_HAUSHALT);
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
@@ -160,6 +167,7 @@ function doGet(e) {
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
+    if (aktion === 'haushalt') return json_({ ok: true, haushalt: leseHaushalt_() });
     if (aktion === 'einkauf') return json_({ ok: true, einkauf: leseEinkauf_(e.parameter.ich) });
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
@@ -185,6 +193,7 @@ function doPost(e) {
     if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
+    if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return json_({ ok: true, id, haushalt: leseHaushalt_() }); }
     if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
   } catch (err) {
@@ -398,6 +407,55 @@ function aendereEinkauf_(x) {
     return '';
   }
   throw new Error('Unbekannte Einkauf-Aktion');
+}
+
+/** Haushalt: offene Hinweise und alle Termine/Abwesenheiten, die heute oder später enden (Vergangenes verschwindet von allein). */
+function leseHaushalt_() {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_HAUSHALT, KOPF_HAUSHALT);
+  if (b.getLastRow() < 2) return [];
+  const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_HAUSHALT.length).getDisplayValues();
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  return werte.map(r => ({ id: r[0], art: r[1], titel: r[2], von: r[3], bis: r[4], uhrzeit: r[5], personen: r[6], zuhause: r[7] === 'ja',
+      antworten: r[8], notiz: r[9], eingetragenVon: r[10], erstellt: r[11], status: r[12], geaendertVon: r[13], geaendertAm: r[14] }))
+    .filter(x => x.id && x.status !== 'gelöscht')
+    .filter(x => x.art === 'Hinweis' ? x.status !== 'erledigt' : zeitAus_(x.bis || x.von) >= heute.getTime());
+}
+
+/** Änderungen im Haushalt: neu, aendern, antwort (Wer ist zu Hause?), erledigt, loeschen. */
+function aendereHaushalt_(x) {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_HAUSHALT, KOPF_HAUSHALT);
+  const sp = (k) => KOPF_HAUSHALT.indexOf(k) + 1;
+  const ids = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
+  const zeile = (id) => { const i = ids.indexOf(String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
+  const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[x.von || '', alsText_(jetzt_())]]);
+  const e = x.eintrag || {};
+  const art = ['Termin', 'Abwesenheit', 'Hinweis'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
+  const felder = () => [art, alsText_(String(e.titel || '').slice(0, 120)), alsText_(art === 'Hinweis' ? '' : e.von || ''),
+    alsText_(art === 'Hinweis' ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
+    alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, 500))];
+  if (x.op === 'neu') {
+    if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
+    const id = Utilities.getUuid().slice(0, 8);
+    b.appendRow([id, ...felder(), x.von || '', alsText_(jetzt_()), 'offen', '', '']);
+    return id;
+  }
+  const z = zeile(x.id);
+  if (x.op === 'aendern') {
+    if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
+    b.getRange(z, sp('Art'), 1, 9).setValues([felder()]);
+  } else if (x.op === 'antwort') {
+    const alt = String(b.getRange(z, sp('Antworten')).getValue() || '');
+    const m = {};
+    alt.split(';').forEach(t => { const [p, a] = t.split(':'); if (p && a) m[p.trim()] = a.trim(); });
+    if (x.antwort) m[x.person] = x.antwort; else delete m[x.person];
+    b.getRange(z, sp('Antworten')).setValue(alsText_(Object.keys(m).map(p => p + ':' + m[p]).join(';')));
+  } else if (x.op === 'erledigt' || x.op === 'loeschen') {
+    b.getRange(z, sp('Status')).setValue(x.op === 'erledigt' ? 'erledigt' : 'gelöscht');
+  } else if (x.op === 'wiederherstellen') {
+    b.getRange(z, sp('Status')).setValue('offen');
+  } else throw new Error('Unbekannte Haushalt-Aktion');
+  geaendert(z);
+  return String(x.id);
 }
 
 /** „TT.MM.JJJJ HH:MM“ → Millisekunden (0, wenn leer). */

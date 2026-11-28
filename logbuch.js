@@ -1,5 +1,14 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.3', datum: '28.11.2026', punkte: [
+    'Neu: Haushalt! Hinweise ohne Datum bleiben, bis jemand „Erledigt“ tippt – mit „Termin geben“ wird daraus ein Termin.',
+    'Kalender als Liste oder Monat. Vergangene Termine verschwinden von allein. Alle dürfen alles ändern.',
+    'Termine mit „Es muss jemand zu Hause sein“: Jede Person antwortet mit „Ich übernehme“ oder „Ich kann nicht“. Offene Fragen stehen unter „Für dich“.',
+    'Abwesenheiten: Wer weg ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt.',
+    'Startseite: „Diese Woche“ zeigt Termine, Abwesenheiten und offene Hinweise.',
+    'Finanzen: „Kontostand ausgleichen“ steht jetzt in der Karte „So wird ausgeglichen“.',
+    '„Mit wem geteilt?“ ist jetzt mit allen vorausgewählt, die nicht weg sind.'
+  ] },
   { version: '3.2', datum: '28.11.2026', punkte: [
     'Bon und Einkaufsliste: Ein Bon hakt nur ab, was am oder vor dem Einkaufstag auf der Liste stand. Wer einen alten Bon später scannt, hakt nichts ab, was danach wieder neu eingetragen wurde.',
     'Das Google Sheet heißt jetzt „WG Tool“.'

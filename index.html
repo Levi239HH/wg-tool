@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <header class="leiste">
@@ -82,7 +82,7 @@
       </button>
       <div class="karte">
         <div class="karten-kopf"><h2>Diese Woche</h2><button class="text-knopf" data-tab="haushalt">Haushalt ›</button></div>
-        <p class="hinweis">Termine und Abwesenheiten kommen mit dem Haushalt-Update.</p>
+        <ul id="diese-woche" class="zeilen-liste"></ul>
       </div>
       <div class="karte">
         <div class="karten-kopf"><h2>Neues von den anderen</h2><button id="neues-alle" class="text-knopf">Alle ›</button></div>
@@ -112,13 +112,13 @@
         <button id="neuer-bon-2" class="haupt flieder">Bon scannen</button>
         <button id="ausgabe-oeffnen" class="zweit">Ausgabe ohne Bon</button>
       </div>
-      <button id="ausgleich-oeffnen" class="zweit hell">Kontostand ausgleichen ›</button>
       <div class="karte">
         <h2>So wird ausgeglichen</h2>
         <label class="schalter"><input type="checkbox" id="vereinfachen"><span>Gruppenschulden vereinfachen</span></label>
         <p id="vereinfachen-hinweis" class="hinweis"></p>
         <p class="hinweis">Antippen trägt die Zahlung ein.</p>
         <ul id="vorschlag" class="liste"></ul>
+        <button id="ausgleich-oeffnen" class="haupt">Kontostand ausgleichen ›</button>
       </div>
       <div class="karte liste-karte">
         <button id="verlauf-oeffnen" class="zeilen-knopf">Verlauf<span class="pfeil">›</span></button>
@@ -172,9 +172,58 @@
 
     <!-- Haushalt -->
     <section id="ansicht-haushalt" class="ansicht" hidden>
+      <button id="haushalt-neu" class="haupt neu-knopf">+ Termin, Abwesenheit oder Hinweis</button>
       <div class="karte">
-        <h2>Haushalt</h2>
-        <p class="hinweis">Kommt bald: Hinweise ohne Datum, Kalender als Liste und Monat, Abwesenheiten und „Wer ist zu Hause?“ bei Terminen. Den Putzplan planen wir gemeinsam.</p>
+        <div class="karten-kopf"><h2>Hinweise</h2><span class="klein">ohne Datum</span></div>
+        <ul id="hinweise" class="haushalt-liste"></ul>
+        <form id="hinweis-form" class="eingabe-zeile">
+          <label class="unsichtbar" for="hinweis-feld">Neuer Hinweis</label>
+          <input id="hinweis-feld" type="text" placeholder="z. B. Abfluss im Bad läuft langsam" autocomplete="off" enterkeyhint="done">
+          <button class="plus-knopf" aria-label="Hinweis hinzufügen">+</button>
+        </form>
+      </div>
+      <div id="kalender-wahl" class="umschalter" role="group" aria-label="Kalender-Ansicht">
+        <button data-ansicht="liste" class="an" aria-pressed="true">Liste</button>
+        <button data-ansicht="monat" aria-pressed="false">Monat</button>
+      </div>
+      <div id="kalender-liste"></div>
+      <div id="kalender-monat" hidden>
+        <div class="karte">
+          <div class="monat-kopf">
+            <button id="monat-zurueck" class="rund-knopf klein-rund" aria-label="Voriger Monat">‹</button>
+            <h2 id="monat-titel"></h2>
+            <button id="monat-vor" class="rund-knopf klein-rund" aria-label="Nächster Monat">›</button>
+          </div>
+          <div id="monat-raster" class="monat-raster"></div>
+          <p class="legende"><span class="punkt"></span> Termin <span class="weg-farbe"></span> jemand weg</p>
+        </div>
+        <div id="monat-tag"></div>
+      </div>
+      <div class="karte gestrichelt">
+        <h2>Putzplan</h2>
+        <p class="hinweis">Planen wir gemeinsam – hier ist schon Platz dafür.</p>
+      </div>
+      <p id="haushalt-status" class="status"></p>
+    </section>
+
+    <!-- Haushalt: Eintrag anlegen / bearbeiten -->
+    <section id="ansicht-eintrag" class="ansicht" hidden>
+      <div class="karte">
+        <div class="feld">Was ist es?<div id="eintrag-art" class="chips"></div></div>
+        <label class="feld">Titel<input id="eintrag-titel" type="text" placeholder="z. B. Handwerker Heizung" autocomplete="off"></label>
+        <div id="eintrag-datum">
+          <div class="reihe">
+            <label class="feld">Datum<input id="eintrag-von" type="date"></label>
+            <label class="feld" id="eintrag-bis-feld">bis<input id="eintrag-bis" type="date"></label>
+          </div>
+          <label class="feld" id="eintrag-uhrzeit-feld">Uhrzeit (optional)<input id="eintrag-uhrzeit" type="text" placeholder="z. B. 10–12 Uhr" autocomplete="off"></label>
+        </div>
+        <div class="feld" id="eintrag-personen-feld">Wer ist weg?<div id="eintrag-personen" class="chips"></div></div>
+        <label class="schalter" id="eintrag-zuhause-feld"><input type="checkbox" id="eintrag-zuhause"><span>Es muss jemand zu Hause sein</span></label>
+        <label class="feld">Notiz (optional)<textarea id="eintrag-notiz" rows="2"></textarea></label>
+        <button id="eintrag-speichern" class="haupt">Speichern</button>
+        <button id="eintrag-loeschen" class="text-knopf loeschen-knopf" hidden>Eintrag löschen</button>
+        <p id="eintrag-status" class="status"></p>
       </div>
     </section>
 
@@ -244,6 +293,7 @@
         </div>
         <div class="feld">Mit wem geteilt? <span class="klein-hinweis">(gilt für alle Artikel – einzelne Artikel kannst du unten auf ÷2 ändern)</span>
           <div id="geteilt-auswahl" class="chips"></div>
+          <p id="weg-hinweis" class="klein-hinweis" hidden></p>
         </div>
       </div>
 
@@ -313,8 +363,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=21"></script>
-  <script src="logic.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script src="logbuch.js?v=22"></script>
+  <script src="logic.js?v=22"></script>
+  <script src="app.js?v=22"></script>
 </body>
 </html>
