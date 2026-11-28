@@ -109,3 +109,8 @@ button { font: inherit; cursor: pointer; }
 .andere-wege { margin-top: 12px; }
 .andere-wege summary { color: var(--gruen); font-size: 15px; padding: 6px 0; cursor: pointer; }
 .andere-wege[open] summary { margin-bottom: 6px; }
+
+.fortschritt span { padding: 0 8px; text-align: center; line-height: 1.2; }
+.fortschritt { min-height: 26px; height: auto; }
+.fortschritt span { position: relative; display: block; padding: 4px 8px; }
+.fortschritt div { position: absolute; inset: 0 auto 0 0; }

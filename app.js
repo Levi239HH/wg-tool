@@ -290,19 +290,21 @@
     if (!dateien.length) return;
     const b = zustand.bon;
     const vorher = b.eintraege.length;
-    let ersatz = false;
+    let ersatz = false, grund = '';
     try {
       for (let i = 0; i < dateien.length; i++) {
         let text;
         if (!ersatz) {
           try { text = await googleTexterkennung(dateien[i], i + 1, dateien.length); }
-          catch (e) { ersatz = true; console.warn('Google-Texterkennung nicht verfügbar:', e.message); }
+          catch (e) { ersatz = true; grund = e.message; console.warn('Google-Texterkennung nicht verfügbar:', e.message); }
         }
         if (ersatz) text = await texterkennung(dateien[i], i + 1, dateien.length);
         uebernimm(text);
       }
       const n = b.eintraege.length - vorher;
-      meldung(n + ' Positionen gelesen' + (ersatz ? ' (Ersatz-Texterkennung, bitte genau prüfen)' : '') + ' – bitte kurz prüfen');
+      meldung(n + ' Positionen gelesen – bitte kurz prüfen');
+      if (ersatz) status('ocr-grund', 'Google-Texterkennung nicht erreichbar, deshalb ungenaue Ersatz-Erkennung. Grund: ' + grund, 'fehler');
+      else status('ocr-grund', '');
       zeigeBonInhalt();
     } catch (e) {
       meldung('Fehler: ' + e.message);
