@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.4.1', datum: '29.11.2026', punkte: [
+    'Fehler behoben: Eine Notiz direkt nach dem Hinzufügen eines Eintrags (z. B. Pesto → „rot“) wurde nicht gespeichert. Jetzt wartet die App kurz, bis der Eintrag gespeichert ist.'
+  ] },
   { version: '4.4', datum: '28.11.2026', punkte: [
     'Haushalt: Hinweis, Termin und Abwesenheit trägst du jetzt alle oben über ein Feld mit + ein. Bei Termin oder Abwesenheit wählst du danach Datum und Details.',
     '„Neues von den Stressis“ zeigt wieder die 3 aktuellsten Punkte.'

@@ -1295,19 +1295,32 @@
       status('einkauf-status', 'Liste nicht erreichbar: ' + e.message, 'fehler');
     }
   }
-  async function einkaufAendern(daten, vorher) {
+  // Änderungen nacheinander senden: ein frisch eingetragener Eintrag hat erst nach der Antwort seine echte ID
+  // (vorher „neu…“). Notiz/Haken direkt danach warten darauf und nehmen dann die echte ID.
+  let einkaufKette = Promise.resolve();
+  const echteId = {};
+  function einkaufAendern(daten, vorher) {
     const sicherung = zustand.einkauf.map(x => ({ ...x }));
     vorher();
     zeichneEinkauf();
-    try {
-      const j = await sende({ action: 'einkauf', von: zustand.einstellungen.ich, ...daten });
-      if (j.einkauf) setzeEinkauf(j.einkauf);
-      return j;
-    } catch (e) {
-      setzeEinkauf(sicherung);
-      status('einkauf-status', 'Nicht gespeichert: ' + e.message, 'fehler');
-      return null;
-    }
+    const lauf = einkaufKette.then(async () => {
+      try {
+        const d = { ...daten };
+        if (d.id && echteId[d.id]) d.id = echteId[d.id];
+        if (d.id && /^neu/.test(d.id)) throw new Error('Eintrag wird noch gespeichert – bitte gleich nochmal');
+        const j = await sende({ action: 'einkauf', von: zustand.einstellungen.ich, ...d });
+        if (daten.tempId && j.id) echteId[daten.tempId] = j.id;
+        if (j.einkauf) setzeEinkauf(j.einkauf);
+        return j;
+      } catch (e) {
+        setzeEinkauf(sicherung);
+        status('einkauf-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+        ladeEinkauf().catch(() => {});
+        return null;
+      }
+    });
+    einkaufKette = lauf;
+    return lauf;
   }
   function neuerEinkauf(name, liste) {
     name = String(name || '').trim();
@@ -1319,8 +1332,9 @@
       return;
     }
     status('einkauf-status', '');
-    einkaufAendern({ op: 'neu', name, liste: listeName === 'gemeinsam' ? 'gemeinsam' : 'privat' }, () => {
-      zustand.einkauf.push({ id: 'neu' + Date.now(), name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
+    const tempId = 'neu' + Date.now();
+    einkaufAendern({ op: 'neu', tempId, name, liste: listeName === 'gemeinsam' ? 'gemeinsam' : 'privat' }, () => {
+      zustand.einkauf.push({ id: tempId, name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
     });
   }
   // Kommentar, z. B. „bitte Gouda“ – optional, für alle sichtbar
