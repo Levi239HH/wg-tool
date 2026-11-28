@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>WG Tool</title>
+  <meta name="theme-color" content="#2f6b4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="WG Tool">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="leiste">
+    <button id="zurueck" class="text-knopf" hidden aria-label="Zurück">‹ Zurück</button>
+    <h1>WG Tool</h1>
+    <button id="einstellungen-knopf" class="text-knopf" aria-label="Einstellungen">⚙︎</button>
+  </header>
+
+  <main>
+    <!-- Einrichtung -->
+    <section id="ansicht-einrichtung" class="ansicht" hidden>
+      <h2>Einrichten</h2>
+      <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
+      <label class="feld">Wer bist du?
+        <div id="ich-auswahl" class="chips"></div>
+      </label>
+      <label class="feld">Link zur WG Einkaufsliste
+        <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      </label>
+      <button id="einrichtung-speichern" class="haupt">Speichern</button>
+      <p id="einrichtung-status" class="status"></p>
+    </section>
+
+    <!-- Start -->
+    <section id="ansicht-start" class="ansicht" hidden>
+      <button id="neuer-bon" class="haupt gross">📷 Neuer Bon</button>
+      <h2>Zuletzt eingetragen</h2>
+      <p id="verlauf-status" class="status"></p>
+      <ul id="verlauf" class="liste"></ul>
+    </section>
+
+    <!-- Bon -->
+    <section id="ansicht-bon" class="ansicht" hidden>
+      <div class="karte">
+        <h2>1 · Wer und mit wem?</h2>
+        <div class="feld">Bezahlt von
+          <div id="zahler-auswahl" class="chips"></div>
+        </div>
+        <div class="feld">Mit wem geteilt?
+          <div id="geteilt-auswahl" class="chips"></div>
+        </div>
+      </div>
+
+      <div class="karte">
+        <h2>2 · Bon fotografieren</h2>
+        <p class="hinweis">Bon glatt hinlegen, gerade von oben, gutes Licht. Lange Bons in mehreren Fotos.</p>
+        <label class="knopf-label">
+          <input id="foto-eingabe" type="file" accept="image/*" multiple hidden>
+          <span class="haupt">Foto aufnehmen oder auswählen</span>
+        </label>
+        <div id="ocr-fortschritt" class="fortschritt" hidden><div></div><span></span></div>
+        <button id="manuell-knopf" class="text-knopf">oder Positionen von Hand eintragen</button>
+      </div>
+
+      <div id="bon-inhalt" hidden>
+        <div class="karte">
+          <h2>3 · Bon prüfen</h2>
+          <div class="reihe">
+            <label class="feld klein">Laden<input id="laden-feld" type="text"></label>
+            <label class="feld klein">Datum<input id="datum-feld" type="text" placeholder="TT.MM.JJJJ" inputmode="numeric"></label>
+          </div>
+          <div class="reihe">
+            <label class="feld klein">Bonsumme (€)<input id="summe-feld" type="text" inputmode="decimal"></label>
+            <label class="feld klein">Bonus für ganzen Einkauf (€)<input id="bonus-feld" type="text" inputmode="decimal" placeholder="0,00"></label>
+          </div>
+          <p id="summen-check" class="status"></p>
+        </div>
+
+        <div class="karte">
+          <h2>4 · Einordnen</h2>
+          <p class="hinweis">Grün wird geteilt, grau ist privat. Gelbe Zeilen brauchen deine Antwort.</p>
+          <ul id="positionen" class="positionen"></ul>
+          <button id="zeile-dazu" class="text-knopf">+ Zeile hinzufügen</button>
+        </div>
+
+        <div class="karte ergebnis">
+          <h2>5 · Ergebnis</h2>
+          <div id="ergebnis"></div>
+          <textarea id="splitwise-text" readonly rows="3"></textarea>
+          <div class="reihe">
+            <button id="kopieren" class="zweit">Text kopieren</button>
+            <button id="speichern" class="haupt">Speichern</button>
+          </div>
+          <p id="speicher-status" class="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,2 +1,34 @@
-# wg-tool
+# WG Tool
 
+Kassenbons fotografieren, gemeinsame Einkäufe ausrechnen und für Splitwise aufteilen – für die WG von Levi, Emil und Rieke.
+Kostenlos: Die Texterkennung läuft im Handy-Browser (Tesseract.js), die Daten liegen im Google Sheet „WG Einkaufsliste“, die App bei GitHub Pages.
+
+## Benutzen (Emil, Rieke, Levi)
+
+1. Link zur App in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm**.
+2. Beim ersten Start: auswählen, wer du bist, und den Sheet-Link von Levi einfügen.
+3. **Neuer Bon** → wer hat bezahlt, mit wem geteilt → Bon fotografieren → gelbe Zeilen beantworten → **Speichern** → **Text kopieren** und in Splitwise eintragen.
+
+## Regeln
+
+- Grün = wird laut Produktliste geteilt (Häkchen **„Dieses Mal privat“** für Ausnahmen, z. B. Besuch).
+- Grau = privat für die Person, die bezahlt hat.
+- Gelb = „Für mich“ oder „Für die WG“ antworten (Zutaten für ein Gericht, Genusssachen, neue Produkte).
+- Pfand und Rabatte folgen dem Artikel darüber. Ein Bonus für den ganzen Einkauf wird anteilig verrechnet (ohne Pfand).
+- Geteilt wird gleichmäßig durch die ausgewählten Personen; ein Cent-Rest geht an die Letzten.
+- Die Produktliste (Blatt „Produkte“) ist die Quelle: Spalte „Entscheidung“ (Teilen / Privat / Kommt drauf an) und „Stichwörter“ (Wortanfänge auf dem Bon, mit Komma getrennt).
+
+## Einrichten (einmalig, Levi)
+
+1. Google Sheet „WG Einkaufsliste“ öffnen → **Erweiterungen → Apps Script**.
+2. Inhalt von [`apps-script/Code.gs`](apps-script/Code.gs) komplett einfügen → Speichern.
+3. Funktion **setup** auswählen → **Ausführen** → Zugriff erlauben (bei „Google hat diese App nicht überprüft“: Erweitert → Weiter).
+4. **Bereitstellen → Neue Bereitstellung** → Typ **Web-App** · Ausführen als **Ich** · Zugriff **Jeder** → Bereitstellen.
+5. Die Web-App-URL (endet auf `/exec`) nur an Emil und Rieke schicken – nicht öffentlich posten.
+
+Nach Änderungen an `Code.gs`: Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version „Neu“ → Bereitstellen (die URL bleibt gleich).
+
+## Entwicklung
+
+- `logic.js` – Bon lesen, einordnen, rechnen · `app.js` – Oberfläche · `sw.js` – Offline-Cache (bei Änderungen `VERSION` erhöhen)
+- Test mit Emils ALDI-Bons: `node tests/test.js`
