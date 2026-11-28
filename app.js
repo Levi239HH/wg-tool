@@ -63,7 +63,7 @@
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: '„Wichtige Infos“ sind Dauer-Infos wie WLAN oder Nummern aus dem Hausflur – mit „Kopieren“ schnell zur Hand. „Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
+    haushalt: 'Oben trägst du alles ein: „Hinweis“ wird sofort gespeichert, bei „Termin“ oder „Abwesenheit“ wählst du danach Datum und Details. „Wichtige Infos“ ganz unten sind Dauer-Infos wie WLAN oder Nummern aus dem Hausflur. „Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
@@ -842,7 +842,7 @@
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
     const neu = new Set(neueEreignisse().map(e => e.id));
-    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e)).slice(0, 5);
+    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e)).slice(0, 3);
     $('neues').replaceChildren(...(liste.length ? liste.map(e => {
       const wer = werHatsGemacht(e) === ich ? 'Du' : werHatsGemacht(e);
       const b = e.b;
@@ -1727,11 +1727,25 @@
     const j = await haushaltAendern({ op: 'loeschen', id: f.id }, () => { zustand.haushalt = zustand.haushalt.filter(x => x.id !== f.id); });
     if (j) oeffneBereich('haushalt');
   });
-  $('haushalt-neu').addEventListener('click', () => oeffneEintrag(null));
   $('info-neu').addEventListener('click', () => oeffneEintrag(null, 'Info'));
+  // Ein Feld für alles: Hinweis wird sofort gespeichert, Termin/Abwesenheit öffnen das Formular mit dem Text als Titel
+  let neuArt = 'Hinweis';
+  const NEU_PLATZHALTER = { Hinweis: 'z. B. Abfluss läuft langsam', Termin: 'z. B. Handwerker Heizung', Abwesenheit: 'z. B. Urlaub (optional)' };
+  function zeichneNeuArt() {
+    chips($('neu-art'), ['Hinweis', 'Termin', 'Abwesenheit'], [neuArt], false, (n) => { neuArt = n[0] || neuArt; zeichneNeuArt(); });
+    $('hinweis-feld').placeholder = NEU_PLATZHALTER[neuArt];
+  }
+  zeichneNeuArt();
   $('hinweis-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const titel = $('hinweis-feld').value.trim();
+    if (neuArt !== 'Hinweis') {
+      $('hinweis-feld').value = '';
+      oeffneEintrag({ art: neuArt, titel, personen: zustand.einstellungen.ich });
+      neuArt = 'Hinweis'; zeichneNeuArt();
+      setTimeout(() => $(titel ? 'eintrag-von' : 'eintrag-titel').focus(), 50);
+      return;
+    }
     if (!titel) return;
     $('hinweis-feld').value = '';
     haushaltAendern({ op: 'neu', eintrag: { art: 'Hinweis', titel } }, () => {

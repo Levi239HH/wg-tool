@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=40">
+  <link rel="stylesheet" href="style.css?v=41">
 </head>
 <body>
   <header class="leiste">
@@ -231,15 +231,17 @@
 
     <!-- Haushalt -->
     <section id="ansicht-haushalt" class="ansicht" hidden>
-      <button id="haushalt-neu" class="haupt neu-knopf">+ Termin oder Abwesenheit</button>
+      <div class="karte neu-eintragen">
+        <div id="neu-art" class="chips" role="group" aria-label="Was möchtest du eintragen?"></div>
+        <form id="hinweis-form" class="eingabe-zeile">
+          <label class="unsichtbar" for="hinweis-feld">Neuer Eintrag</label>
+          <input id="hinweis-feld" type="text" placeholder="z. B. Abfluss läuft langsam" autocomplete="off" enterkeyhint="done">
+          <button class="plus-knopf" aria-label="Hinzufügen">+</button>
+        </form>
+      </div>
       <div class="karte">
         <h2>Hinweis für alle</h2>
         <ul id="hinweise" class="haushalt-liste"></ul>
-        <form id="hinweis-form" class="eingabe-zeile">
-          <label class="unsichtbar" for="hinweis-feld">Neuer Hinweis für alle</label>
-          <input id="hinweis-feld" type="text" placeholder="Notiz für alle, z. B. Abfluss läuft langsam" autocomplete="off" enterkeyhint="done">
-          <button class="plus-knopf" aria-label="Hinweis hinzufügen">+</button>
-        </form>
       </div>
       <div id="kalender-wahl" class="umschalter" role="group" aria-label="Kalender-Ansicht">
         <button data-ansicht="liste" class="an" aria-pressed="true">Liste</button>
@@ -436,8 +438,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=40"></script>
-  <script src="logic.js?v=40"></script>
-  <script src="app.js?v=40"></script>
+  <script src="logbuch.js?v=41"></script>
+  <script src="logic.js?v=41"></script>
+  <script src="app.js?v=41"></script>
 </body>
 </html>

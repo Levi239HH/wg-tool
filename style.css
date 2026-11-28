@@ -432,3 +432,5 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .verbindung[open] summary { margin-bottom: 8px; }
 .einst-titel { margin: 18px 4px 6px; }
 #update-ergebnis { margin-left: auto; }
+
+.neu-eintragen #neu-art { margin-bottom: 10px; }
