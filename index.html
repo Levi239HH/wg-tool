@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
   <header class="leiste">
@@ -358,13 +358,14 @@
         <div class="karte ergebnis">
           <h2>5 · Ergebnis</h2>
           <div id="ergebnis"></div>
-          <textarea id="splitwise-text" readonly rows="3"></textarea>
-          <div class="reihe">
-            <button id="kopieren" class="zweit">Text kopieren</button>
-            <button id="speichern" class="haupt">Speichern</button>
-          </div>
+          <textarea id="splitwise-text" readonly rows="3" hidden></textarea>
+          <button id="speichern" class="haupt">Speichern</button>
           <button id="entwurf-knopf" class="text-knopf">Als Entwurf speichern und später weitermachen</button>
           <p id="speicher-status" class="status"></p>
+          <div id="nach-speichern" class="reihe nach-speichern" hidden>
+            <button id="zur-startseite" class="zweit">Zur Startseite</button>
+            <button id="weiterer-bon" class="haupt flieder">Weiteren Bon scannen</button>
+          </div>
         </div>
       </div>
       <button id="bon-verwerfen" class="text-knopf loeschen-knopf">Bon verwerfen</button>
@@ -379,8 +380,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=32"></script>
-  <script src="logic.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="logbuch.js?v=33"></script>
+  <script src="logic.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>

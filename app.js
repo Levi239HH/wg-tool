@@ -264,6 +264,7 @@
     zeige('bon');
     zeichneEntwuerfe();
     $('bon-verwerfen').hidden = false;
+    zeigeNachSpeichern(false);
   }
 
   // ---------- Bon ----------
@@ -278,6 +279,7 @@
     zeige('bon');
     zeichneEntwuerfe();
     $('bon-verwerfen').hidden = false;
+    zeigeNachSpeichern(false);
   }
   function zeichneKopf() {
     const b = zustand.bon;
@@ -586,7 +588,6 @@
     $('splitwise-text').rows = Math.max(3, r.gruppen.length * 3);
     $('speichern').disabled = !!probleme.length || b.gespeichert;
     sichereEntwurf();
-    $('kopieren').disabled = !!probleme.length;
   }
 
   function splitwiseText(b, r) {
@@ -595,11 +596,13 @@
       || `${titel}: nichts Gemeinsames`;
   }
 
-  $('kopieren').addEventListener('click', async () => {
-    const t = $('splitwise-text').value;
-    try { await navigator.clipboard.writeText(t); status('speicher-status', 'Kopiert – jetzt in Splitwise eintragen.', 'gut'); }
-    catch (e) { $('splitwise-text').select(); document.execCommand('copy'); status('speicher-status', 'Kopiert.', 'gut'); }
-  });
+  // Nach dem Speichern: schnell weiter
+  function zeigeNachSpeichern(an) {
+    $('nach-speichern').hidden = !an;
+    $('entwurf-knopf').hidden = an;
+  }
+  $('zur-startseite').addEventListener('click', () => { zustand.bon = null; zeigeStart(); });
+  $('weiterer-bon').addEventListener('click', () => neuerBon());
 
   $('speichern').addEventListener('click', async () => {
     const b = zustand.bon;
@@ -634,6 +637,7 @@
       b.gespeichert = true;
       loescheEntwurf(b.id);
       $('bon-verwerfen').hidden = true;
+      zeigeNachSpeichern(true);
       const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id, b.datum);
       status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
         + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');

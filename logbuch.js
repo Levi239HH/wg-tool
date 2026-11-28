@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.1', datum: '28.11.2026', punkte: [
+    'Nach dem Speichern eines Bons: Knöpfe „Zur Startseite“ und „Weiteren Bon scannen“.',
+    '„Text kopieren“ (für Splitwise) ist weg – brauchen wir nicht mehr.'
+  ] },
   { version: '4.0', datum: '28.11.2026', punkte: [
     'Neu: Vom linken Bildschirmrand nach rechts wischen = Zurück – überall dort, wo oben „‹ Zurück“ steht.'
   ] },
