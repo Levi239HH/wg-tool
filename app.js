@@ -70,7 +70,7 @@
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
     ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
-    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons – antippen zeigt alle Positionen.'
+    bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons – antippen zeigt die geteilten Produkte.'
   };
   let aktuelleAnsicht = 'start';
   function zeige(name) {
@@ -223,16 +223,22 @@
       const j = await hole('bon&id=' + encodeURIComponent(b['Bon-ID']));
       if (!j.bon) throw new Error('Bon-Details brauchen das neue Apps Script');
       const d = j.bon;
+      // Nur Geteiltes zeigen – private Sachen gehen die anderen nichts an
+      const geteilt = (d.positionen || []).filter(p => /^geteilt/i.test(p.entscheidung));
+      const pfand = geteilt.filter(p => /pfand/i.test(p.artikel)).reduce((s, p) => s + (WG.zuCent(p.preis) || 0), 0);
       $('bon-details').replaceChildren(
         el('div', { class: 'karte' },
           el('div', { class: 'zeilen-liste bon-kopf' },
             ...[['Bonsumme', d['Bonsumme']], ['Gemeinsam', d['Gemeinsam']], ['Pro Person', d['Pro Person']], ['Bezahlt von', d['Bezahlt von']],
               ['Geteilt mit', d['Geteilt mit']], ['Eingetragen von', d['Eingetragen von'] + (d['Erstellt am'] ? ' · ' + d['Erstellt am'] : '')]]
               .filter(z => z[1]).map(z => el('div', { class: 'bon-kopf-zeile' }, el('span', {}, z[0]), el('strong', {}, z[1]))))),
+        el('p', { class: 'mini-titel' }, 'Geteilte Produkte'),
         el('div', { class: 'karte liste-karte' },
-          el('ul', { class: 'zeilen-liste bon-positionen' }, ...(d.positionen || []).map(p => el('li', { class: /^geteilt/.test(p.entscheidung) ? 'geteilt' : 'privat' },
-            el('span', {}, p.artikel, el('span', { class: 'klein' }, ' · ' + p.entscheidung + (p.grund ? ' (' + p.grund + ')' : ''))),
-            el('strong', {}, p.preis))))),
+          geteilt.length ? el('ul', { class: 'zeilen-liste bon-positionen' }, ...geteilt.map(p => el('li', {},
+            el('span', {}, p.artikel, el('span', { class: 'klein' }, ' · ' + p.entscheidung.replace(/^geteilt\s*/, '').replace(/[()]/g, ''))),
+            el('strong', {}, p.preis))))
+            : el('p', { class: 'hinweis' }, 'Auf diesem Bon war nichts geteilt.'),
+          pfand ? el('p', { class: 'hinweis' }, 'Darin ' + WG.euro(pfand) + ' Pfand – wird wie das Produkt geteilt. Wer das Leergut wegbringt, behält das Geld.') : null),
         el('p', { class: 'hinweis' }, 'Falsch verbucht? Unter Finanzen → Verlauf kannst du den Bon stornieren und neu einscannen.'));
     } catch (e) {
       $('bon-details').replaceChildren(el('p', { class: 'status fehler' }, 'Nicht erreichbar: ' + e.message));

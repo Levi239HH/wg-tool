@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
   <header class="leiste">
@@ -326,7 +326,7 @@
         </label>
         <div id="ocr-fortschritt" class="fortschritt" hidden><div></div><span></span></div>
         <p id="ocr-grund" class="status"></p>
-        <details class="andere-wege">
+        <details class="andere-wege" hidden>
           <summary>Text einfügen (iPhone Live Text)</summary>
           <p class="hinweis">In <b>Fotos</b> auf das Text-Symbol tippen → <b>Alles auswählen</b> → <b>Kopieren</b> → hier einfügen.</p>
           <textarea id="text-eingabe" rows="4" placeholder="Bontext hier einfügen"></textarea>
@@ -347,7 +347,7 @@
           </div>
           <div class="reihe">
             <label class="feld klein">Bonsumme (€)<input id="summe-feld" type="text" inputmode="decimal"></label>
-            <label class="feld klein">Bonus für ganzen Einkauf (€)<input id="bonus-feld" type="text" inputmode="decimal" placeholder="0,00"></label>
+            <label class="feld klein" hidden>Bonus für ganzen Einkauf (€)<input id="bonus-feld" type="text" inputmode="decimal" placeholder="0,00"></label>
           </div>
           <p id="summen-check" class="status"></p>
         </div>
@@ -389,8 +389,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=35"></script>
-  <script src="logic.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="logbuch.js?v=36"></script>
+  <script src="logic.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>

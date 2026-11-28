@@ -5,7 +5,8 @@ window.WG_LOGBUCH = [
     'Einkauf: Zu jedem Eintrag kannst du eine Notiz schreiben (z. B. „bitte Gouda“) – alle sehen sie in der Liste.',
     'Nach dem Speichern eines Bons zeigt die App, was noch auf der Einkaufsliste steht – mit einem Tipp als gekauft abhaken.',
     'Abgekürzte Wörter auf dem Bon werden erkannt, z. B. „HAUCHSCHN KH“ als veganer Aufschnitt.',
-    'Gespeicherte Bons unter Finanzen → Bons antippen und alle Positionen sehen.'
+    'Gespeicherte Bons unter Finanzen → Bons antippen und die geteilten Produkte sehen.',
+    'Bon scannen ist aufgeräumt: „Text einfügen (Live Text)“ und „Bonus für ganzen Einkauf“ sind weg, von Hand eintragen geht weiter.'
   ] },
   { version: '4.2', datum: '28.11.2026', punkte: [
     'Finanzen: „So wird ausgeglichen“ zeigt jetzt beide Möglichkeiten nebeneinander – pro Person und vereinfacht – mit Anzahl der Zahlungen.',
