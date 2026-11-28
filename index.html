@@ -57,11 +57,16 @@
       </div>
 
       <div class="karte">
-        <h2>2 · Bon fotografieren</h2>
-        <p class="hinweis">Bon glatt hinlegen, gerade von oben, gutes Licht. Lange Bons in mehreren Fotos.</p>
-        <label class="knopf-label">
+        <h2>2 · Bon einlesen</h2>
+        <p class="hinweis">Am genauesten: Bon mit der iPhone-Kamera fotografieren → in <b>Fotos</b> auf das Text-Symbol tippen → <b>Alles auswählen</b> → <b>Kopieren</b> → hier einfügen.</p>
+        <textarea id="text-eingabe" rows="4" placeholder="Bontext hier einfügen"></textarea>
+        <div class="reihe">
+          <button id="einfuegen-knopf" type="button" class="zweit">Einfügen</button>
+          <button id="text-uebernehmen" type="button" class="haupt">Text übernehmen</button>
+        </div>
+        <label class="knopf-label foto-knopf">
           <input id="foto-eingabe" type="file" accept="image/*" multiple hidden>
-          <span class="haupt">Foto aufnehmen oder auswählen</span>
+          <span class="zweit">Oder Foto direkt auswerten (ungenauer)</span>
         </label>
         <div id="ocr-fortschritt" class="fortschritt" hidden><div></div><span></span></div>
         <button id="manuell-knopf" class="text-knopf">oder Positionen von Hand eintragen</button>

@@ -94,3 +94,6 @@ button { font: inherit; cursor: pointer; }
 .liste { list-style: none; margin: 0; padding: 0; }
 .liste li { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 15px; }
 .liste .klein { color: var(--grau); font-size: 13px; }
+#text-eingabe { margin: 0 0 10px; font-size: 15px; }
+.foto-knopf { margin-top: 10px; }
+.pruefen { color: var(--rot); font-weight: 600; }

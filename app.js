@@ -122,6 +122,8 @@
     zustand.bon = { zahler: [zustand.einstellungen.ich], geteilt: [], laden: '', datum: '', summeCent: null, bonusCent: 0, eintraege: [], gespeichert: false };
     $('bon-inhalt').hidden = true;
     $('foto-eingabe').value = '';
+    $('text-eingabe').value = '';
+    $('ocr-fortschritt').hidden = true;
     status('speicher-status', '');
     zeichneKopf();
     zeige('bon');
@@ -184,18 +186,41 @@
     });
   }
 
+  function uebernimm(text) {
+    const b = zustand.bon;
+    const gelesen = WG.leseBon(text);
+    if (!b.laden) b.laden = gelesen.laden;
+    if (!b.datum) b.datum = gelesen.datum;
+    if (gelesen.summeCent != null) b.summeCent = gelesen.summeCent;
+    b.eintraege.push(...WG.baueEintraege(gelesen.positionen, zustand.produkte));
+    return gelesen.positionen.length;
+  }
+  function meldung(text) {
+    const balken = $('ocr-fortschritt');
+    balken.hidden = false;
+    balken.firstElementChild.style.width = '100%';
+    balken.lastElementChild.textContent = text;
+  }
+  $('einfuegen-knopf').addEventListener('click', async () => {
+    try { $('text-eingabe').value = await navigator.clipboard.readText(); }
+    catch (e) { $('text-eingabe').focus(); }
+  });
+  $('text-uebernehmen').addEventListener('click', () => {
+    const text = $('text-eingabe').value;
+    if (!text.trim()) return $('text-eingabe').focus();
+    const n = uebernimm(text);
+    $('text-eingabe').value = '';
+    meldung(n ? n + ' Positionen übernommen – bitte kurz prüfen' : 'Keine Positionen erkannt – Text prüfen');
+    zeigeBonInhalt();
+  });
+
   $('foto-eingabe').addEventListener('change', async (ev) => {
     const dateien = [...ev.target.files];
     if (!dateien.length) return;
     const b = zustand.bon;
     try {
       for (let i = 0; i < dateien.length; i++) {
-        const text = await texterkennung(dateien[i], i + 1, dateien.length);
-        const gelesen = WG.leseBon(text);
-        if (!b.laden) b.laden = gelesen.laden;
-        if (!b.datum) b.datum = gelesen.datum;
-        if (gelesen.summeCent != null) b.summeCent = gelesen.summeCent;
-        b.eintraege.push(...WG.baueEintraege(gelesen.positionen, zustand.produkte));
+        uebernimm(await texterkennung(dateien[i], i + 1, dateien.length));
       }
       $('ocr-fortschritt').lastElementChild.textContent = b.eintraege.length + ' Positionen gelesen – bitte kurz prüfen';
       zeigeBonInhalt();
@@ -253,6 +278,9 @@
         } }, '×');
 
       const info = el('div', { class: 'pos-info' });
+      if (Math.abs(e.cent) >= 5000 || (b.summeCent && Math.abs(e.cent) > b.summeCent)) {
+        info.append(el('span', { class: 'pruefen' }, '⚠︎ Preis prüfen'));
+      }
       if (e.gehoertZu) {
         info.append(e.art === 'pfand' ? 'Pfand – folgt dem Artikel darüber' : 'Rabatt – folgt dem Artikel darüber');
       } else if (e.regel === 'teilen') {

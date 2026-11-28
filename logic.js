@@ -7,6 +7,7 @@
     KAUFLAND: 'Kaufland', BUDNI: 'budni', ROSSMANN: 'Rossmann', NORMA: 'Norma', DM: 'dm' };
   const LAEDEN = Object.keys(LADEN_NAME);
   const PREIS = /-?\d{1,4}[,.]\d{2}(?!\d)/g;
+  const PREIS1 = /-?\d{1,4}[,.]\d{2}(?!\d)/;
 
   /** Kleinbuchstaben, Umlaute ausgeschrieben, nur Buchstaben/Ziffern, Wörter durch ein Leerzeichen getrennt. */
   function normalisiere(s) {
@@ -43,27 +44,70 @@
       ergebnis.datum = d[1].padStart(2, '0') + '.' + d[2].padStart(2, '0') + '.' + jahr;
     }
 
-    for (const zeile of zeilen) {
+    // Kopfzeilen (Laden, Adresse, Ort) überspringen
+    let start = 0;
+    for (let i = 0; i < Math.min(zeilen.length, 7); i++) {
+      const z = zeilen[i];
+      const ohneLeer = z.toUpperCase().replace(/\s+/g, '');
+      if (/\b\d{5}\b/.test(z) && !PREIS1.test(z)) { start = i + 1; if (zeilen[i + 1] && /^[A-Za-zÄÖÜäöüß .\-]+$/.test(zeilen[i + 1]) && zeilen[i + 1].split(' ').length <= 2) start = i + 2; }
+      else if (treffer && ohneLeer === treffer) start = Math.max(start, i + 1);
+    }
+
+    // Namen und Preise können in einer Zeile stehen (Foto-Texterkennung) oder getrennt
+    // (iPhone Live Text: Name-Zeile, dann Preis-Zeile, oder erst alle Namen, dann alle Preise).
+    // Namen ohne Preis kommen in eine Warteschlange und bekommen der Reihe nach die nächsten Preise.
+    const offen = [];
+    const SUMME = { summe: true };
+    let namenEnde = false;
+    const fertig = () => ergebnis.summeCent != null;
+    const nimmPreis = (cent) => {
+      const n = offen.shift();
+      if (n === SUMME) ergebnis.summeCent = cent;
+      else ergebnis.positionen.push({ text: n, cent });
+    };
+
+    for (const zeile of zeilen.slice(start)) {
+      if (fertig()) break;
       const klein = zeile.toLowerCase();
-      if (/zu\s*zahlen|summe|gesamtbetrag|^\s*total/.test(klein)) {
-        const p = zeile.match(PREIS);
-        if (p) ergebnis.summeCent = zuCent(p[p.length - 1]);
-        break;
-      }
-      if (/kundenbeleg|kartenzahlung|mwst|bar\s*gegeben|r[uü]ckgeld/.test(klein)) break;
-      if (/^\s*\d+\s*(stk|st)?\.?\s*[x×*]\s*-?\d/i.test(zeile)) continue; // Mengenzeile „2 x 0,89 €“
+      const nurBuchstaben = klein.replace(/[^a-zäöüß]/g, '');
       const preise = zeile.match(PREIS);
-      if (!preise) continue;
-      const preisText = preise[preise.length - 1];
-      const bis = zeile.lastIndexOf(preisText);
-      let name = zeile.slice(0, bis)
-        .replace(/(\s+-?\d{1,4}[,.]\d{2})+\s*$/, '')
-        .replace(/[€*]+/g, ' ')
-        .replace(/\s+/g, ' ').trim();
-      if (!/[a-zäöüß]{2,}/i.test(name)) continue;
-      ergebnis.positionen.push({ text: name, cent: zuCent(preisText) });
+      const istSumme = /zu\s*zahlen|^\s*summe|gesamtbetrag|^\s*total/.test(klein);
+      if (/kundenbeleg|kartenzahlung|mwst|barbezahlt|gegeben|rueckgeld|rückgeld|terminal/.test(nurBuchstaben) && !istSumme) {
+        namenEnde = true;
+        if (!offen.length) break;
+        continue;
+      }
+      if (/^\s*\d+\s*(stk|st)?\.?\s*[x×*]\s*-?\d/i.test(zeile)) continue;   // Mengenzeile „2 x 0,89 €“
+      if (/\d\s*kg\s*[x×*]|€\s*\/\s*kg|eur\s*\/\s*kg/i.test(zeile)) continue; // Gewichtszeile „0,484 kg x 2,49 €/kg“
+      const name = preise ? bereinige(zeile.slice(0, zeile.lastIndexOf(preise[preise.length - 1]))) : bereinige(zeile);
+      const hatName = /[a-zäöüß]{3,}/i.test(name) && !/^eur$/i.test(name);
+
+      if (istSumme) {
+        if (preise) { if (!offen.length) { ergebnis.summeCent = zuCent(preise[preise.length - 1]); break; } }
+        offen.push(SUMME); namenEnde = true;
+        if (preise) nimmPreis(zuCent(preise[preise.length - 1]));
+        continue;
+      }
+      if (preise && hatName && !namenEnde) {
+        ergebnis.positionen.push({ text: name, cent: zuCent(preise[preise.length - 1]) });
+      } else if (preise && !hatName) {
+        if (offen.length) nimmPreis(zuCent(preise[preise.length - 1]));
+      } else if (!preise && hatName && !namenEnde) {
+        offen.push(name);
+      }
     }
     return ergebnis;
+  }
+
+  /** Entfernt Störzeichen am Anfang/Ende, Euro-Zeichen, Steuerklassen und doppelte Leerzeichen. */
+  function bereinige(s) {
+    return String(s)
+      .replace(/(\s+-?\d{1,4}[,.]\d{2})+\s*$/, '')
+      .replace(/[€*|]+/g, ' ')
+      .replace(/^[^A-Za-zÄÖÜäöüß0-9]+/, '')
+      .replace(/^(?:[A-Za-zÄÖÜäöü0-9]{1,2}[\s.,:;'"-]+)(?=[A-ZÄÖÜ]{3,})/, '')
+      .replace(/[\s.,:;'"_\-–—]+$/, '')
+      .replace(/\s+/g, ' ').trim();
   }
 
   /** Art einer Position: Pfand und Rabatte hängen am Artikel davor. */
@@ -163,7 +207,7 @@
     return { summeCent: summe, geteiltCent: geteilt, bonusAnteilCent: bonusAnteil, gemeinsamCent: gemeinsam, anteile, offen };
   }
 
-  const api = { PERSONEN, normalisiere, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, rechne };
+  const api = { PERSONEN, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

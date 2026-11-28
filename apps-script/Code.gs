@@ -67,7 +67,7 @@ const STICHWOERTER = {
   'Möhren': 'möhre, karotte',
   'Porree': 'porree, lauch',
   'Champignons': 'champignon',
-  'Äpfel': 'äpfel, apfel',
+  'Äpfel': 'äpfel, tafelapfel, tafeläpfel',
   'Apfelmark': 'apfelmark',
   'Paprika': 'paprika, spitzpaprika',
   'Rispentomaten': 'rispentomate, tomate',
