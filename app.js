@@ -60,9 +60,9 @@
     protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
     logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen' };
   const INFO = {
-    start: 'Dein Überblick: was gerade für dich ansteht, dein Kontostand und was die anderen Neues eingetragen haben. Einkaufsliste und Termine kommen mit den nächsten Updates.',
+    start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand und was die anderen Neues eingetragen haben. Termine kommen mit dem Haushalt-Update.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. Mit „Kontostand ausgleichen“ zahlst du zurück oder trägst eine Zahlung ein.',
-    einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt – beim Bon-Scannen wird Gekauftes automatisch abgehakt. Kommt mit dem nächsten Update.',
+    einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
     haushalt: 'Termine, Abwesenheiten und Hinweise ohne Datum. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Kommt bald.',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
@@ -103,6 +103,7 @@
   function oeffneBereich(tab) {
     if (tab === 'start') zeigeStart();
     else if (tab === 'konto') zeigeFinanzen();
+    else if (tab === 'einkauf') { zeige('einkauf'); zeichneEinkauf(); ladeEinkauf(); }
     else zeige(tab);
   }
   for (const k of document.querySelectorAll('[data-tab]')) k.addEventListener('click', () => oeffneBereich(k.dataset.tab));
@@ -187,6 +188,8 @@
     ladeKonto();
     ladeProdukte().catch(() => {});
     ladeBons();
+    zeichneEinkauf();
+    ladeEinkauf();
   }
   async function ladeBons() {
     status('verlauf-status', 'Lade …');
@@ -593,7 +596,7 @@
         const mit = g ? WG.personenVon(e, b.eintraege, b.geteilt) : [];
         return { artikel: e.text, preis: WG.euro(e.cent), entscheidung: g ? 'geteilt (' + mit.join(', ') + ')' : 'privat', grund };
       });
-      await sende({ action: 'saveBon', bon: {
+      const gespeichert = await sende({ action: 'saveBon', bon: {
         datum: b.datum, laden: b.laden, bonsumme: summe, bonus: b.bonusCent ? WG.euro(b.bonusCent) : '',
         gemeinsam: WG.euro(r.gemeinsamCent), gemeinsamEuro: centZuEuro(r.gemeinsamCent),
         salden: centObjZuEuro(WG.bonSalden(r, b.zahler[0])),
@@ -609,7 +612,9 @@
       }
       b.gespeichert = true;
       loescheEntwurf(b.id);
-      status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '') + '.', 'gut');
+      const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id);
+      status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
+        + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');
       ladeKonto();
       ladeProdukte().catch(() => {});
     } catch (e) {
@@ -699,7 +704,7 @@
     $('kontostand-kompakt').replaceChildren(
       el('span', { class: 'kompakt-betrag ' + (c > 0 ? 'plus' : c < 0 ? 'minus' : '') },
         c > 0 ? 'Du bekommst ' + WG.euro(c) + ' zurück' : c < 0 ? 'Du schuldest ' + WG.euro(-c) : 'Alles ausgeglichen'),
-      meine.length ? el('span', { class: 'klein' }, meine.map(li => li.textContent).join(' · ')) : null);
+      ...(meine.length ? [el('span', { class: 'klein' }, meine.map(li => li.textContent).join(' · '))] : []));
     const neu = neueEreignisse().length;
     $('protokoll-neu').hidden = !neu;
     $('protokoll-neu').textContent = neu + ' neu';
@@ -1101,6 +1106,128 @@
       status('feedback-status', 'Nicht gesendet: ' + e.message + ' – dein Text bleibt erhalten.', 'fehler');
     }
   });
+
+  // ---------- Einkauf ----------
+  // Gemeinsame Liste + private Liste pro Person. Änderungen erscheinen sofort, gespeichert wird im Hintergrund.
+  const EINKAUF_CACHE = 'wgtool-einkauf';
+  zustand.einkauf = lade(EINKAUF_CACHE) || [];
+  let einkaufListe = 'gemeinsam';
+  let erledigtOffen = false;
+  function listenName() { return einkaufListe === 'gemeinsam' ? 'gemeinsam' : zustand.einstellungen.ich; }
+  function setzeEinkauf(liste) {
+    zustand.einkauf = liste || [];
+    sichere(EINKAUF_CACHE, zustand.einkauf);
+    zeichneEinkauf();
+  }
+  async function ladeEinkauf() {
+    try {
+      const j = await hole('einkauf&ich=' + encodeURIComponent(zustand.einstellungen.ich || ''));
+      if (!j.einkauf) throw new Error('Einkaufsliste braucht das neue Apps Script');
+      setzeEinkauf(j.einkauf);
+      status('einkauf-status', '');
+    } catch (e) {
+      status('einkauf-status', 'Liste nicht erreichbar: ' + e.message, 'fehler');
+    }
+  }
+  async function einkaufAendern(daten, vorher) {
+    const sicherung = zustand.einkauf.map(x => ({ ...x }));
+    vorher();
+    zeichneEinkauf();
+    try {
+      const j = await sende({ action: 'einkauf', von: zustand.einstellungen.ich, ...daten });
+      if (j.einkauf) setzeEinkauf(j.einkauf);
+      return j;
+    } catch (e) {
+      setzeEinkauf(sicherung);
+      status('einkauf-status', 'Nicht gespeichert: ' + e.message, 'fehler');
+      return null;
+    }
+  }
+  function neuerEinkauf(name, liste) {
+    name = String(name || '').trim();
+    if (!name) return;
+    const listeName = liste || listenName();
+    const k = WG.normalisiere(name);
+    if (zustand.einkauf.some(x => x.liste === listeName && x.status === 'fehlt' && WG.normalisiere(x.name) === k)) {
+      status('einkauf-status', '„' + name + '“ steht schon auf der Liste.');
+      return;
+    }
+    status('einkauf-status', '');
+    einkaufAendern({ op: 'neu', name, liste: listeName === 'gemeinsam' ? 'gemeinsam' : 'privat' }, () => {
+      zustand.einkauf.push({ id: 'neu' + Date.now(), name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
+    });
+  }
+  function setzeStatus(x, erledigt) {
+    einkaufAendern({ op: 'status', id: x.id, status: erledigt ? 'erledigt' : 'fehlt' }, () => {
+      x.status = erledigt ? 'erledigt' : 'fehlt';
+      x.erledigtVon = erledigt ? zustand.einstellungen.ich : ''; x.bonId = '';
+    });
+  }
+  function loescheEinkauf(x) {
+    einkaufAendern({ op: 'loeschen', id: x.id }, () => { zustand.einkauf = zustand.einkauf.filter(y => y !== x); }).then(j => {
+      if (!j) return;
+      $('einkauf-status').replaceChildren('„' + x.name + '“ gelöscht. ',
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => {
+          status('einkauf-status', '');
+          einkaufAendern({ op: 'status', id: x.id, status: 'fehlt' }, () => { zustand.einkauf.push({ ...x, status: 'fehlt' }); });
+        } }, 'Rückgängig'));
+      $('einkauf-status').className = 'status';
+    });
+  }
+  function einkaufZeile(x) {
+    const erledigt = x.status === 'erledigt';
+    const unter = erledigt ? (x.bonId ? 'abgehakt durch Bon' + (x.erledigtVon ? ' von ' + x.erledigtVon : '') : 'abgehakt von ' + (x.erledigtVon || '?'))
+      : 'eingetragen von ' + (x.von || '?');
+    return el('li', { class: erledigt ? 'erledigt' : '' },
+      el('label', {},
+        el('input', { type: 'checkbox', checked: erledigt, onchange: (ev) => setzeStatus(x, ev.target.checked) }),
+        el('span', { class: 'einkauf-text' }, el('span', { class: 'name' }, x.name), el('span', { class: 'klein' }, unter))),
+      el('button', { type: 'button', class: 'weg-knopf', 'aria-label': '„' + x.name + '“ löschen', onclick: () => loescheEinkauf(x) }, '×'));
+  }
+  function zeichneEinkauf() {
+    const ich = zustand.einstellungen.ich;
+    const liste = zustand.einkauf.filter(x => x.liste === listenName());
+    const fehlt = liste.filter(x => x.status === 'fehlt');
+    const erledigt = liste.filter(x => x.status === 'erledigt');
+    $('fehlt-liste').replaceChildren(...(fehlt.length ? fehlt.map(einkaufZeile)
+      : [el('li', { class: 'leer' }, einkaufListe === 'gemeinsam' ? 'Alles da – trag oben ein, wenn etwas fehlt.' : 'Deine private Liste ist leer.')]));
+    $('fehlt-anzahl').textContent = fehlt.length ? fehlt.length + (fehlt.length === 1 ? ' Sache' : ' Sachen') : '';
+    $('erledigt-liste').replaceChildren(...(erledigt.length ? erledigt.map(einkaufZeile) : [el('li', { class: 'leer' }, 'Noch nichts erledigt.')]));
+    $('erledigt-bereich').hidden = !erledigtOffen;
+    $('erledigt-pfeil').textContent = erledigtOffen ? 'zuklappen' : 'anzeigen';
+    $('erledigt-umschalten').setAttribute('aria-expanded', String(erledigtOffen));
+    for (const k of $('einkauf-wahl').querySelectorAll('button')) {
+      const an = k.dataset.liste === einkaufListe;
+      k.classList.toggle('an', an); k.setAttribute('aria-pressed', String(an));
+    }
+    $('schnell-bereich').hidden = einkaufListe !== 'gemeinsam';
+    $('privat-hinweis').hidden = einkaufListe === 'gemeinsam';
+    const vorschlaege = WG.schnellVorschlaege(zustand.produkte, zustand.einkauf.filter(x => x.liste === 'gemeinsam'), 12);
+    $('schnell').replaceChildren(...vorschlaege.map(n => el('button', { type: 'button', class: 'chip schnell-chip', onclick: () => neuerEinkauf(n, 'gemeinsam') }, '+ ' + n)));
+    // Startseite: gemeinsame Liste kurz
+    const gemeinsam = zustand.einkauf.filter(x => x.liste === 'gemeinsam' && x.status === 'fehlt');
+    const privat = zustand.einkauf.filter(x => x.liste === ich && x.status === 'fehlt').length;
+    $('einkauf-kurz').textContent = gemeinsam.length
+      ? gemeinsam.length + ' fehlen: ' + gemeinsam.slice(0, 5).map(x => x.name).join(', ') + (gemeinsam.length > 5 ? ' …' : '')
+      : 'Alles da.';
+    if (privat) $('einkauf-kurz').textContent += ' · ' + privat + ' auf deiner privaten Liste';
+  }
+  for (const k of $('einkauf-wahl').querySelectorAll('button')) k.addEventListener('click', () => { einkaufListe = k.dataset.liste; status('einkauf-status', ''); zeichneEinkauf(); });
+  $('erledigt-umschalten').addEventListener('click', () => { erledigtOffen = !erledigtOffen; zeichneEinkauf(); });
+  $('einkauf-form').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld').value); $('einkauf-feld').value = ''; });
+  $('einkauf-form-start').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld-start').value, 'gemeinsam'); $('einkauf-feld-start').value = ''; });
+  // Nach dem Speichern eines Bons: passende offene Einträge (gemeinsam + eigene private Liste) abhaken
+  async function hakeEinkaufAb(bonTexte, bonId) {
+    try {
+      const ich = zustand.einstellungen.ich;
+      const kandidaten = zustand.einkauf.filter(x => x.liste === 'gemeinsam' || x.liste === ich);
+      const treffer = WG.einkaufTreffer(kandidaten, bonTexte, zustand.produkte);
+      if (!treffer.length) return [];
+      const j = await sende({ action: 'einkauf', op: 'abhaken', ids: treffer.map(x => x.id), bonId: bonId || '', von: ich });
+      if (j.einkauf) setzeEinkauf(j.einkauf);
+      return treffer.map(x => x.name);
+    } catch (e) { return []; }
+  }
 
   // ---------- Navigation ----------
   $('neuer-bon').addEventListener('click', neuerBon);

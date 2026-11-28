@@ -1,5 +1,13 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.1', datum: '28.11.2026', punkte: [
+    'Neu: Einkaufsliste! Trag ein, was fehlt – oder tipp auf „Schnell hinzufügen“ für gemeinsame Sachen.',
+    'Fehlt und Erledigt getrennt, × zum Löschen (mit Rückgängig), Haken raus = fehlt wieder. Erledigtes verschwindet nach 7 Tagen.',
+    'Beim Speichern eines Bons hakt die App gekaufte Sachen automatisch ab.',
+    '„Nur für mich“: deine private Einkaufsliste, die die anderen nicht sehen.',
+    'Auf der Startseite siehst du, was fehlt, und kannst direkt etwas eintragen.',
+    'Die App lässt sich auf dem iPhone nicht mehr seitlich verschieben.'
+  ] },
   { version: '3.0', datum: '28.11.2026', punkte: [
     'Neuer Look und neuer Name: Die Stressi\'s – dezent in Flieder und Pflaume.',
     'Neu: Leiste unten mit Start, Finanzen, Einkauf und Haushalt.',

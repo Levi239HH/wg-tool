@@ -335,6 +335,42 @@
     return paar;
   }
 
+  // ---------- Einkaufsliste ----------
+  /** Kurzer Name für Knöpfe: „Sandwichbrot / Toast (Körner …)“ → „Sandwichbrot“. */
+  function kurzname(produkt) {
+    return String(produkt || '').split('(')[0].split(' / ')[0].trim();
+  }
+
+  /** Gemeinsame Produkte für „Schnell hinzufügen“: häufig eingetragene zuerst, ohne das, was schon fehlt. */
+  function schnellVorschlaege(produkte, einkauf, anzahl) {
+    const fehlt = new Set((einkauf || []).filter(x => x.status === 'fehlt').map(x => normalisiere(x.name)));
+    const fehltProdukt = new Set((einkauf || []).filter(x => x.status === 'fehlt').map(x => { const z = ordneZu(x.name, produkte); return z && z.produkt; }).filter(Boolean));
+    const haeufig = {};
+    for (const x of einkauf || []) { const k = normalisiere(x.name); haeufig[k] = (haeufig[k] || 0) + 1; }
+    const gesehen = new Set();
+    return (produkte || [])
+      .filter(p => regel(p.entscheidung) === 'teilen' && !fehltProdukt.has(p.produkt))
+      .map((p, i) => ({ name: kurzname(p.produkt), i }))
+      .filter(x => { const k = normalisiere(x.name); if (!x.name || fehlt.has(k) || gesehen.has(k)) return false; gesehen.add(k); return true; })
+      .sort((a, b) => (haeufig[normalisiere(b.name)] || 0) - (haeufig[normalisiere(a.name)] || 0) || a.i - b.i)
+      .slice(0, anzahl || 12)
+      .map(x => x.name);
+  }
+
+  /** Welche offenen Einkaufs-Einträge ein Bon erledigt: gleiches Produkt aus der Produktliste
+   *  oder der Name (auch ohne Plural-Endung) steht als Wortanfang auf dem Bon. */
+  function einkaufTreffer(einkauf, bonTexte, produkte) {
+    const texte = (bonTexte || []).map(normalisiere);
+    const bonProdukte = new Set((bonTexte || []).map(t => { const z = ordneZu(t, produkte); return z && z.produkt; }).filter(Boolean));
+    return (einkauf || []).filter(x => x.status === 'fehlt').filter(x => {
+      const z = ordneZu(x.name, produkte);
+      if (z && bonProdukte.has(z.produkt)) return true;
+      const k = normalisiere(x.name).trim();
+      const formen = [k, k.replace(/(en|n|e|s)$/, '')].filter(f => f.length >= 4);
+      return texte.some(t => formen.some(f => t.includes(' ' + f)));
+    });
+  }
+
   /** Zahlungen pro Paar (ohne Vereinfachen): jede offene Paar-Schuld wird direkt beglichen. */
   function paarZahlungen(paar) {
     const z = [];
@@ -391,7 +427,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -46,4 +46,16 @@ const pr = WG.protokoll([
 pruefe('Protokoll Reihenfolge', pr.map(e => e.id), ['b:storno', 'c', 'b', 'a']);
 pruefe('Protokoll Storno vorher', pr[0].vorher, { Levi: 4600, Emil: -4300, Rieke: -300 });
 pruefe('Protokoll Storno nachher', pr[0].nachher, { Levi: 4000, Emil: -4000, Rieke: 0 });
+// Einkaufsliste (erfundene Einträge)
+const produkteE = [
+  { produkt: 'Toilettenpapier', entscheidung: 'teilen', stichwoerter: 'toilettenpapier, klopapier' },
+  { produkt: 'Haferdrink', entscheidung: 'teilen', stichwoerter: 'haferdrink, hafer drink, hafer' },
+  { produkt: 'Sandwichbrot / Toast (Körner, Vollkorn)', entscheidung: 'teilen', stichwoerter: 'sandwich, toast' },
+  { produkt: 'Chips (Kesselchips)', entscheidung: 'privat', stichwoerter: 'chips' }
+];
+pruefe('Kurzname', WG.kurzname('Sandwichbrot / Toast (Körner, Vollkorn)'), 'Sandwichbrot');
+const liste = [{ id: '1', name: 'Klopapier', status: 'fehlt' }, { id: '2', name: 'Zwiebeln', status: 'fehlt' },
+  { id: '3', name: 'Haferdrink', status: 'erledigt' }, { id: '4', name: 'Tomaten', status: 'fehlt' }];
+pruefe('Schnell: nur Geteiltes, ohne Fehlendes', WG.schnellVorschlaege(produkteE, liste), ['Haferdrink', 'Sandwichbrot']);
+pruefe('Bon hakt ab (Produkt + Plural)', WG.einkaufTreffer(liste, ['KLOPAPIER 8X150', 'ZWIEBEL 1KG', 'TOFU NATUR'], produkteE).map(x => x.id), ['1', '2']);
 if (!ok) process.exitCode = 1;

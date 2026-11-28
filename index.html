@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>Die Stressi's</title>
   <meta name="theme-color" content="#f2eff5">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
   <header class="leiste">
@@ -68,8 +68,13 @@
       </div>
       <button id="neuer-bon" class="scan-knopf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"></path></svg>Bon scannen</button>
       <div class="karte">
-        <div class="karten-kopf"><h2>Einkaufsliste</h2><button class="text-knopf" data-tab="einkauf">Einkauf ›</button></div>
-        <p class="hinweis">Kommt mit dem nächsten Update.</p>
+        <div class="karten-kopf"><h2>Einkaufsliste</h2><button id="einkauf-anzahl" class="text-knopf" data-tab="einkauf">Einkauf ›</button></div>
+        <p id="einkauf-kurz" class="hinweis"></p>
+        <form id="einkauf-form-start" class="eingabe-zeile">
+          <label class="unsichtbar" for="einkauf-feld-start">Was fehlt?</label>
+          <input id="einkauf-feld-start" type="text" placeholder="Was fehlt? z. B. Klopapier" autocomplete="off" enterkeyhint="done">
+          <button class="plus-knopf" aria-label="Zur gemeinsamen Einkaufsliste hinzufügen">+</button>
+        </form>
       </div>
       <button id="kontostand-karte" class="karte karte-knopf">
         <span class="karten-kopf"><span class="h2">Kontostand</span><span class="text-knopf">Finanzen ›</span></span>
@@ -136,10 +141,33 @@
 
     <!-- Einkauf -->
     <section id="ansicht-einkauf" class="ansicht" hidden>
-      <div class="karte">
-        <h2>Einkaufsliste</h2>
-        <p class="hinweis">Kommt mit dem nächsten Update: gemeinsame Liste „Fehlt“ und „Erledigt“, „Schnell hinzufügen“ für gemeinsame Sachen, automatisches Abhaken beim Bon-Scannen – und eine private Liste nur für dich.</p>
+      <div id="einkauf-wahl" class="umschalter" role="group" aria-label="Welche Liste?">
+        <button data-liste="gemeinsam" class="an" aria-pressed="true">Gemeinsam</button>
+        <button data-liste="privat" aria-pressed="false">Nur für mich</button>
       </div>
+      <form id="einkauf-form" class="eingabe-zeile">
+        <label class="unsichtbar" for="einkauf-feld">Was fehlt?</label>
+        <input id="einkauf-feld" type="text" placeholder="Was fehlt?" autocomplete="off" enterkeyhint="done">
+        <button class="plus-knopf" aria-label="Hinzufügen">+</button>
+      </form>
+      <div id="schnell-bereich">
+        <p class="mini-titel">Schnell hinzufügen – gemeinsame Sachen</p>
+        <div id="schnell" class="chips"></div>
+      </div>
+      <p id="privat-hinweis" class="hinweis" hidden>Deine private Liste sehen die anderen nicht.</p>
+      <div class="karte liste-karte">
+        <div class="karten-kopf einkauf-kopf"><h2>Fehlt</h2><span id="fehlt-anzahl" class="klein"></span></div>
+        <ul id="fehlt-liste" class="einkauf-liste"></ul>
+      </div>
+      <div class="karte liste-karte">
+        <button id="erledigt-umschalten" class="zeilen-knopf" aria-expanded="false" aria-controls="erledigt-bereich">Erledigt<span id="erledigt-pfeil" class="pfeil klein-pfeil">anzeigen</span></button>
+        <div id="erledigt-bereich" hidden>
+          <ul id="erledigt-liste" class="einkauf-liste"></ul>
+          <p class="hinweis">Erledigtes verschwindet nach 7 Tagen von allein. Haken raus = fehlt wieder.</p>
+        </div>
+      </div>
+      <p id="einkauf-status" class="status"></p>
+      <p class="hinweis">Beim Speichern eines Bons hakt die App gekaufte Sachen automatisch ab.</p>
     </section>
 
     <!-- Haushalt -->
@@ -285,8 +313,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=19"></script>
-  <script src="logic.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="logbuch.js?v=20"></script>
+  <script src="logic.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

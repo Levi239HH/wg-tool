@@ -26,6 +26,10 @@ const BLATT_PROFILE = 'Profile';
 const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
+// Einkaufsliste: Liste = „gemeinsam“ oder der Name einer Person (private Liste, sehen die anderen nicht automatisch).
+// Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
+const BLATT_EINKAUF = 'Einkauf';
+const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID'];
 
 // Stichwörter, mit denen die App Bonzeilen den Produkten zuordnet.
 // Ein Stichwort passt, wenn ein Wort auf dem Bon damit anfängt (Groß-/Kleinschreibung egal, ä = ae).
@@ -128,6 +132,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
   blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK);
   blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
+  blattMitKopf_(ss, BLATT_EINKAUF, KOPF_EINKAUF);
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
@@ -155,6 +160,7 @@ function doGet(e) {
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
+    if (aktion === 'einkauf') return json_({ ok: true, einkauf: leseEinkauf_(e.parameter.ich) });
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
@@ -179,6 +185,7 @@ function doPost(e) {
     if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
+    if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
   } catch (err) {
     return json_({ ok: false, fehler: String(err) });
@@ -345,6 +352,58 @@ function neuesProdukt_(x) {
     'Bisher': 'aus der App', 'Notiz': x.notiz || '', 'Stichwörter': x.stichwoerter || ''
   }[k] || ''));
   p.appendRow(zeile);
+}
+
+/** Einkaufsliste für eine Person: gemeinsame Einträge + ihre private Liste. Gelöschtes und alte Erledigte fallen weg. */
+function leseEinkauf_(ich) {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_EINKAUF, KOPF_EINKAUF);
+  if (b.getLastRow() < 2) return [];
+  const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getDisplayValues();
+  const grenze = Date.now() - 7 * 24 * 3600 * 1000;
+  return werte.map(r => ({ id: r[0], name: r[1], liste: r[2], status: r[3], von: r[4], erstellt: r[5], erledigtVon: r[6], erledigtAm: r[7], bonId: r[8] }))
+    .filter(x => x.id && x.status !== 'gelöscht' && (x.liste === 'gemeinsam' || (ich && x.liste === ich)))
+    .filter(x => x.status !== 'erledigt' || zeitAus_(x.erledigtAm) > grenze);
+}
+
+/** Änderungen an der Einkaufsliste: neu, status, loeschen, abhaken (nach einem Bon). */
+function aendereEinkauf_(x) {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_EINKAUF, KOPF_EINKAUF);
+  const spalte = (k) => KOPF_EINKAUF.indexOf(k) + 1;
+  const zeilen = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getValues();
+  const zeileVon = (id) => { const i = zeilen.findIndex(r => String(r[0]) === String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
+  if (x.op === 'neu') {
+    const name = String(x.name || '').trim().slice(0, 80);
+    const liste = x.liste === 'gemeinsam' ? 'gemeinsam' : String(x.von || '');
+    if (!name || !liste) throw new Error('Name fehlt');
+    const da = zeilen.find(r => String(r[2]) === liste && String(r[3]) === 'fehlt' && String(r[1]).toLowerCase() === name.toLowerCase());
+    if (da) return String(da[0]);
+    const id = Utilities.getUuid().slice(0, 8);
+    b.appendRow([id, alsText_(name), liste, 'fehlt', x.von || '', alsText_(jetzt_()), '', '', '']);
+    return id;
+  }
+  if (x.op === 'status' || x.op === 'loeschen') {
+    const z = zeileVon(x.id);
+    const status = x.op === 'loeschen' ? 'gelöscht' : (x.status === 'erledigt' ? 'erledigt' : 'fehlt');
+    b.getRange(z, spalte('Status')).setValue(status);
+    if (x.op === 'status') b.getRange(z, spalte('Erledigt von'), 1, 2).setValues(status === 'erledigt' ? [[x.von || '', alsText_(jetzt_())]] : [['', '']]);
+    return String(x.id);
+  }
+  if (x.op === 'abhaken') {
+    (x.ids || []).forEach(id => {
+      const z = zeileVon(id);
+      if (String(b.getRange(z, spalte('Status')).getValue()) !== 'fehlt') return;
+      b.getRange(z, spalte('Status')).setValue('erledigt');
+      b.getRange(z, spalte('Erledigt von'), 1, 3).setValues([[x.von || '', alsText_(jetzt_()), x.bonId || '']]);
+    });
+    return '';
+  }
+  throw new Error('Unbekannte Einkauf-Aktion');
+}
+
+/** „TT.MM.JJJJ HH:MM“ → Millisekunden (0, wenn leer). */
+function zeitAus_(text) {
+  const m = String(text || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0)).getTime() : 0;
 }
 
 function blattMitKopf_(ss, name, kopf) {
