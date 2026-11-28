@@ -1,6 +1,6 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
-  { version: '4.3', datum: '29.11.2026', punkte: [
+  { version: '4.3', datum: '28.11.2026', punkte: [
     'Einkauf: „Schnell hinzufügen“ fasst ähnliche Sorten zusammen – z. B. nur noch „Käse“ statt Gouda, Butterkäse und Käsescheiben.',
     'Einkauf: Zu jedem Eintrag kannst du eine Notiz schreiben (z. B. „bitte Gouda“) – alle sehen sie in der Liste.',
     'Nach dem Speichern eines Bons zeigt die App, was noch auf der Einkaufsliste steht – mit einem Tipp als gekauft abhaken.',
