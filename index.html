@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <header class="leiste">
@@ -231,6 +231,10 @@
           <button class="plus-knopf" aria-label="Hinweis hinzufügen">+</button>
         </form>
       </div>
+      <div class="karte">
+        <div class="karten-kopf"><h2>Wichtige Infos</h2><button id="info-neu" type="button" class="text-knopf">+ Info</button></div>
+        <ul id="infos" class="haushalt-liste infos"></ul>
+      </div>
       <div id="kalender-wahl" class="umschalter" role="group" aria-label="Kalender-Ansicht">
         <button data-ansicht="liste" class="an" aria-pressed="true">Liste</button>
         <button data-ansicht="monat" aria-pressed="false">Monat</button>
@@ -254,7 +258,7 @@
     <!-- Haushalt: Eintrag anlegen / bearbeiten -->
     <section id="ansicht-eintrag" class="ansicht" hidden>
       <div class="karte">
-        <div class="feld">Was ist es?<div id="eintrag-art" class="chips"></div></div>
+        <div class="feld" id="eintrag-art-feld">Was ist es?<div id="eintrag-art" class="chips"></div></div>
         <label class="feld">Titel<input id="eintrag-titel" type="text" placeholder="z. B. Handwerker Heizung" autocomplete="off"></label>
         <div id="eintrag-datum">
           <div class="reihe">
@@ -265,7 +269,7 @@
         </div>
         <div class="feld" id="eintrag-personen-feld">Wer ist weg?<div id="eintrag-personen" class="chips"></div></div>
         <label class="schalter" id="eintrag-zuhause-feld"><input type="checkbox" id="eintrag-zuhause"><span>Es muss jemand zu Hause sein</span></label>
-        <label class="feld">Notiz (optional)<textarea id="eintrag-notiz" rows="2"></textarea></label>
+        <label class="feld"><span id="eintrag-notiz-label">Notiz (optional)</span><textarea id="eintrag-notiz" rows="2"></textarea></label>
         <button id="eintrag-speichern" class="haupt">Speichern</button>
         <button id="eintrag-loeschen" class="text-knopf loeschen-knopf" hidden>Eintrag löschen</button>
         <p id="eintrag-status" class="status"></p>
@@ -387,6 +391,7 @@
         <div class="karte">
           <h2>4 · Einordnen</h2>
           <p class="hinweis">Grün wird geteilt, grau ist privat. Gelbe Zeilen brauchen deine Antwort.</p>
+          <button id="nur-offene" type="button" class="zweit klein-knopf" aria-pressed="false" hidden>Nur Offene zeigen</button>
           <ul id="positionen" class="positionen"></ul>
           <button id="zeile-dazu" class="text-knopf">+ Zeile hinzufügen</button>
           <details id="geloescht" class="geloescht" hidden></details>
@@ -421,8 +426,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=37"></script>
-  <script src="logic.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="logbuch.js?v=38"></script>
+  <script src="logic.js?v=38"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

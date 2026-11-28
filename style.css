@@ -408,3 +408,11 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 #pf-entscheidung { margin-bottom: 12px; }
 #produkte-oeffnen { margin-top: 12px; }
 .gefahr { color: #b3261e; }
+
+.infos .info-inhalt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; color: var(--text); margin-top: 2px; }
+.info-zeile { flex-direction: column; align-items: stretch !important; gap: 6px; }
+.info-zeile .reihe { justify-content: flex-start; align-items: center; gap: 12px; }
+.fuer-dich-frage.gedaempft { opacity: .85; }
+.fuer-dich-frage.gedaempft .rand-knopf { width: auto; }
+#nur-offene { margin-bottom: 10px; }
+.positionen.nur-offene > li.pos.teilen:not(.warnung), .positionen.nur-offene > li.pos.privat:not(.warnung) { display: none; }

@@ -7,6 +7,9 @@ window.WG_LOGBUCH = [
     'Abgekürzte Wörter auf dem Bon werden erkannt, z. B. „HAUCHSCHN KH“ als veganer Aufschnitt.',
     'Neu: Produktliste in der App bearbeiten (Einkauf → ganz unten) – Name, Gruppe, Teilen/Privat und die Wörter auf dem Bon. Alles landet sofort im Google Sheet.',
     'Beim Bon: Unbekannte Zeile? Unter „Ist das …?“ das passende Produkt wählen – die App merkt sich das Bonwort für alle.',
+    'Haushalt: neue Karte „Wichtige Infos“ für WLAN, Hausmeister und Nummern aus dem Hausflur – mit „Kopieren“.',
+    'Startseite: Termine, bei denen noch niemand zu Hause ist, stehen unter „Für dich“ – auch wenn du schon „kann nicht“ gesagt hast. „Neues von den Stressis“ zeigt jetzt auch deine eigenen Einträge.',
+    'Lange Bons: „Nur Offene zeigen“ blendet grüne und graue Zeilen aus.',
     'Gespeicherte Bons unter Finanzen → Bons antippen und die geteilten Produkte sehen.',
     'Bon scannen ist aufgeräumt: „Text einfügen (Live Text)“ und „Bonus für ganzen Einkauf“ sind weg, von Hand eintragen geht weiter.'
   ] },

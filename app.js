@@ -63,7 +63,7 @@
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: '„Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
+    haushalt: '„Wichtige Infos“ sind Dauer-Infos wie WLAN oder Nummern aus dem Hausflur – mit „Kopieren“ schnell zur Hand. „Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
@@ -481,6 +481,8 @@
   $('summe-feld').addEventListener('input', (e) => { const c = WG.zuCent(e.target.value); zustand.bon.summeCent = isNaN(c) ? null : c; zeichneErgebnis(); });
   $('bonus-feld').addEventListener('input', (e) => { const c = WG.zuCent(e.target.value); zustand.bon.bonusCent = isNaN(c) ? 0 : Math.abs(c); zeichneErgebnis(); });
 
+  let nurOffene = false;
+  $('nur-offene').addEventListener('click', () => { nurOffene = !nurOffene; zeichnePositionen(); });
   function zeichnePositionen() {
     const b = zustand.bon;
     const liste = b.eintraege.map(e => {
@@ -525,7 +527,7 @@
       } else {
         info.append(el('span', { class: e.antwort ? '' : 'frage' }, e.produkt ? 'Für dich allein oder für die WG? · ' + e.produkt : 'Neues Produkt: für dich allein oder für die WG?'));
       }
-      const li = el('li', { class: 'pos ' + klasse + farbe }, el('div', { class: 'pos-kopf' }, name, preis, weg), info);
+      const li = el('li', { class: 'pos ' + klasse + farbe + (info.querySelector('.pruefen') ? ' warnung' : '') }, el('div', { class: 'pos-kopf' }, name, preis, weg), info);
       if (!e.gehoertZu && e.regel === 'fragen') {
         const antw = (wert, text) => el('button', { type: 'button', class: 'chip' + (e.antwort === wert ? ' an' : ''),
           onclick: () => { e.antwort = e.antwort === wert ? null : wert; zeichnePositionen(); zeichneErgebnis(); } }, text);
@@ -546,6 +548,12 @@
       return li;
     });
     $('positionen').replaceChildren(...liste);
+    // Lange Bons: Erledigtes (grün/grau) zuklappen
+    const offen = b.eintraege.filter(e => !e.gehoertZu && WG.istGeteilt(e, b.eintraege) === null).length;
+    $('nur-offene').hidden = b.eintraege.length < 8;
+    $('nur-offene').textContent = nurOffene ? 'Alle ' + b.eintraege.length + ' Zeilen zeigen' : 'Nur Offene zeigen (' + offen + ')';
+    $('nur-offene').setAttribute('aria-pressed', String(nurOffene));
+    $('positionen').classList.toggle('nur-offene', nurOffene && b.eintraege.length >= 8);
     zeichneGeloeschte();
   }
 
@@ -831,11 +839,11 @@
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
     const neu = new Set(neueEreignisse().map(e => e.id));
-    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e) && werHatsGemacht(e) !== ich).slice(0, 3);
+    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e)).slice(0, 5);
     $('neues').replaceChildren(...(liste.length ? liste.map(e => {
-      const wer = werHatsGemacht(e);
+      const wer = werHatsGemacht(e) === ich ? 'Du' : werHatsGemacht(e);
       const b = e.b;
-      const text = e.art === 'storno' ? wer + ' hat „' + (b.beschreibung || b.art) + '“ storniert'
+      const text = e.art === 'storno' ? wer + (wer === 'Du' ? ' hast „' : ' hat „') + (b.beschreibung || b.art) + '“ storniert'
         : b.art === 'Einstellung' ? wer + ': ' + b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet')
         : wer + ': ' + (b.beschreibung || b.art);
       const fuerMich = e.aenderung[ich] || 0;
@@ -852,11 +860,20 @@
     if (k && !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert))
       punkte.push(el('button', { type: 'button', class: 'fuer-dich-zeile', onclick: zeigeFinanzen }, 'Startstand aus Splitwise eintragen ›'));
     for (const e of offeneZuhauseFragen()) {
-      punkte.push(el('div', { class: 'fuer-dich-frage' },
-        el('p', {}, el('strong', {}, zeitraum(e) + ': ' + e.titel), el('br'), 'Wer ist zu Hause? Noch niemand.'),
-        el('div', { class: 'reihe' },
-          el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
-          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'nein') }, 'Ich kann nicht'))));
+      const st = WG.zuhauseStatus(e, zustand.haushalt);
+      const meins = st[zustand.einstellungen.ich];
+      const titel = el('strong', {}, zeitraum(e) + ': ' + e.titel);
+      if (meins === 'offen') {
+        punkte.push(el('div', { class: 'fuer-dich-frage' },
+          el('p', {}, titel, el('br'), 'Wer ist zu Hause? Noch niemand.'),
+          el('div', { class: 'reihe' },
+            el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
+            el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'nein') }, 'Ich kann nicht'))));
+      } else {
+        punkte.push(el('div', { class: 'fuer-dich-frage gedaempft' },
+          el('p', {}, titel, el('br'), (meins === 'weg' ? 'Du bist da weg' : 'Du kannst nicht') + ' · noch niemand zu Hause'),
+          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'ja') }, 'Doch, ich übernehme')));
+      }
     }
     const nichts = !punkte.length && !$('entwuerfe').childElementCount && $('neu-hinweis').hidden;
     $('fuer-dich').replaceChildren(...punkte, ...(nichts ? [el('p', { class: 'fuer-dich-leer' }, 'Alles erledigt ✓ – gerade steht nichts für dich an.')] : []));
@@ -1551,6 +1568,17 @@
         } }, 'Erledigt'),
         )))
       : [el('li', { class: 'leer' }, 'Gerade keine Hinweise.')]));
+    // Wichtige Infos (WLAN, Kontakte aus dem Hausflur …)
+    const infos = zustand.haushalt.filter(e => e.art === 'Info').sort((a, b) => String(a.titel).localeCompare(String(b.titel), 'de'));
+    $('infos').replaceChildren(...(infos.length ? infos.map(e => el('li', { class: 'info-zeile' },
+      el('div', { class: 'hinweis-text' }, el('strong', {}, e.titel), e.notiz ? el('span', { class: 'info-inhalt' }, e.notiz) : null),
+      el('div', { class: 'reihe' },
+        e.notiz ? el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
+          const k = ev.target;
+          (navigator.clipboard ? navigator.clipboard.writeText(e.notiz) : Promise.reject()).then(() => { k.textContent = 'Kopiert ✓'; setTimeout(() => { k.textContent = 'Kopieren'; }, 1500); }, () => {});
+        } }, 'Kopieren') : null,
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => oeffneEintrag(e) }, 'Bearbeiten'))))
+      : [el('li', { class: 'leer' }, 'Noch nichts eingetragen – z. B. WLAN, Hausmeister oder Nummern aus dem Hausflur.')]));
     // Liste
     const heute = heuteKey();
     const termine = WG.anstehend(zustand.haushalt, heute, '99991231');
@@ -1614,13 +1642,12 @@
     if (hinweise) zeilen.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 Hinweis für alle' : hinweise + ' Hinweise für alle'), el('span', { class: 'klein' }, 'Notiz')));
     $('diese-woche').replaceChildren(...(zeilen.length ? zeilen : [el('li', { class: 'leer' }, 'Diese Woche steht nichts an.')]));
   }
-  // Für dich: Termine, bei denen noch niemand zu Hause ist und du noch nicht geantwortet hast
+  // Für dich: Termine, bei denen noch niemand zu Hause ist (auch wenn du schon „kann nicht“ gesagt hast)
   function offeneZuhauseFragen() {
-    const ich = zustand.einstellungen.ich;
     return WG.anstehend(zustand.haushalt, heuteKey(), '99991231').filter(e => {
       if (e.art !== 'Termin' || !e.zuhause) return false;
       const st = WG.zuhauseStatus(e, zustand.haushalt);
-      return st[ich] === 'offen' && !WG.PERSONEN.some(p => st[p] === 'ja');
+      return !WG.PERSONEN.some(p => st[p] === 'ja');
     });
   }
   // Formular
@@ -1637,19 +1664,23 @@
     status('eintrag-status', '');
     zeichneEintragForm();
     zeige('eintrag');
-    $('seiten-titel').textContent = f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
+    $('seiten-titel').textContent = f.art === 'Info' ? (f.id ? 'Info bearbeiten' : 'Neue Info') : f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
   }
   function zeichneEintragForm() {
     const f = eintragForm;
     chips($('eintrag-art'), ['Termin', 'Abwesenheit'], [f.art], false, (n) => { f.art = n[0] || f.art; zeichneEintragForm(); });
     const personen = WG.personenAus(f.personen);
     chips($('eintrag-personen'), WG.PERSONEN, personen, true, (n) => { f.personen = WG.PERSONEN.filter(p => n.includes(p)).join(', '); zeichneEintragForm(); });
-    $('eintrag-datum').hidden = f.art === 'Hinweis';
+    const info = f.art === 'Info';
+    $('eintrag-art-feld').hidden = info;
+    $('eintrag-notiz-label').textContent = info ? 'Inhalt (z. B. Name und Passwort, Telefonnummer)' : 'Notiz (optional)';
+    $('eintrag-notiz').rows = info ? 5 : 2;
+    $('eintrag-datum').hidden = f.art === 'Hinweis' || info;
     $('eintrag-bis-feld').hidden = f.art !== 'Abwesenheit';
     $('eintrag-uhrzeit-feld').hidden = f.art !== 'Termin';
     $('eintrag-personen-feld').hidden = f.art !== 'Abwesenheit';
     $('eintrag-zuhause-feld').hidden = f.art !== 'Termin';
-    $('eintrag-titel').placeholder = f.art === 'Abwesenheit' ? 'z. B. Urlaub (optional)' : f.art === 'Hinweis' ? 'z. B. Abfluss im Bad läuft langsam' : 'z. B. Handwerker Heizung';
+    $('eintrag-titel').placeholder = info ? 'z. B. WLAN oder Hausmeister' : f.art === 'Abwesenheit' ? 'z. B. Urlaub (optional)' : f.art === 'Hinweis' ? 'z. B. Abfluss im Bad läuft langsam' : 'z. B. Handwerker Heizung';
   }
   $('eintrag-speichern').addEventListener('click', async () => {
     const f = eintragForm;
@@ -1659,11 +1690,11 @@
     let titel = $('eintrag-titel').value.trim();
     if (f.art === 'Abwesenheit' && !titel) titel = personen.join(', ') + ' ist weg';
     if (!titel) return status('eintrag-status', 'Bitte einen Titel eintragen.', 'fehler');
-    if (f.art !== 'Hinweis' && !von) return status('eintrag-status', 'Bitte ein Datum wählen.', 'fehler');
+    if (f.art !== 'Hinweis' && f.art !== 'Info' && !von) return status('eintrag-status', 'Bitte ein Datum wählen.', 'fehler');
     if (f.art === 'Abwesenheit' && !personen.length) return status('eintrag-status', 'Bitte auswählen, wer weg ist.', 'fehler');
     if (f.art === 'Abwesenheit' && bis && WG.tagKey(bis) < WG.tagKey(von)) return status('eintrag-status', '„bis“ liegt vor dem Datum.', 'fehler');
     if (f.art !== 'Abwesenheit') bis = '';
-    const eintrag = { art: f.art, titel, von: f.art === 'Hinweis' ? '' : von, bis, uhrzeit: f.art === 'Termin' ? $('eintrag-uhrzeit').value.trim() : '',
+    const eintrag = { art: f.art, titel, von: f.art === 'Hinweis' || f.art === 'Info' ? '' : von, bis, uhrzeit: f.art === 'Termin' ? $('eintrag-uhrzeit').value.trim() : '',
       personen: f.art === 'Abwesenheit' ? personen : [], zuhause: f.art === 'Termin' && $('eintrag-zuhause').checked,
       antworten: f.antworten || '', notiz: $('eintrag-notiz').value.trim() };
     $('eintrag-speichern').disabled = true;
@@ -1680,6 +1711,7 @@
     if (j) oeffneBereich('haushalt');
   });
   $('haushalt-neu').addEventListener('click', () => oeffneEintrag(null));
+  $('info-neu').addEventListener('click', () => oeffneEintrag(null, 'Info'));
   $('hinweis-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const titel = $('hinweis-feld').value.trim();

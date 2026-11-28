@@ -30,7 +30,7 @@ const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerä
 // Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
 const BLATT_EINKAUF = 'Einkauf';
 const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID', 'Kommentar'];
-// Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis.
+// Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis / Info (Wichtige Infos, seit 4.3).
 // Von/Bis als TT.MM.JJJJ (Hinweise ohne Datum). Zuhause = „ja“, wenn jemand zu Hause sein muss.
 // Antworten: „Levi:ja;Emil:nein“. Status: offen / erledigt / gelöscht. Alle dürfen alles ändern.
 const BLATT_HAUSHALT = 'Haushalt';
@@ -480,7 +480,7 @@ function leseHaushalt_() {
   return werte.map(r => ({ id: r[0], art: r[1], titel: r[2], von: r[3], bis: r[4], uhrzeit: r[5], personen: r[6], zuhause: r[7] === 'ja',
       antworten: r[8], notiz: r[9], eingetragenVon: r[10], erstellt: r[11], status: r[12], geaendertVon: r[13], geaendertAm: r[14] }))
     .filter(x => x.id && x.status !== 'gelöscht')
-    .filter(x => x.art === 'Hinweis' ? x.status !== 'erledigt' : zeitAus_(x.bis || x.von) >= heute.getTime());
+    .filter(x => x.art === 'Info' ? true : x.art === 'Hinweis' ? x.status !== 'erledigt' : zeitAus_(x.bis || x.von) >= heute.getTime());
 }
 
 /** Änderungen im Haushalt: neu, aendern, antwort (Wer ist zu Hause?), erledigt, loeschen. */
@@ -491,10 +491,11 @@ function aendereHaushalt_(x) {
   const zeile = (id) => { const i = ids.indexOf(String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
   const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[x.von || '', alsText_(jetzt_())]]);
   const e = x.eintrag || {};
-  const art = ['Termin', 'Abwesenheit', 'Hinweis'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
-  const felder = () => [art, alsText_(String(e.titel || '').slice(0, 120)), alsText_(art === 'Hinweis' ? '' : e.von || ''),
-    alsText_(art === 'Hinweis' ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
-    alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, 500))];
+  const art = ['Termin', 'Abwesenheit', 'Hinweis', 'Info'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
+  const ohneDatum = art === 'Hinweis' || art === 'Info';
+  const felder = () => [art, alsText_(String(e.titel || '').slice(0, 120)), alsText_(ohneDatum ? '' : e.von || ''),
+    alsText_(ohneDatum ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
+    alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, art === 'Info' ? 2000 : 500))];
   if (x.op === 'neu') {
     if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
     const id = Utilities.getUuid().slice(0, 8);

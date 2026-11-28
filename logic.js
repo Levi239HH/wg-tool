@@ -408,7 +408,7 @@
   }
   /** Termine und Abwesenheiten, die sich mit [vonTag, bisTag] überschneiden, nach Datum sortiert. */
   function anstehend(eintraege, vonTag, bisTag) {
-    return (eintraege || []).filter(e => e.art !== 'Hinweis' && e.status !== 'gelöscht' && tagKey(e.von)
+    return (eintraege || []).filter(e => e.art !== 'Hinweis' && e.art !== 'Info' && e.status !== 'gelöscht' && tagKey(e.von)
         && tagKey(e.von) <= bisTag && (tagKey(e.bis) || tagKey(e.von)) >= vonTag)
       .sort((x, y) => tagKey(x.von).localeCompare(tagKey(y.von)) || String(x.uhrzeit).localeCompare(String(y.uhrzeit)));
   }
