@@ -358,8 +358,14 @@
   }
 
   /** Welche offenen Einkaufs-Einträge ein Bon erledigt: gleiches Produkt aus der Produktliste
-   *  oder der Name (auch ohne Plural-Endung) steht als Wortanfang auf dem Bon. */
-  function einkaufTreffer(einkauf, bonTexte, produkte) {
+   *  oder der Name (auch ohne Plural-Endung) steht als Wortanfang auf dem Bon.
+   *  Nur Einträge, die am oder vor dem Einkaufstag eingetragen wurden – wer einen alten Bon später scannt,
+   *  hakt nichts ab, was danach wieder neu auf die Liste kam. bonDatum/heute: „TT.MM.JJJJ“. */
+  function einkaufTreffer(einkauf, bonTexte, produkte, bonDatum, heute) {
+    const tag = (t) => zeitSchluessel(t).slice(0, 8);
+    const heuteTag = tag(heute) || '99999999';
+    const bonTag = tag(bonDatum) || heuteTag;
+    einkauf = (einkauf || []).filter(x => (tag(x.erstellt) || heuteTag) <= bonTag);
     const texte = (bonTexte || []).map(normalisiere);
     const bonProdukte = new Set((bonTexte || []).map(t => { const z = ordneZu(t, produkte); return z && z.produkt; }).filter(Boolean));
     return (einkauf || []).filter(x => x.status === 'fehlt').filter(x => {

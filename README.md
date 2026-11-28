@@ -1,7 +1,7 @@
 # WG Tool
 
 Kassenbons fotografieren, gemeinsame Einkäufe ausrechnen und für Splitwise aufteilen – für die WG von Levi, Emil und Rieke.
-Kostenlos: Die Texterkennung läuft im Handy-Browser (Tesseract.js), die Daten liegen im Google Sheet „WG Einkaufsliste“, die App bei GitHub Pages.
+Kostenlos: Die Texterkennung läuft im Handy-Browser (Tesseract.js), die Daten liegen im Google Sheet „WG Tool“, die App bei GitHub Pages.
 
 ## Benutzen (Emil, Rieke, Levi)
 
@@ -22,7 +22,7 @@ Texterkennung: Das Foto wird über das Apps Script von Googles Texterkennung gel
 
 ## Einrichten (einmalig, Levi)
 
-1. Google Sheet „WG Einkaufsliste“ öffnen → **Erweiterungen → Apps Script**.
+1. Google Sheet „WG Tool“ öffnen → **Erweiterungen → Apps Script**.
 2. Inhalt von [`apps-script/Code.gs`](apps-script/Code.gs) komplett einfügen → Speichern.
 3. Funktion **setup** auswählen → **Ausführen** → Zugriff erlauben (bei „Google hat diese App nicht überprüft“: Erweitert → Weiter).
 4. **Bereitstellen → Neue Bereitstellung** → Typ **Web-App** · Ausführen als **Ich** · Zugriff **Jeder** → Bereitstellen.

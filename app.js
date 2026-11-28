@@ -154,7 +154,7 @@
     const url = $('url-feld').value.trim();
     if (!ichAuswahl.length) return status('einrichtung-status', 'Bitte auswählen, wer du bist.', 'fehler');
     if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return status('einrichtung-status', 'Der Link muss mit https://script.google.com/ anfangen.', 'fehler');
-    status('einrichtung-status', 'Verbinde mit der WG Einkaufsliste …');
+    status('einrichtung-status', 'Verbinde mit dem WG Tool …');
     const vorher = zustand.einstellungen;
     zustand.einstellungen = { url, ich: ichAuswahl[0] };
     try {
@@ -612,7 +612,7 @@
       }
       b.gespeichert = true;
       loescheEntwurf(b.id);
-      const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id);
+      const abgehakt = await hakeEinkaufAb(b.eintraege.map(e => e.text), gespeichert && gespeichert.id, b.datum);
       status('speicher-status', 'Gespeichert und im Kontostand verbucht' + (neu.length ? ', ' + neu.length + ' neue Produkte gemerkt' : '')
         + (abgehakt.length ? '. Von der Einkaufsliste abgehakt: ' + abgehakt.join(', ') : '') + '.', 'gut');
       ladeKonto();
@@ -1217,11 +1217,11 @@
   $('einkauf-form').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld').value); $('einkauf-feld').value = ''; });
   $('einkauf-form-start').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld-start').value, 'gemeinsam'); $('einkauf-feld-start').value = ''; });
   // Nach dem Speichern eines Bons: passende offene Einträge (gemeinsam + eigene private Liste) abhaken
-  async function hakeEinkaufAb(bonTexte, bonId) {
+  async function hakeEinkaufAb(bonTexte, bonId, bonDatum) {
     try {
       const ich = zustand.einstellungen.ich;
       const kandidaten = zustand.einkauf.filter(x => x.liste === 'gemeinsam' || x.liste === ich);
-      const treffer = WG.einkaufTreffer(kandidaten, bonTexte, zustand.produkte);
+      const treffer = WG.einkaufTreffer(kandidaten, bonTexte, zustand.produkte, bonDatum, new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }));
       if (!treffer.length) return [];
       const j = await sende({ action: 'einkauf', op: 'abhaken', ids: treffer.map(x => x.id), bonId: bonId || '', von: ich });
       if (j.einkauf) setzeEinkauf(j.einkauf);

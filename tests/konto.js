@@ -58,4 +58,9 @@ const liste = [{ id: '1', name: 'Klopapier', status: 'fehlt' }, { id: '2', name:
   { id: '3', name: 'Haferdrink', status: 'erledigt' }, { id: '4', name: 'Tomaten', status: 'fehlt' }];
 pruefe('Schnell: nur Geteiltes, ohne Fehlendes', WG.schnellVorschlaege(produkteE, liste), ['Haferdrink', 'Sandwichbrot']);
 pruefe('Bon hakt ab (Produkt + Plural)', WG.einkaufTreffer(liste, ['KLOPAPIER 8X150', 'ZWIEBEL 1KG', 'TOFU NATUR'], produkteE).map(x => x.id), ['1', '2']);
+// Alter Bon hakt nichts ab, was erst nach dem Einkauf auf die Liste kam
+const mitZeit = [{ id: 'x', name: 'Klopapier', status: 'fehlt', erstellt: '20.11.2026 09:00' },
+  { id: 'y', name: 'Zwiebeln', status: 'fehlt', erstellt: '25.11.2026 18:00' }, { id: 'z', name: 'Tomaten', status: 'fehlt', erstellt: '' }];
+pruefe('Bon vom 22.11. am 28.11. gescannt', WG.einkaufTreffer(mitZeit, ['KLOPAPIER', 'ZWIEBEL', 'TOMATEN'], produkteE, '22.11.2026', '28.11.2026').map(x => x.id), ['x']);
+pruefe('Bon von heute', WG.einkaufTreffer(mitZeit, ['KLOPAPIER', 'ZWIEBEL', 'TOMATEN'], produkteE, '28.11.2026', '28.11.2026').map(x => x.id), ['x', 'y', 'z']);
 if (!ok) process.exitCode = 1;

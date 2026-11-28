@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.2', datum: '28.11.2026', punkte: [
+    'Bon und Einkaufsliste: Ein Bon hakt nur ab, was am oder vor dem Einkaufstag auf der Liste stand. Wer einen alten Bon später scannt, hakt nichts ab, was danach wieder neu eingetragen wurde.',
+    'Das Google Sheet heißt jetzt „WG Tool“.'
+  ] },
   { version: '3.1', datum: '28.11.2026', punkte: [
     'Neu: Einkaufsliste! Trag ein, was fehlt – oder tipp auf „Schnell hinzufügen“ für gemeinsame Sachen.',
     'Fehlt und Erledigt getrennt, × zum Löschen (mit Rückgängig), Haken raus = fehlt wieder. Erledigtes verschwindet nach 7 Tagen.',
