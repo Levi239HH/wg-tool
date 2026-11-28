@@ -108,4 +108,25 @@ pruefe('Bon-Stichwort', [WG.bonStichwort('HAUCHSCHN KH 1,59'), WG.bonStichwort('
 pruefe('Produkt suchen', WG.sucheProdukte(prod43, 'auf', 3).map(p => p.produkt), [prod43[3].produkt]);
 pruefe('Produkt suchen über Stichwort', WG.sucheProdukte(prod43, 'gouda', 2).map(p => p.produkt)[0], prod43[0].produkt);
 pruefe('Gruppen, Neu zuerst', WG.produktGruppen([...prod43, { produkt: 'X', gruppe: 'Neu' }]).map(g => g.gruppe)[0], 'Neu');
+// 4.5: Putzplan, Geburtstage, Einkauf nach Gruppen
+pruefe('Putzplan Start 30.11.', WG.putzZuordnung('20261130'), { 'Küche': 'Rieke', Bad: 'Levi', 'Staub & Boden': 'Emil' });
+pruefe('Putzplan rückt jeden Montag weiter', WG.putzZuordnung('20261207'), { 'Küche': 'Emil', Bad: 'Rieke', 'Staub & Boden': 'Levi' });
+pruefe('Putzplan nach 3 Wochen wieder wie am Start', WG.putzZuordnung('20261221'), WG.putzZuordnung('20261130'));
+pruefe('Ampel: Tag 7 grün, Tag 8 gelb, Tag 9 gelb, Tag 10 rot',
+  ['20261206', '20261207', '20261208', '20261209'].map(t => WG.putzAmpel('20261130', t).farbe), ['grün', 'gelb', 'gelb', 'rot']);
+const putzFertig = (am) => WG.PUTZ_AUFGABEN.map(a => ({ art: 'Haupt', aufgabe: a, woche: '30.11.2026', status: 'erledigt', erledigtAm: am }));
+pruefe('Saubere Woche zählt', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261210'), 1);
+pruefe('Erst an Tag 10 erledigt: keine saubere Woche', WG.putzSerie(putzFertig('09.12.2026 10:00'), '20261210'), 0);
+pruefe('Laufende Woche bricht die Serie nicht', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261208'), 1);
+pruefe('Verpasste Woche bricht die Serie', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261217'), 0);
+const wegEmil = [{ art: 'Abwesenheit', personen: 'Emil', von: '30.11.2026', bis: '06.12.2026', status: 'offen' }];
+pruefe('Ganze Woche weg: die anderen teilen auf', WG.putzHaupt([], wegEmil, '20261201').find(h => h.person === 'Emil').fuer, ['Levi', 'Rieke']);
+pruefe('Nur ein Tag weg: Aufgabe bleibt', WG.putzHaupt([], [{ ...wegEmil[0], bis: '30.11.2026' }], '20261201').find(h => h.person === 'Emil').fuer, ['Emil']);
+pruefe('Offene Aufgabe der Vorwoche bleibt sichtbar', WG.putzHaupt([], [], '20261208').filter(h => !h.aktuell).length, 3);
+pruefe('Erledigte Vorwoche verschwindet', WG.putzHaupt(putzFertig('02.12.2026 10:00'), [], '20261208').filter(h => !h.aktuell).length, 0);
+pruefe('Vor dem Start: Startwoche, grün', WG.putzHaupt([], [], '20261129').map(h => h.ampel.farbe), ['grün', 'grün', 'grün']);
+pruefe('Geburtstage über den Jahreswechsel', WG.geburtstage({ Emil: { geburtstag: '02.01.1998' }, Levi: { geburtstag: '' } }, '20261228', '20270104'), [{ name: 'Emil', tag: '20270102' }]);
+pruefe('29.02. in Nicht-Schaltjahren am 28.02.', WG.geburtstage({ Rieke: { geburtstag: '29.02.2000' } }, '20270201', '20270331'), [{ name: 'Rieke', tag: '20270228' }]);
+pruefe('Einkauf nach Gruppen', WG.einkaufNachGruppen([{ name: 'Zwiebeln' }, { name: 'Klopapier' }, { name: 'Käse' }, { name: 'Toast' }], prod43).map(g => g.gruppe),
+  ['Käse', 'Brot & Brötchen', 'Obst & Gemüse', 'Sonstiges']);
 if (!ok) process.exitCode = 1;

@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
   <header class="leiste">
@@ -27,7 +27,7 @@
   </header>
   <button id="update-hinweis" class="update-hinweis" hidden></button>
   <div id="wisch-pfeil" class="wisch-pfeil" aria-hidden="true">‹</div>
-  <div id="info-box" class="info-box" hidden><span id="info-text"></span><button id="info-zu" class="info-zu" aria-label="Erklärung schließen">×</button></div>
+  <div id="info-box" class="info-box" hidden><span class="info-inhalt-box"><span id="info-text"></span><button id="info-hilfe" type="button" class="text-knopf info-hilfe">Mehr dazu in der Hilfe ›</button></span><button id="info-zu" class="info-zu" aria-label="Erklärung schließen">×</button></div>
 
   <main>
     <!-- Einrichtung -->
@@ -45,6 +45,13 @@
         <label class="feld" id="profil-iban-feld">IBAN (für Überweisung, optional)
           <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
         </label>
+        <p class="mini-titel">Notfallkontakt</p>
+        <p class="hinweis">Wen sollen die anderen anrufen, wenn dir etwas passiert? Steht für alle unter Haushalt → Wichtige Infos.</p>
+        <label class="feld">Name<input id="notfall-name" type="text" autocomplete="off" placeholder="z. B. Kim"></label>
+        <label class="feld">Wer ist das?<input id="notfall-wer" type="text" autocomplete="off" placeholder="z. B. Mama, Bruder, Freundin"></label>
+        <label class="feld">Telefon<input id="notfall-tel" type="tel" autocomplete="off" placeholder="z. B. 0171 2345678"></label>
+        <p class="mini-titel">Geburtstag</p>
+        <label class="feld">Steht dann in „Diese Woche“ und im Kalender – die anderen sehen nur Tag und Monat.<input id="profil-geburtstag" type="date"></label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
         </div>
         <button id="einrichtung-speichern" class="haupt">Speichern</button>
@@ -66,6 +73,7 @@
       </div>
       <p class="mini-titel einst-titel">App</p>
       <div class="karte liste-karte" id="mehr-karte">
+        <button id="hilfe-oeffnen" class="zeilen-knopf">Hilfe – wo finde ich was?<span class="pfeil">›</span></button>
         <button id="logbuch-oeffnen" class="zeilen-knopf">Was ist neu? <span id="app-version" class="klein"></span><span class="pfeil">›</span></button>
         <button id="update-suchen" class="zeilen-knopf">Nach Update suchen<span id="update-ergebnis" class="klein"></span></button>
         <button id="feedback-oeffnen" class="zeilen-knopf">Idee oder Problem melden<span class="pfeil">›</span></button>
@@ -241,6 +249,18 @@
           <button class="plus-knopf" aria-label="Hinzufügen">+</button>
         </form>
       </div>
+      <div id="putz-karte" class="karte putz-karte">
+        <div class="karten-kopf"><h2>Putzplan</h2><span id="putz-serie" class="putz-serie"></span></div>
+        <p id="putz-woche" class="mini-titel"></p>
+        <ul id="putz-haupt" class="putz-liste"></ul>
+        <div id="putz-alt-bereich" hidden>
+          <p class="mini-titel">Noch offen aus den Wochen davor</p>
+          <ul id="putz-alt" class="putz-liste"></ul>
+        </div>
+        <div class="karten-kopf putz-zusatz-kopf"><p class="mini-titel">Zusatzaufgaben</p><button id="putz-zusatz-neu" type="button" class="text-knopf">+ Zusatzaufgabe</button></div>
+        <ul id="putz-zusatz" class="putz-liste"></ul>
+        <p id="putz-status" class="status"></p>
+      </div>
       <div class="karte">
         <h2>Hinweis für alle</h2>
         <ul id="hinweise" class="haushalt-liste"></ul>
@@ -258,7 +278,7 @@
             <button id="monat-vor" class="rund-knopf klein-rund" aria-label="Nächster Monat">›</button>
           </div>
           <div id="monat-raster" class="monat-raster"></div>
-          <p class="legende"><span class="punkt"></span> Termin <span class="weg-farbe"></span> jemand weg</p>
+          <p class="legende"><span class="punkt"></span> Termin <span class="weg-farbe"></span> jemand weg · 🎂 Geburtstag</p>
         </div>
         <div id="monat-tag"></div>
       </div>
@@ -333,6 +353,20 @@
     <!-- Logbuch -->
     <section id="ansicht-logbuch" class="ansicht" hidden>
       <div id="logbuch"></div>
+    </section>
+
+    <!-- Hilfe -->
+    <section id="ansicht-hilfe" class="ansicht" hidden>
+      <div class="eingabe-zeile">
+        <label class="unsichtbar" for="hilfe-suche">In der Hilfe suchen</label>
+        <input id="hilfe-suche" type="search" placeholder="Wo finde ich …? z. B. Pfand, Putzplan" autocomplete="off">
+      </div>
+      <div id="hilfe-liste"></div>
+      <div class="karte">
+        <h2>Nicht gefunden?</h2>
+        <p class="hinweis">Schreib kurz, was du suchst – die Antwort kommt dann mit dem nächsten Update in die Hilfe.</p>
+        <button id="hilfe-fragen" type="button" class="zweit">Frag nach ›</button>
+      </div>
     </section>
 
     <!-- Feedback -->
@@ -440,8 +474,9 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=43"></script>
-  <script src="logic.js?v=43"></script>
-  <script src="app.js?v=43"></script>
+  <script src="logbuch.js?v=44"></script>
+  <script src="hilfe.js?v=44"></script>
+  <script src="logic.js?v=44"></script>
+  <script src="app.js?v=44"></script>
 </body>
 </html>

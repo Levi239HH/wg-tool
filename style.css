@@ -436,3 +436,71 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .neu-eintragen #neu-art { margin-bottom: 10px; }
 #ich-kurz { margin-left: auto; margin-right: 10px; font-weight: 400; color: var(--grau); }
 #ich-karte #einrichtung-speichern, #verbindung-speichern { margin-top: 12px; }
+
+/* ---------- 4.5: Putzplan ---------- */
+.putz-serie { font-size: 13px; font-weight: 700; color: var(--gruen); }
+.putz-liste { list-style: none; margin: 0 0 10px; padding: 0; }
+.putz-liste li.leer { color: var(--grau); font-size: 14px; padding: 8px 0; }
+.putz-zeile { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0 10px 10px; border-top: 1px solid var(--linie);
+  border-left: 4px solid transparent; margin-left: -4px; }
+.putz-liste .putz-zeile:first-child { border-top: 0; }
+.putz-zeile.ampel-grün { border-left-color: #7fc79a; }
+.putz-zeile.ampel-gelb { border-left-color: #e8b83a; background: var(--gelb-hell); border-radius: 0 10px 10px 0; }
+.putz-zeile.ampel-rot { border-left-color: var(--rot); background: rgba(179, 38, 30, .08); border-radius: 0 10px 10px 0; }
+.putz-zeile.ampel-fertig { border-left-color: var(--linie); }
+.putz-zeile.ampel-fertig .name { color: var(--grau); text-decoration: line-through; }
+.putz-zeile.meins .putz-wer { font-weight: 700; color: var(--gruen); }
+.putz-haken { flex: none; width: 34px; height: 34px; margin-top: 2px; border-radius: 17px; border: 2px solid var(--gruen); background: none;
+  color: #fff; font-size: 18px; font-weight: 700; line-height: 1; padding: 0; }
+.putz-haken.an { background: var(--gruen); }
+.putz-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.putz-text .name { font-weight: 600; overflow-wrap: anywhere; }
+.putz-wer { font-weight: 400; color: var(--grau); }
+.putz-text .klein { font-size: 13px; color: var(--grau); }
+.putz-zeile.ampel-gelb .putz-text .klein { color: var(--gelb); font-weight: 600; }
+.putz-zeile.ampel-rot .putz-text .klein { color: var(--rot); font-weight: 600; }
+.putz-aktionen { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.klein-text { font-size: 13px; padding: 6px 0; flex: none; }
+.klein-text[disabled] { color: var(--grau); }
+.putz-zusatz-kopf { margin-top: 6px; }
+.putz-zusatz-kopf .mini-titel { margin: 0; }
+.ampel-knopf { min-height: 32px; padding: 4px 10px 4px 22px; border-radius: 16px; border: 1px solid var(--linie); background: none; color: var(--text);
+  font-size: 13px; position: relative; }
+.ampel-knopf::before { content: ''; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 5px; background: #7fc79a; }
+.ampel-knopf.ampel-gelb::before { background: #e8b83a; }
+.ampel-knopf.ampel-rot::before { background: var(--rot); }
+.fuer-dich-info { cursor: default; margin: 0 0 8px; }
+/* Konfetti */
+.konfetti { position: fixed; width: 0; height: 0; z-index: 50; pointer-events: none; }
+.konfetti span { position: absolute; width: 8px; height: 12px; border-radius: 2px; left: -4px; top: -6px; opacity: 0;
+  animation: konfetti 1s ease-out forwards; }
+@keyframes konfetti {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 60px)) rotate(var(--dr)); opacity: 0; }
+}
+
+/* ---------- 4.5: Einkauf ---------- */
+.einkauf-liste li.gruppen-titel { min-height: 0; padding: 12px 0 2px; border-top: 0; font-size: 12px; font-weight: 700; color: var(--grau);
+  text-transform: uppercase; letter-spacing: .04em; }
+.bringt-knopf { align-self: flex-start; min-height: 32px; margin-top: 4px; padding: 4px 10px; border-radius: 16px; border: 1px solid var(--linie);
+  background: none; color: var(--gruen); font-size: 13px; font-weight: 600; }
+.bringt-knopf.an { background: var(--gruen-hell); border-color: var(--gruen-hell); color: var(--text); font-weight: 400; }
+.bringt-knopf.an.meins { color: var(--gruen); font-weight: 600; }
+.einkauf-liste li.wird-gebracht .name { color: var(--grau); }
+
+/* ---------- 4.5: Notfallkontakte, Geburtstage, Hilfe ---------- */
+.notfall-zeile { padding: 4px 0; }
+.notfall-zeile .text-knopf { padding: 0; font-size: 14px; }
+.eintrag.geburtstag h2 { font-size: 16px; }
+.gb-zeichen { display: block; font-size: 10px; line-height: 1; }
+.info-inhalt-box { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.info-hilfe { padding: 2px 0; font-size: 14px; }
+.hilfe-thema summary { font-weight: 600; padding: 12px 0; cursor: pointer; }
+.hilfe-thema { border-top: 1px solid var(--linie); }
+.hilfe-thema:first-of-type { border-top: 0; }
+.hilfe-thema .hilfe-text { padding: 0 0 12px; font-size: 15px; line-height: 1.5; }
+.hilfe-thema .hilfe-text p { margin: 0 0 8px; }
+.hilfe-thema .hilfe-wo { font-size: 13px; color: var(--grau); margin: 0 0 8px; }
+.hilfe-treffer mark { background: var(--gelb-hell); color: inherit; border-radius: 3px; }
+.bringt-weg { opacity: .7; }

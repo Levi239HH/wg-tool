@@ -1,5 +1,5 @@
 /**
- * WG Tool – Apps Script für das Google Sheet „WG Tool“
+ * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.5 (Putzplan, Notfallkontakt, Geburtstag, „Ich bring's mit“)
  *
  * Einrichten (einmalig, im Google Sheet):
  * 1. Erweiterungen → Apps Script → diesen Code komplett einfügen → Speichern.
@@ -23,13 +23,17 @@ const PERSONEN = ['Levi', 'Emil', 'Rieke'];
 const KOPF_BUCHUNGEN = ['ID', 'Datum', 'Art', 'Beschreibung', 'Bezahlt von', 'Betrag', 'Levi', 'Emil', 'Rieke',
   'Eingetragen von', 'Erstellt am', 'Bon-ID', 'Storniert'];
 const BLATT_PROFILE = 'Profile';
-const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am'];
+// Notfallkontakt und Geburtstag seit 4.5 (neue Spalten hinten, alte Zeilen bleiben gültig)
+const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am', 'Notfall Name', 'Notfall Wer', 'Notfall Telefon', 'Geburtstag'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 // Einkaufsliste: Liste = „gemeinsam“ oder der Name einer Person (private Liste, sehen die anderen nicht automatisch).
 // Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
 const BLATT_EINKAUF = 'Einkauf';
-const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID', 'Kommentar'];
+const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID', 'Kommentar', 'Bringt mit'];
+// Putzplan (seit 4.5): Haupt = Küche/Bad/Staub & Boden pro Woche (nur wenn jemand etwas getan hat), Zusatz = einzelne Aufgaben, Erinnerung = „Erinnern“-Knopf
+const BLATT_PUTZPLAN = 'Putzplan';
+const KOPF_PUTZPLAN = ['ID', 'Art', 'Aufgabe', 'Woche', 'Zuständig', 'Ampel', 'Notiz', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Geändert von', 'Geändert am'];
 // Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis / Info (Wichtige Infos, seit 4.3).
 // Von/Bis als TT.MM.JJJJ (Hinweise ohne Datum). Zuhause = „ja“, wenn jemand zu Hause sein muss.
 // Antworten: „Levi:ja;Emil:nein“. Status: offen / erledigt / gelöscht. Alle dürfen alles ändern.
@@ -140,6 +144,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
   blattMitKopf_(ss, BLATT_EINKAUF, KOPF_EINKAUF);
   blattMitKopf_(ss, BLATT_HAUSHALT, KOPF_HAUSHALT);
+  blattMitKopf_(ss, BLATT_PUTZPLAN, KOPF_PUTZPLAN);
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
@@ -170,6 +175,7 @@ function doGet(e) {
     if (aktion === 'bon') return json_({ ok: true, bon: leseBonDetails_(e.parameter.id) });
     if (aktion === 'haushalt') return json_({ ok: true, haushalt: leseHaushalt_() });
     if (aktion === 'einkauf') return json_({ ok: true, einkauf: leseEinkauf_(e.parameter.ich) });
+    if (aktion === 'putzplan') return json_({ ok: true, putzplan: lesePutzplan_() });
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
@@ -197,6 +203,7 @@ function doPost(e) {
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return json_({ ok: true, id, haushalt: leseHaushalt_() }); }
     if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
+    if (body.action === 'putzplan') { const id = aenderePutzplan_(body); return json_({ ok: true, id, putzplan: lesePutzplan_() }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
   } catch (err) {
     return json_({ ok: false, fehler: String(err) });
@@ -316,24 +323,43 @@ function leseKonto_(limit) {
   return { salden, buchungen: liste.slice(-limit).reverse() };
 }
 
-/** Auszahlungswege der Mitbewohner:innen (für „Ausgleich“). */
+/** Profile der Mitbewohner:innen: Auszahlungsweg (für „Ausgleich“), Notfallkontakt und Geburtstag (seit 4.5). */
+function profilBlatt_() {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_PROFILE, KOPF_PROFILE);
+  const kopf = b.getRange(1, 1, 1, KOPF_PROFILE.length).getValues()[0];
+  KOPF_PROFILE.forEach((k, i) => { if (!kopf[i]) b.getRange(1, i + 1).setValue(k).setFontWeight('bold').setBackground('#f3f3f3'); });
+  return b;
+}
+
 function leseProfile_() {
   const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_PROFILE);
   const profile = {};
   if (!b || b.getLastRow() < 2) return profile;
   b.getRange(2, 1, b.getLastRow() - 1, KOPF_PROFILE.length).getDisplayValues().forEach(r => {
-    if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3] };
+    if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3], notfallName: r[5], notfallWer: r[6], notfallTel: r[7], geburtstag: r[8] };
   });
   return profile;
 }
 
+// Nur Felder, die die App mitschickt, werden überschrieben – so löscht eine ältere App-Version nichts.
 function speichereProfil_(x) {
   if (PERSONEN.indexOf(x.name) < 0) throw new Error('Unbekannte Person');
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const b = blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
-  const zeile = [x.name, x.weg || '', alsText_(String(x.paypal || '').slice(0, 200)), alsText_(String(x.iban || '').replace(/\s+/g, ' ').slice(0, 40)), alsText_(jetzt_())];
+  const b = profilBlatt_();
   const namen = b.getLastRow() > 1 ? b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
   const i = namen.indexOf(x.name);
+  const zeile = i >= 0 ? b.getRange(i + 2, 1, 1, KOPF_PROFILE.length).getDisplayValues()[0].map(alsText_) : KOPF_PROFILE.map(() => '');
+  const setze = (feld, spalte, wert) => { if (x[feld] !== undefined) zeile[spalte] = wert; };
+  zeile[0] = x.name;
+  setze('weg', 1, x.weg || '');
+  setze('paypal', 2, alsText_(String(x.paypal || '').slice(0, 200)));
+  setze('iban', 3, alsText_(String(x.iban || '').replace(/\s+/g, ' ').slice(0, 40)));
+  setze('notfallName', 5, alsText_(String(x.notfallName || '').trim().slice(0, 80)));
+  setze('notfallWer', 6, alsText_(String(x.notfallWer || '').trim().slice(0, 40)));
+  setze('notfallTel', 7, alsText_(String(x.notfallTel || '').trim().slice(0, 40)));
+  const gb = String(x.geburtstag || '').trim();
+  if (gb && !/^\d{2}\.\d{2}\.\d{4}$/.test(gb)) throw new Error('Geburtstag bitte als TT.MM.JJJJ');
+  setze('geburtstag', 8, alsText_(gb));
+  zeile[4] = alsText_(jetzt_());
   if (i >= 0) b.getRange(i + 2, 1, 1, zeile.length).setValues([zeile]);
   else b.appendRow(zeile);
 }
@@ -419,7 +445,7 @@ function leseEinkauf_(ich) {
   if (b.getLastRow() < 2) return [];
   const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getDisplayValues();
   const grenze = Date.now() - 7 * 24 * 3600 * 1000;
-  return werte.map(r => ({ id: r[0], name: r[1], liste: r[2], status: r[3], von: r[4], erstellt: r[5], erledigtVon: r[6], erledigtAm: r[7], bonId: r[8], kommentar: r[9] }))
+  return werte.map(r => ({ id: r[0], name: r[1], liste: r[2], status: r[3], von: r[4], erstellt: r[5], erledigtVon: r[6], erledigtAm: r[7], bonId: r[8], kommentar: r[9], bringt: r[10] }))
     .filter(x => x.id && x.status !== 'gelöscht' && (x.liste === 'gemeinsam' || (ich && x.liste === ich)))
     .filter(x => x.status !== 'erledigt' || zeitAus_(x.erledigtAm) > grenze);
 }
@@ -450,6 +476,13 @@ function aendereEinkauf_(x) {
   }
   if (x.op === 'kommentar') {
     b.getRange(zeileVon(x.id), spalte('Kommentar')).setValue(alsText_(String(x.kommentar || '').trim().slice(0, 120)));
+    return String(x.id);
+  }
+  // „Ich bring's mit“ (seit 4.5): nur für sich selbst eintragen oder wieder austragen
+  if (x.op === 'bringt') {
+    const person = x.person ? String(x.von || '') : '';
+    if (x.person && PERSONEN.indexOf(person) < 0) throw new Error('Unbekannte Person');
+    b.getRange(zeileVon(x.id), spalte('Bringt mit')).setValue(person);
     return String(x.id);
   }
   if (x.op === 'status' || x.op === 'loeschen') {
@@ -519,6 +552,83 @@ function aendereHaushalt_(x) {
   } else throw new Error('Unbekannte Haushalt-Aktion');
   geaendert(z);
   return String(x.id);
+}
+
+/** Putzplan lesen (seit 4.5): Hauptaufgaben komplett (für „Saubere Wochen in Folge“),
+ *  Zusatzaufgaben bis 14 Tage nach dem Erledigen, Erinnerungen der letzten 3 Tage. */
+function putzBlatt_() {
+  const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_PUTZPLAN, KOPF_PUTZPLAN);
+  const kopf = b.getRange(1, 1, 1, KOPF_PUTZPLAN.length).getValues()[0];
+  KOPF_PUTZPLAN.forEach((k, i) => { if (!kopf[i]) b.getRange(1, i + 1).setValue(k).setFontWeight('bold').setBackground('#f3f3f3'); });
+  return b;
+}
+
+function lesePutzplan_() {
+  const b = putzBlatt_();
+  if (b.getLastRow() < 2) return [];
+  const werte = b.getRange(2, 1, b.getLastRow() - 1, KOPF_PUTZPLAN.length).getDisplayValues();
+  const tag = 24 * 3600 * 1000;
+  return werte.map(r => ({ id: r[0], art: r[1], aufgabe: r[2], woche: r[3], zustaendig: r[4], ampel: r[5], notiz: r[6], status: r[7],
+      eingetragenVon: r[8], erstellt: r[9], erledigtVon: r[10], erledigtAm: r[11], geaendertVon: r[12], geaendertAm: r[13] }))
+    .filter(x => x.id && x.status !== 'gelöscht')
+    .filter(x => x.art !== 'Zusatz' || x.status !== 'erledigt' || zeitAus_(x.erledigtAm) > Date.now() - 14 * tag)
+    .filter(x => x.art !== 'Erinnerung' || zeitAus_(x.erstellt) > Date.now() - 3 * tag);
+}
+
+/** Änderungen am Putzplan: haupt (abhaken), zusatz-neu, zusatz (zustaendig / ampel / status), erinnern. */
+function aenderePutzplan_(x) {
+  const b = putzBlatt_();
+  const sp = (k) => KOPF_PUTZPLAN.indexOf(k) + 1;
+  const zeilen = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, KOPF_PUTZPLAN.length).getDisplayValues();
+  const von = String(x.von || '');
+  if (PERSONEN.indexOf(von) < 0) throw new Error('Bitte in den Einstellungen auswählen, wer du bist.');
+  const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[von, alsText_(jetzt_())]]);
+  const erledigt = (z, ja) => {
+    b.getRange(z, sp('Status')).setValue(ja ? 'erledigt' : 'offen');
+    b.getRange(z, sp('Erledigt von'), 1, 2).setValues(ja ? [[von, alsText_(jetzt_())]] : [['', '']]);
+  };
+  const neu = (art, aufgabe, woche, zustaendig, notiz) => {
+    const id = Utilities.getUuid().slice(0, 8);
+    b.appendRow([id, art, alsText_(aufgabe), alsText_(woche || ''), zustaendig || '', art === 'Zusatz' ? 'grün' : '', alsText_(notiz || ''),
+      'offen', von, alsText_(jetzt_()), '', '', '', '']);
+    return { id, z: b.getLastRow() };
+  };
+  if (x.op === 'haupt') {
+    const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || '');
+    if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw new Error('Unbekannte Aufgabe');
+    const i = zeilen.findIndex(r => r[1] === 'Haupt' && r[2] === aufgabe && r[3] === woche);
+    let z = i + 2, id = i >= 0 ? zeilen[i][0] : '';
+    if (i < 0) { const n = neu('Haupt', aufgabe, woche, x.zustaendig || '', ''); z = n.z; id = n.id; }
+    erledigt(z, !!x.erledigt);
+    geaendert(z);
+    return id;
+  }
+  if (x.op === 'zusatz-neu') {
+    const aufgabe = String(x.aufgabe || '').trim().slice(0, 120);
+    if (!aufgabe) throw new Error('Aufgabe fehlt');
+    return neu('Zusatz', aufgabe, '', '', String(x.notiz || '').slice(0, 300)).id;
+  }
+  if (x.op === 'erinnern') {
+    const an = String(x.an || ''), aufgabe = String(x.aufgabe || '').slice(0, 120), heute = jetzt_().slice(0, 10);
+    if (PERSONEN.indexOf(an) < 0 || an === von) throw new Error('Unbekannte Person');
+    if (zeilen.some(r => r[1] === 'Erinnerung' && r[8] === von && r[4] === an && r[2] === aufgabe && String(r[9]).slice(0, 10) === heute))
+      throw new Error('Du hast heute schon an diese Aufgabe erinnert');
+    return neu('Erinnerung', aufgabe, x.woche || '', an, String(x.bezug || '').slice(0, 20)).id;
+  }
+  if (x.op === 'zusatz') {
+    const i = zeilen.findIndex(r => r[0] === String(x.id) && r[1] === 'Zusatz');
+    if (i < 0) throw new Error('Aufgabe nicht gefunden');
+    const z = i + 2;
+    if (x.feld === 'zustaendig') b.getRange(z, sp('Zuständig')).setValue(x.wert ? von : '');
+    else if (x.feld === 'ampel') b.getRange(z, sp('Ampel')).setValue(['grün', 'gelb', 'rot'].indexOf(x.wert) >= 0 ? x.wert : 'grün');
+    else if (x.feld === 'status') {
+      if (x.wert === 'gelöscht') b.getRange(z, sp('Status')).setValue('gelöscht');
+      else erledigt(z, x.wert === 'erledigt');
+    } else throw new Error('Unbekannte Änderung');
+    geaendert(z);
+    return String(x.id);
+  }
+  throw new Error('Unbekannte Putzplan-Aktion');
 }
 
 /** Ein gespeicherter Bon mit allen Positionen (für „Bon-Details“ in der App). */
