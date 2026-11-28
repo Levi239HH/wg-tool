@@ -69,10 +69,12 @@
     // Namen ohne Preis kommen in eine Warteschlange und bekommen der Reihe nach die nächsten Preise.
     const offen = [];
     const SUMME = { summe: true };
+    const MENGE = { menge: true };
     let namenEnde = false;
     const fertig = () => ergebnis.summeCent != null;
     const nimmPreis = (cent) => {
       const n = offen.shift();
+      if (n === MENGE) return;
       if (n === SUMME) ergebnis.summeCent = cent;
       else ergebnis.positionen.push({ text: n, cent });
     };
@@ -91,8 +93,16 @@
         if (!offen.length) break;
         continue;
       }
+      // Mengenzeile ohne Preis („2 Stk x“) – der Einzelpreis steht oft in der nächsten Zeile („1,29“): beides überspringen
+      if (/^\s*\d+\s*(stk|st)\.?\s*[x×*]\s*$/i.test(zeile)) {
+        if (rest[i + 1] && istNurPreis(rest[i + 1])) i++;
+        else if (offen.length) offen.push(MENGE);   // Einzelpreis kommt später in der Preisspalte – dann verwerfen
+        continue;
+      }
       if (istMenge(zeile)) continue;
       if (/^\d[\d\s,]*$/.test(zeile) && /\b\d{5}\b/.test(zeile) && !preise) continue; // Adressrest „147, 20539“
+      // „PFAND 0,25 EURO“: Die Zahl vor „EUR(O)“ gehört zum Namen – der Preis steht woanders
+      if (preise && preise.length === 1 && /^\s*euro?\s*$/i.test(zeile.slice(zeile.lastIndexOf(preise[0]) + preise[0].length))) preise = null;
       let name = nameVon(zeile, preise);
       const hatName = hatNameText(name);
 
@@ -121,6 +131,12 @@
         nimmPreis(null); // unleserlicher Preis („1DD49 €“) – Platz halten, damit die Reihenfolge stimmt
       }
     }
+
+    // Übrig gebliebene Mengenzeilen („2 Stk x“ mit Einzelpreis) gehören zum Artikel darüber
+    ergebnis.positionen = ergebnis.positionen.filter((p, i, alle) => {
+      const m = String(p.text).match(/^\s*(\d+)\s*(stk|st)\.?\s*[x×*]?\s*$/i);
+      return !(m && i > 0 && alle[i - 1].cent === Number(m[1]) * p.cent);
+    });
 
     // Unleserliche Preise: ist es genau einer, ergibt er sich aus der Bonsumme.
     const fehlend = ergebnis.positionen.filter(p => p.cent == null);

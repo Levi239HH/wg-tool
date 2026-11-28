@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.6', datum: '28.11.2026', punkte: [
+    'Bon einlesen: „PFAND 0,25 EURO“ wird richtig erkannt – das Pfand steht direkt unter dem Artikel und die Preise danach verrutschen nicht mehr.',
+    'Mengenzeilen wie „2 Stk x 1,29“ gehören jetzt zum Artikel darüber und werden nicht mehr als eigene Zeile angezeigt.'
+  ] },
   { version: '3.5', datum: '28.11.2026', punkte: [
     'Haushalt: Hinweise heißen jetzt „Hinweis für alle“ – eine einfache Notiz für die ganze WG, ohne Datum. Termine trägst du separat ein.',
     'Startseite: „Neues von den Stressis“ statt „Neues von den anderen“.'
