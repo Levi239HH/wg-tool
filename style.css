@@ -151,3 +151,15 @@ button { font: inherit; cursor: pointer; }
 .plus { color: var(--gruen); }
 .minus { color: var(--rot); }
 #einstellungen-knopf { margin-left: auto; }
+
+.saldo span { font-weight: 400; }
+.saldo.ich span { font-weight: 700; }
+.vorschlaege { margin: 4px 0 14px; }
+.vorschlaege .klein-titel { font-size: 13px; color: var(--grau); margin: 0 0 6px; }
+.vorschlag-knopf { display: flex; justify-content: space-between; width: 100%; padding: 10px 12px; margin-bottom: 6px; border-radius: 10px;
+  border: 1px solid var(--linie); background: var(--hintergrund); color: var(--text); font-size: 15px; }
+.vorschlag-knopf.meins { border-color: var(--gruen); background: var(--gruen-hell); }
+.empfaenger { background: var(--grau-hell); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
+.empfaenger .reihe { margin-top: 8px; }
+.empfaenger a.haupt { text-decoration: none; }
+.betrag-tipp { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: -4px 0 10px; font-size: 14px; color: var(--grau); }

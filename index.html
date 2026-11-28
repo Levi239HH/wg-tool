@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
   <header class="leiste">
@@ -24,14 +24,26 @@
   <main>
     <!-- Einrichtung -->
     <section id="ansicht-einrichtung" class="ansicht" hidden>
-      <h2>Einrichten</h2>
-      <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
-      <label class="feld">Wer bist du?
-        <div id="ich-auswahl" class="chips"></div>
-      </label>
-      <label class="feld">Link zur WG Einkaufsliste
-        <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
-      </label>
+      <div class="karte">
+        <h2>Einstellungen</h2>
+        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
+        <div class="feld">Wer bist du?<div id="ich-auswahl" class="chips"></div></div>
+        <label class="feld">Link zur WG Einkaufsliste
+          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        </label>
+      </div>
+      <div class="karte" id="profil-karte">
+        <h2>So möchte ich Geld bekommen</h2>
+        <p class="hinweis">Sehen die anderen, wenn sie dir etwas zurückzahlen.</p>
+        <div class="feld">Am liebsten per<div id="profil-weg" class="chips"></div></div>
+        <label class="feld">PayPal (E-Mail oder paypal.me-Name)
+          <input id="profil-paypal" type="text" autocomplete="off" autocapitalize="off" placeholder="z. B. paypal.me/levi oder name@mail.de">
+        </label>
+        <label class="feld" id="profil-iban-feld">IBAN (für Überweisung, optional)
+          <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
+        </label>
+        <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
+      </div>
       <button id="einrichtung-speichern" class="haupt">Speichern</button>
       <p id="einrichtung-status" class="status"></p>
     </section>
@@ -83,10 +95,13 @@
     <section id="ansicht-ausgleich" class="ansicht" hidden>
       <div class="karte">
         <h2>Ausgleich eintragen</h2>
-        <p class="hinweis">Jemand hat einer anderen Person Geld gegeben, z. B. per PayPal oder bar.</p>
+        <p class="hinweis">Jemand hat einer anderen Person Geld gegeben – ganz oder als Teilbetrag.</p>
+        <div id="ausgleich-vorschlaege"></div>
         <div class="feld">Wer hat gezahlt?<div id="ausgleich-von" class="chips"></div></div>
         <div class="feld">An wen?<div id="ausgleich-an" class="chips"></div></div>
-        <label class="feld">Betrag (€)<input id="ausgleich-betrag" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <div id="ausgleich-hinweis"></div>
+        <label class="feld">Betrag (€) – auch Teilbeträge möglich<input id="ausgleich-betrag" type="text" inputmode="decimal" placeholder="0,00"></label>
+        <div id="ausgleich-empfaenger"></div>
         <label class="feld">Notiz (optional)<input id="ausgleich-notiz" type="text" placeholder="z. B. PayPal, bar"></label>
         <button id="ausgleich-speichern" class="haupt">Eintragen</button>
         <p id="ausgleich-status" class="status"></p>
@@ -200,8 +215,8 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=13"></script>
-  <script src="logic.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="logbuch.js?v=15"></script>
+  <script src="logic.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

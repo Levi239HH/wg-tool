@@ -22,6 +22,8 @@ const PERSONEN = ['Levi', 'Emil', 'Rieke'];
 // Saldo-Änderung pro Person: positiv = bekommt Geld, negativ = schuldet Geld.
 const KOPF_BUCHUNGEN = ['ID', 'Datum', 'Art', 'Beschreibung', 'Bezahlt von', 'Betrag', 'Levi', 'Emil', 'Rieke',
   'Eingetragen von', 'Erstellt am', 'Bon-ID', 'Storniert'];
+const BLATT_PROFILE = 'Profile';
+const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 
@@ -125,6 +127,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_BONS, KOPF_BONS);
   blattMitKopf_(ss, BLATT_POSITIONEN, KOPF_POSITIONEN);
   blattMitKopf_(ss, BLATT_FEEDBACK, KOPF_FEEDBACK);
+  blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
@@ -152,7 +155,7 @@ function doGet(e) {
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
-    if (aktion === 'konto') return json_(Object.assign({ ok: true }, leseKonto_(Number(e.parameter.limit) || 100)));
+    if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
     return json_({ ok: false, fehler: String(err) });
@@ -173,6 +176,7 @@ function doPost(e) {
     if (body.action === 'saveBon') return json_({ ok: true, id: speichereBon_(body.bon, body.positionen) });
     if (body.action === 'buchung') return json_({ ok: true, id: neueBuchung_(body.buchung) });
     if (body.action === 'storno') { storniere_(body.id, body.von); return json_({ ok: true }); }
+    if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
     if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
     if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
@@ -292,6 +296,28 @@ function leseKonto_(limit) {
   });
   PERSONEN.forEach(p => { salden[p] = cent[p] / 100; });
   return { salden, buchungen: liste.slice(-limit).reverse() };
+}
+
+/** Auszahlungswege der Mitbewohner:innen (für „Ausgleich“). */
+function leseProfile_() {
+  const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_PROFILE);
+  const profile = {};
+  if (!b || b.getLastRow() < 2) return profile;
+  b.getRange(2, 1, b.getLastRow() - 1, KOPF_PROFILE.length).getDisplayValues().forEach(r => {
+    if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3] };
+  });
+  return profile;
+}
+
+function speichereProfil_(x) {
+  if (PERSONEN.indexOf(x.name) < 0) throw new Error('Unbekannte Person');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const b = blattMitKopf_(ss, BLATT_PROFILE, KOPF_PROFILE);
+  const zeile = [x.name, x.weg || '', alsText_(String(x.paypal || '').slice(0, 200)), alsText_(String(x.iban || '').replace(/\s+/g, ' ').slice(0, 40)), alsText_(jetzt_())];
+  const namen = b.getLastRow() > 1 ? b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
+  const i = namen.indexOf(x.name);
+  if (i >= 0) b.getRange(i + 2, 1, 1, zeile.length).setValues([zeile]);
+  else b.appendRow(zeile);
 }
 
 function storniere_(id, von) {

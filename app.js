@@ -72,11 +72,29 @@
 
   // ---------- Einrichtung ----------
   let ichAuswahl = [];
+  const WEGE = ['PayPal', 'Überweisung', 'Bar'];
+  let profilWeg = [];
+  function eigenesProfil(name) {
+    const p = (zustand.konto && zustand.konto.profile && zustand.konto.profile[name]) || {};
+    return Object.assign({ weg: '', paypal: '', iban: '' }, p);
+  }
+  function zeichneProfilWeg() {
+    chips($('profil-weg'), WEGE, profilWeg, false, (n) => { profilWeg = n; zeichneProfilWeg(); });
+    $('profil-iban-feld').hidden = profilWeg[0] !== 'Überweisung' && !$('profil-iban').value;
+  }
   function zeigeEinrichtung() {
     ichAuswahl = zustand.einstellungen.ich ? [zustand.einstellungen.ich] : [];
     $('url-feld').value = zustand.einstellungen.url || '';
-    const neuZeichnen = () => chips($('ich-auswahl'), WG.PERSONEN, ichAuswahl, false, (n) => { ichAuswahl = n; neuZeichnen(); });
+    const fuelleProfil = () => {
+      const p = eigenesProfil(ichAuswahl[0]);
+      profilWeg = p.weg ? [p.weg] : [];
+      $('profil-paypal').value = p.paypal; $('profil-iban').value = p.iban;
+      zeichneProfilWeg();
+    };
+    const neuZeichnen = () => chips($('ich-auswahl'), WG.PERSONEN, ichAuswahl, false, (n) => { ichAuswahl = n; neuZeichnen(); fuelleProfil(); });
     neuZeichnen();
+    fuelleProfil();
+    $('profil-karte').hidden = !eingerichtet();   // beim allerersten Einrichten erst verbinden
     status('einrichtung-status', '');
     zeige('einrichtung');
   }
@@ -90,7 +108,19 @@
     try {
       await ladeProdukte();
       sichere(SPEICHER, zustand.einstellungen);
-      status('einrichtung-status', 'Verbunden: ' + zustand.produkte.length + ' Produkte geladen.', 'gut');
+      let profilText = '';
+      if (!$('profil-karte').hidden) {
+        const neu = { name: zustand.einstellungen.ich, weg: profilWeg[0] || '', paypal: $('profil-paypal').value.trim(), iban: $('profil-iban').value.trim() };
+        const alt = eigenesProfil(neu.name);
+        if (neu.weg !== alt.weg || neu.paypal !== alt.paypal || neu.iban !== alt.iban) {
+          try {
+            const j = await sende({ action: 'profil', profil: neu });
+            if (zustand.konto && j.profile) zustand.konto.profile = j.profile;
+            profilText = ' · Auszahlungsweg gespeichert';
+          } catch (e) { status('einrichtung-status', 'Verbunden, aber Auszahlungsweg nicht gespeichert: ' + e.message, 'fehler'); return; }
+        }
+      }
+      status('einrichtung-status', 'Gespeichert' + profilText + '.', 'gut');
       setTimeout(zeigeStart, 700);
     } catch (e) {
       zustand.einstellungen = vorher;
@@ -551,7 +581,7 @@
       if (!j.salden) throw new Error('Kontostand braucht das neue Apps Script');
       const salden = {};
       WG.PERSONEN.forEach(p => { salden[p] = euroZuCent(j.salden[p]); });
-      zustand.konto = { salden, buchungen: j.buchungen || [] };
+      zustand.konto = { salden, buchungen: j.buchungen || [], profile: j.profile || {} };
       zeichneKontostand();
       if (!$('ansicht-konto').hidden) zeichneKonto();
     } catch (e) {
@@ -642,10 +672,63 @@
 
   // Ausgleich
   const ausgleich = { von: [], an: [] };
+  function paypalLink(paypal, cent) {
+    const t = String(paypal || '').trim();
+    if (!t || t.includes('@') && !t.startsWith('@')) return null;     // E-Mail: kein Direktlink möglich
+    const name = t.replace(/^https?:\/\//, '').replace(/^(www\.)?paypal\.me\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+    if (!/^[A-Za-z0-9._-]{2,}$/.test(name)) return null;
+    return 'https://paypal.me/' + encodeURIComponent(name) + (cent > 0 ? '/' + (cent / 100).toFixed(2) + 'EUR' : '');
+  }
+  function kopierKnopf(text, label) {
+    return el('button', { type: 'button', class: 'zweit', onclick: async (ev) => {
+      try { await navigator.clipboard.writeText(text); ev.target.textContent = 'Kopiert ✓'; } catch (e) { prompt('Zum Kopieren:', text); }
+    } }, label);
+  }
   function zeichneAusgleich() {
+    const k = zustand.konto;
     chips($('ausgleich-von'), WG.PERSONEN, ausgleich.von, false, (n) => { ausgleich.von = n; if (ausgleich.an[0] === n[0]) ausgleich.an = []; zeichneAusgleich(); });
     chips($('ausgleich-an'), WG.PERSONEN.filter(p => p !== ausgleich.von[0]), ausgleich.an, false, (n) => { ausgleich.an = n; zeichneAusgleich(); });
+    // Vorschläge: möglichst wenige Zahlungen, eigene zuerst
+    const ich = zustand.einstellungen.ich;
+    const vs = k ? WG.ausgleichVorschlag(k.salden).sort((a, b) => ((b.von === ich || b.an === ich) - (a.von === ich || a.an === ich))) : [];
+    $('ausgleich-vorschlaege').replaceChildren(...(vs.length ? [el('div', { class: 'vorschlaege' },
+      el('p', { class: 'klein-titel' }, 'Vorschläge (möglichst wenige Zahlungen) – antippen zum Übernehmen:'),
+      ...vs.map(z => el('button', { type: 'button', class: 'vorschlag-knopf' + (z.von === ich || z.an === ich ? ' meins' : ''),
+        onclick: () => { ausgleich.von = [z.von]; ausgleich.an = [z.an]; $('ausgleich-betrag').value = (z.cent / 100).toFixed(2).replace('.', ','); zeichneAusgleich(); } },
+        el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent)))))] : []));
+    // Hinweis für ein einzelnes Paar
+    const von = ausgleich.von[0], an = ausgleich.an[0];
+    const hinweis = [];
+    if (k && von && an) {
+      const schuld = Math.max(0, -k.salden[von]), guthaben = Math.max(0, k.salden[an]);
+      const voll = Math.min(schuld, guthaben);
+      if (voll > 0) {
+        hinweis.push(el('div', { class: 'betrag-tipp' }, el('span', {}, von + ' schuldet ' + WG.euro(schuld) + ', ' + an + ' bekommt ' + WG.euro(guthaben) + '.'),
+          el('button', { type: 'button', class: 'text-knopf', onclick: () => { $('ausgleich-betrag').value = (voll / 100).toFixed(2).replace('.', ','); zeichneAusgleich(); } },
+            WG.euro(voll) + ' übernehmen')));
+      } else {
+        hinweis.push(el('p', { class: 'betrag-tipp' }, von + ' schuldet ' + an + ' laut Kontostand nichts – Betrag trotzdem frei eintragbar.'));
+      }
+    }
+    $('ausgleich-hinweis').replaceChildren(...hinweis);
+    // Auszahlungsweg der Empfängerin / des Empfängers
+    const box = [];
+    if (an) {
+      const p = eigenesProfil(an);
+      const cent = WG.zuCent($('ausgleich-betrag').value);
+      const zeilen = [el('div', {}, el('strong', {}, an), ' möchte am liebsten: ', el('strong', {}, p.weg || '– noch nicht hinterlegt –'))];
+      const knoepfe = [];
+      const link = paypalLink(p.paypal, cent > 0 ? cent : 0);
+      if (p.paypal) zeilen.push(el('div', { class: 'klein' }, 'PayPal: ' + p.paypal));
+      if (link) knoepfe.push(el('a', { class: 'haupt', href: link, target: '_blank', rel: 'noopener' }, 'Mit PayPal zahlen'));
+      else if (p.paypal) knoepfe.push(kopierKnopf(p.paypal, 'PayPal kopieren'));
+      if (p.iban) { zeilen.push(el('div', { class: 'klein' }, 'IBAN: ' + p.iban)); knoepfe.push(kopierKnopf(p.iban.replace(/\s+/g, ''), 'IBAN kopieren')); }
+      if (knoepfe.length) zeilen.push(el('div', { class: 'reihe' }, ...knoepfe));
+      box.push(el('div', { class: 'empfaenger' }, ...zeilen));
+    }
+    $('ausgleich-empfaenger').replaceChildren(...box);
   }
+  $('ausgleich-betrag').addEventListener('change', () => zeichneAusgleich());
   function oeffneAusgleich(vorschlag) {
     ausgleich.von = vorschlag ? [vorschlag.von] : [zustand.einstellungen.ich];
     ausgleich.an = vorschlag ? [vorschlag.an] : [];
