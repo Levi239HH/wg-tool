@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
   <header class="leiste">
@@ -116,10 +116,8 @@
       </div>
       <div class="karte">
         <h2>So wird ausgeglichen</h2>
-        <label class="schalter"><input type="checkbox" id="vereinfachen"><span>Gruppenschulden vereinfachen</span></label>
-        <p id="vereinfachen-hinweis" class="hinweis"></p>
-        <p class="hinweis">Antippen trägt die Zahlung ein.</p>
-        <ul id="vorschlag" class="liste"></ul>
+        <p class="hinweis">Beide Möglichkeiten im Vergleich. Welche gilt, stellst du unter „Kontostand ausgleichen“ ein.</p>
+        <div id="vorschlag"></div>
         <button id="ausgleich-oeffnen" class="haupt">Kontostand ausgleichen ›</button>
       </div>
       <div class="karte liste-karte">
@@ -247,6 +245,8 @@
     <section id="ansicht-ausgleich" class="ansicht" hidden>
       <div class="karte">
         <p class="hinweis">Hier zahlst du zurück – direkt mit PayPal – oder trägst ein, was bar oder per Überweisung gezahlt wird. Ganz oder als Teilbetrag. Der Kontostand stimmt danach sofort für alle.</p>
+        <label class="schalter"><input type="checkbox" id="vereinfachen"><span>Gruppenschulden vereinfachen</span></label>
+        <p id="vereinfachen-hinweis" class="hinweis"></p>
         <div id="ausgleich-vorschlaege"></div>
         <div class="feld">Wer zahlt?<div id="ausgleich-von" class="chips"></div></div>
         <div class="feld">An wen?<div id="ausgleich-an" class="chips"></div></div>
@@ -380,8 +380,8 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=33"></script>
-  <script src="logic.js?v=33"></script>
-  <script src="app.js?v=33"></script>
+  <script src="logbuch.js?v=34"></script>
+  <script src="logic.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>

@@ -61,14 +61,14 @@
     logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
-    konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. Mit „Kontostand ausgleichen“ zahlst du zurück oder trägst eine Zahlung ein.',
+    konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
     haushalt: '„Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
-    ausgleich: 'Zahl zurück oder trag eine Zahlung ein. Danach stimmt der Kontostand sofort für alle.',
+    ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
     bons: 'Oben angefangene Bons zum Weitermachen oder Löschen, darunter die gespeicherten Bons.'
   };
@@ -864,11 +864,22 @@
     if (!k) return;
     zeichneStartstand();
     zeichneProPerson();
-    const vorschlag = vorschlaege();
     zeichneVereinfachen();
-    $('vorschlag').replaceChildren(...(vorschlag.length ? vorschlag.map(z => el('li', {},
-      el('button', { type: 'button', class: 'vorschlag-zeile', onclick: () => oeffneAusgleich(z) },
-        el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent) + ' ›')))) : [el('li', {}, 'Alles ausgeglichen 🎉')]));
+    // Beide Möglichkeiten nebeneinander: pro Person und vereinfacht
+    const varianten = [
+      { titel: 'Pro Person', unter: 'Jede Person zahlt direkt an die, der sie etwas schuldet.', zahlungen: WG.paarZahlungen(k.paare), aktiv: !k.vereinfachen },
+      { titel: 'Vereinfacht', unter: 'Möglichst wenige Zahlungen.', zahlungen: WG.ausgleichVorschlag(k.salden), aktiv: !!k.vereinfachen }
+    ];
+    const gleich = JSON.stringify(varianten[0].zahlungen.map(z => [z.von, z.an, z.cent]).sort()) === JSON.stringify(varianten[1].zahlungen.map(z => [z.von, z.an, z.cent]).sort());
+    $('vorschlag').replaceChildren(...(!varianten[0].zahlungen.length && !varianten[1].zahlungen.length
+      ? [el('p', { class: 'hinweis' }, 'Alles ausgeglichen 🎉')]
+      : [el('div', { class: 'varianten' }, ...varianten.map(v => el('div', { class: 'variante' + (v.aktiv ? ' aktiv' : '') },
+          el('div', { class: 'variante-kopf' }, el('strong', {}, v.titel), v.aktiv ? el('span', { class: 'aktiv-marke' }, 'gilt gerade') : null),
+          el('p', { class: 'klein-hinweis' }, v.unter),
+          el('ul', { class: 'zeilen-liste' }, ...(v.zahlungen.length ? v.zahlungen.map(z => el('li', {}, el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent))))
+            : [el('li', { class: 'leer' }, 'Nichts offen')])),
+          el('p', { class: 'klein-hinweis' }, v.zahlungen.length + (v.zahlungen.length === 1 ? ' Zahlung' : ' Zahlungen'))))),
+        ...(gleich ? [el('p', { class: 'klein-hinweis' }, 'Gerade ergeben beide Möglichkeiten dieselben Zahlungen.')] : [])]));
     chips($('verlauf-filter'), ['Alle', ...WG.PERSONEN], [verlaufFilter], false, (n) => { verlaufFilter = n[0]; zeichneKonto(); });
     const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁' };
     const liste = k.buchungen.filter(b => b.art !== 'Einstellung' && (verlaufFilter === 'Alle' || euroZuCent(b.salden[verlaufFilter]) !== 0));
@@ -933,7 +944,7 @@
       await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Einstellung', beschreibung: 'Gruppenschulden vereinfachen: ' + (an ? 'an' : 'aus'),
         bezahltVon: '', betrag: 0, salden: null0, eingetragenVon: zustand.einstellungen.ich } });
       zustand.konto.vereinfachen = an;
-      zeichneKonto(); zeichneKontostand();
+      zeichneKonto(); zeichneKontostand(); zeichneAusgleich();
       ladeKonto();
     } catch (e) {
       ev.target.checked = !an;
@@ -1006,7 +1017,7 @@
     const ich = zustand.einstellungen.ich;
     const vs = k ? vorschlaege().sort((a, b) => ((b.von === ich || b.an === ich) - (a.von === ich || a.an === ich))) : [];
     $('ausgleich-vorschlaege').replaceChildren(...(vs.length ? [el('div', { class: 'vorschlaege' },
-      el('p', { class: 'klein-titel' }, 'Vorschläge (möglichst wenige Zahlungen) – antippen zum Übernehmen:'),
+      el('p', { class: 'klein-titel' }, 'Vorschläge – antippen zum Übernehmen:'),
       ...vs.map(z => el('button', { type: 'button', class: 'vorschlag-knopf' + (z.von === ich || z.an === ich ? ' meins' : ''),
         onclick: () => { ausgleich.von = [z.von]; ausgleich.an = [z.an]; $('ausgleich-betrag').value = (z.cent / 100).toFixed(2).replace('.', ','); zeichneAusgleich(); } },
         el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent)))))] : []));
@@ -1051,6 +1062,7 @@
     status('ausgleich-status', '');
     $('ausgleich-speichern').disabled = false;
     zeichneAusgleich();
+    if (zustand.konto) zeichneVereinfachen();
     zeige('ausgleich');
   }
   $('ausgleich-oeffnen').addEventListener('click', () => oeffneAusgleich(null));

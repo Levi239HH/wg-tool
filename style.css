@@ -366,3 +366,14 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .wisch-pfeil.bereit { background: var(--gruen); color: #fff; }
 
 .nach-speichern { margin-top: 10px; }
+
+/* ---------- Version 4.2: beide Ausgleich-Möglichkeiten im Vergleich ---------- */
+.varianten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.variante { border: 1px solid var(--linie); border-radius: 12px; padding: 10px; min-width: 0; }
+.variante.aktiv { border-color: var(--gruen); background: var(--gruen-hell); }
+.variante-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; }
+.aktiv-marke { font-size: 11px; font-weight: 700; color: #fff; background: var(--gruen); border-radius: 6px; padding: 1px 6px; }
+.variante .zeilen-liste li { font-size: 14px; padding: 5px 0; flex-wrap: wrap; gap: 2px 8px; }
+.variante .klein-hinweis { margin: 2px 0 4px; }
+#ansicht-ausgleich .schalter { margin-top: 0; }
+.variante .klein-hinweis { color: var(--grau); }

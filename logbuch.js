@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.2', datum: '28.11.2026', punkte: [
+    'Finanzen: „So wird ausgeglichen“ zeigt jetzt beide Möglichkeiten nebeneinander – pro Person und vereinfacht – mit Anzahl der Zahlungen.',
+    'Der Schalter „Gruppenschulden vereinfachen“ ist jetzt unter „Kontostand ausgleichen“.'
+  ] },
   { version: '4.1', datum: '28.11.2026', punkte: [
     'Nach dem Speichern eines Bons: Knöpfe „Zur Startseite“ und „Weiteren Bon scannen“.',
     '„Text kopieren“ (für Splitwise) ist weg – brauchen wir nicht mehr.'
