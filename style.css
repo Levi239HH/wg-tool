@@ -351,3 +351,7 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .monat-tabelle span:nth-child(3n+2), .monat-tabelle span:nth-child(3n) { text-align: right; }
 .monat-tabelle .kopf { font-size: 12px; color: var(--grau); font-weight: 600; }
 .monat-tabelle .ich { font-weight: 700; }
+
+/* ---------- Version 3.7: Hinweis auf neue Version ---------- */
+.update-hinweis { display: block; width: calc(100% - 32px); max-width: 604px; margin: 4px auto 0; padding: 12px 14px; border: 0; border-radius: 12px;
+  background: var(--pflaume-dunkel); color: #fff; font-size: 15px; font-weight: 600; text-align: left; }

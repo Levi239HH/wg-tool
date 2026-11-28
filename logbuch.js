@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.7', datum: '28.11.2026', punkte: [
+    'Updates ohne Neuinstallieren: Gibt es eine neue Version, erscheint oben „Neue Version – tippen zum Aktualisieren“.'
+  ] },
   { version: '3.6', datum: '28.11.2026', punkte: [
     'Bon einlesen: „PFAND 0,25 EURO“ wird richtig erkannt – das Pfand steht direkt unter dem Artikel und die Preise danach verrutschen nicht mehr.',
     'Mengenzeilen wie „2 Stk x 1,29“ gehören jetzt zum Artikel darüber und werden nicht mehr als eigene Zeile angezeigt.'

@@ -1516,5 +1516,26 @@
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // iPhone holt die App vom Home-Bildschirm oft nur aus dem Hintergrund, ohne neu zu laden.
+  // Darum beim Öffnen prüfen, ob es eine neuere Version gibt, und einen Knopf zum Aktualisieren zeigen.
+  async function pruefeUpdate() {
+    try {
+      const r = await fetch('logbuch.js?pruefen=' + Date.now(), { cache: 'no-store' });
+      const m = (await r.text()).match(/version:\s*'([^']+)'/);
+      const neu = m && m[1];
+      if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return;
+      $('update-hinweis').textContent = '✨ Neue Version ' + neu + ' – tippen zum Aktualisieren';
+      $('update-hinweis').hidden = false;
+    } catch (e) { /* offline – egal */ }
+  }
+  $('update-hinweis').addEventListener('click', () => {
+    if (!$('ansicht-bon').hidden) sichereEntwurf();   // angefangener Bon bleibt als Entwurf erhalten
+    const neuLaden = () => location.reload();
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(r => r ? r.update().finally(neuLaden) : neuLaden()).catch(neuLaden);
+    } else neuLaden();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefeUpdate(); });
+  pruefeUpdate();
   if (eingerichtet()) zeigeStart(); else zeigeEinrichtung();
 })();
