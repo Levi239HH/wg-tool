@@ -3,29 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WG Tool</title>
-  <meta name="theme-color" content="#2f6b4f">
+  <title>Die Stressi's</title>
+  <meta name="theme-color" content="#f2eff5">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="WG Tool">
+  <meta name="apple-mobile-web-app-title" content="Stressi's">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
   <header class="leiste">
-    <button id="zurueck" class="text-knopf" hidden aria-label="Zurück">‹ Zurück</button>
-    <h1>WG Tool</h1>
-    <button id="einstellungen-knopf" class="text-knopf" aria-label="Einstellungen">⚙︎</button>
+    <div class="kopf-links">
+      <button id="zurueck" class="text-knopf" hidden aria-label="Zurück">‹ Zurück</button>
+      <div class="titel-zeile"><h1 id="seiten-titel">Die Stressi's</h1><button id="info-knopf" class="info-knopf" aria-label="Was kann ich hier machen?" aria-expanded="false">i</button></div>
+      <p id="unter-titel" class="unter-titel"></p>
+    </div>
+    <button id="einstellungen-knopf" class="rund-knopf" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"></path></svg></button>
   </header>
+  <div id="info-box" class="info-box" hidden><span id="info-text"></span><button id="info-zu" class="info-zu" aria-label="Erklärung schließen">×</button></div>
 
   <main>
     <!-- Einrichtung -->
     <section id="ansicht-einrichtung" class="ansicht" hidden>
       <div class="karte">
-        <h2>Einstellungen</h2>
+        <h2>Dieses Handy</h2>
         <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi.</p>
         <div class="feld">Wer bist du?<div id="ich-auswahl" class="chips"></div></div>
         <label class="feld">Link zur WG Einkaufsliste
@@ -46,33 +52,40 @@
       </div>
       <button id="einrichtung-speichern" class="haupt">Speichern</button>
       <p id="einrichtung-status" class="status"></p>
+      <div class="karte liste-karte" id="mehr-karte">
+        <button id="logbuch-oeffnen" class="zeilen-knopf">Was ist neu? <span id="app-version" class="klein"></span><span class="pfeil">›</span></button>
+        <button id="feedback-oeffnen" class="zeilen-knopf">Idee oder Problem melden<span class="pfeil">›</span></button>
+      </div>
     </section>
 
-    <!-- Start -->
+    <!-- Start: Dashboard -->
     <section id="ansicht-start" class="ansicht" hidden>
-      <button id="neuer-bon" class="haupt gross">📷 Neuer Bon</button>
-      <div class="karte konto-karte">
-        <div class="konto-kopf"><h2>Kontostand</h2><button id="konto-oeffnen" class="text-knopf">Verlauf ›</button></div>
-        <div id="kontostand"><p class="status">Lade …</p></div>
-        <button id="protokoll-hinweis" class="protokoll-hinweis" hidden></button>
-        <div class="reihe">
-          <button id="ausgleich-oeffnen" class="zweit">💸 Ausgleich</button>
-          <button id="ausgabe-oeffnen" class="zweit">➕ Ausgabe ohne Bon</button>
-        </div>
+      <div class="karte fuer-dich">
+        <h2>Für dich</h2>
+        <div id="fuer-dich"></div>
+        <ul id="entwuerfe" class="liste"></ul>
+        <button id="neu-hinweis" class="neu-hinweis" hidden></button>
       </div>
-      <h2 id="entwuerfe-titel" hidden>Entwürfe</h2>
-      <ul id="entwuerfe" class="liste"></ul>
-      <button id="neu-hinweis" class="neu-hinweis" hidden></button>
-      <h2>Zuletzt eingetragen</h2>
-      <p id="verlauf-status" class="status"></p>
-      <ul id="verlauf" class="liste"></ul>
-      <div class="fuss-links">
-        <button id="feedback-oeffnen" class="zweit">💬 Idee oder Problem melden</button>
-        <button id="logbuch-oeffnen" class="text-knopf">Was ist neu? <span id="app-version"></span></button>
+      <button id="neuer-bon" class="scan-knopf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"></path></svg>Bon scannen</button>
+      <div class="karte">
+        <div class="karten-kopf"><h2>Einkaufsliste</h2><button class="text-knopf" data-tab="einkauf">Einkauf ›</button></div>
+        <p class="hinweis">Kommt mit dem nächsten Update.</p>
+      </div>
+      <button id="kontostand-karte" class="karte karte-knopf">
+        <span class="karten-kopf"><span class="h2">Kontostand</span><span class="text-knopf">Finanzen ›</span></span>
+        <span id="kontostand-kompakt"><span class="status">Lade …</span></span>
+      </button>
+      <div class="karte">
+        <div class="karten-kopf"><h2>Diese Woche</h2><button class="text-knopf" data-tab="haushalt">Haushalt ›</button></div>
+        <p class="hinweis">Termine und Abwesenheiten kommen mit dem Haushalt-Update.</p>
+      </div>
+      <div class="karte">
+        <div class="karten-kopf"><h2>Neues von den anderen</h2><button id="neues-alle" class="text-knopf">Alle ›</button></div>
+        <ul id="neues" class="zeilen-liste"></ul>
       </div>
     </section>
 
-    <!-- Konto: Vorschlag und Verlauf -->
+    <!-- Finanzen -->
     <section id="ansicht-konto" class="ansicht" hidden>
       <div id="startstand-karte" class="karte" hidden>
         <h2>Startstand aus Splitwise</h2>
@@ -83,9 +96,18 @@
         <p id="startstand-status" class="status"></p>
       </div>
       <div class="karte">
-        <h2>Stand pro Person</h2>
+        <h2>Kontostand</h2>
+        <div id="kontostand"><p class="status">Lade …</p></div>
+      </div>
+      <div class="karte">
+        <h2>Gesamtbilanz pro Person</h2>
         <div id="pro-person"></div>
       </div>
+      <div class="reihe">
+        <button id="neuer-bon-2" class="haupt flieder">Bon scannen</button>
+        <button id="ausgabe-oeffnen" class="zweit">Ausgabe ohne Bon</button>
+      </div>
+      <button id="ausgleich-oeffnen" class="zweit hell">Kontostand ausgleichen ›</button>
       <div class="karte">
         <h2>So wird ausgeglichen</h2>
         <label class="schalter"><input type="checkbox" id="vereinfachen"><span>Gruppenschulden vereinfachen</span></label>
@@ -93,15 +115,43 @@
         <p class="hinweis">Antippen trägt die Zahlung ein.</p>
         <ul id="vorschlag" class="liste"></ul>
       </div>
-      <button id="protokoll-oeffnen" class="zweit breit">📜 Protokoll: alle Änderungen am Kontostand</button>
-      <h2>Verlauf</h2>
+      <div class="karte liste-karte">
+        <button id="verlauf-oeffnen" class="zeilen-knopf">Verlauf<span class="pfeil">›</span></button>
+        <button id="protokoll-oeffnen" class="zeilen-knopf">Protokoll <span id="protokoll-neu" class="neu-marke" hidden></span><span class="pfeil">›</span></button>
+        <button id="bons-oeffnen" class="zeilen-knopf">Bons<span class="pfeil">›</span></button>
+      </div>
+    </section>
+
+    <!-- Verlauf -->
+    <section id="ansicht-verlauf" class="ansicht" hidden>
       <div id="verlauf-filter" class="chips"></div>
       <ul id="buchungen" class="liste"></ul>
     </section>
 
+    <!-- Bons -->
+    <section id="ansicht-bons" class="ansicht" hidden>
+      <p id="verlauf-status" class="status"></p>
+      <ul id="verlauf" class="liste"></ul>
+    </section>
+
+    <!-- Einkauf -->
+    <section id="ansicht-einkauf" class="ansicht" hidden>
+      <div class="karte">
+        <h2>Einkaufsliste</h2>
+        <p class="hinweis">Kommt mit dem nächsten Update: gemeinsame Liste „Fehlt“ und „Erledigt“, „Schnell hinzufügen“ für gemeinsame Sachen, automatisches Abhaken beim Bon-Scannen – und eine private Liste nur für dich.</p>
+      </div>
+    </section>
+
+    <!-- Haushalt -->
+    <section id="ansicht-haushalt" class="ansicht" hidden>
+      <div class="karte">
+        <h2>Haushalt</h2>
+        <p class="hinweis">Kommt bald: Hinweise ohne Datum, Kalender als Liste und Monat, Abwesenheiten und „Wer ist zu Hause?“ bei Terminen. Den Putzplan planen wir gemeinsam.</p>
+      </div>
+    </section>
+
     <!-- Protokoll -->
     <section id="ansicht-protokoll" class="ansicht" hidden>
-      <h2>Protokoll</h2>
       <p class="hinweis">Jede Änderung am Kontostand, neueste oben – mit Stand vorher und nachher. „Neu“ markiert Änderungen von anderen seit deinem letzten Blick.</p>
       <ul id="protokoll-liste" class="liste"></ul>
     </section>
@@ -109,16 +159,15 @@
     <!-- Ausgleich -->
     <section id="ansicht-ausgleich" class="ansicht" hidden>
       <div class="karte">
-        <h2>Ausgleich eintragen</h2>
-        <p class="hinweis">Jemand hat einer anderen Person Geld gegeben – ganz oder als Teilbetrag.</p>
+        <p class="hinweis">Hier zahlst du zurück – direkt mit PayPal – oder trägst ein, was bar oder per Überweisung gezahlt wird. Ganz oder als Teilbetrag. Der Kontostand stimmt danach sofort für alle.</p>
         <div id="ausgleich-vorschlaege"></div>
-        <div class="feld">Wer hat gezahlt?<div id="ausgleich-von" class="chips"></div></div>
+        <div class="feld">Wer zahlt?<div id="ausgleich-von" class="chips"></div></div>
         <div class="feld">An wen?<div id="ausgleich-an" class="chips"></div></div>
         <div id="ausgleich-hinweis"></div>
         <label class="feld">Betrag (€) – auch Teilbeträge möglich<input id="ausgleich-betrag" type="text" inputmode="decimal" placeholder="0,00"></label>
         <div id="ausgleich-empfaenger"></div>
         <label class="feld">Notiz (optional)<input id="ausgleich-notiz" type="text" placeholder="z. B. PayPal, bar"></label>
-        <button id="ausgleich-speichern" class="haupt">Eintragen</button>
+        <button id="ausgleich-speichern" class="haupt">Bezahlt – speichern</button>
         <p id="ausgleich-status" class="status"></p>
       </div>
     </section>
@@ -141,7 +190,6 @@
 
     <!-- Logbuch -->
     <section id="ansicht-logbuch" class="ansicht" hidden>
-      <h2>Was ist neu?</h2>
       <div id="logbuch"></div>
     </section>
 
@@ -229,9 +277,16 @@
     </section>
   </main>
 
+  <nav id="navigation" class="navigation" aria-label="Bereiche" hidden>
+    <button data-tab="start"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>Start</button>
+    <button data-tab="konto"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg>Finanzen</button>
+    <button data-tab="einkauf"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 7h15l-2 9H8L6 3H3"></path><circle cx="9" cy="20" r="1.3"></circle><circle cx="18" cy="20" r="1.3"></circle></svg>Einkauf</button>
+    <button data-tab="haushalt"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Haushalt</button>
+  </nav>
+
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=18"></script>
-  <script src="logic.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="logbuch.js?v=19"></script>
+  <script src="logic.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

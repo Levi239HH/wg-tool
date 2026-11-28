@@ -1,16 +1,29 @@
 {
-  "name": "WG Tool",
-  "short_name": "WG Tool",
-  "description": "Kassenbons fotografieren, gemeinsame Einkäufe ausrechnen und für Splitwise aufteilen.",
+  "name": "Die Stressi's",
+  "short_name": "Stressi's",
+  "description": "WG-App der Stressi's: Bons scannen, Kontostand, Einkauf und Haushalt.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf9f6",
-  "theme_color": "#2f6b4f",
+  "background_color": "#f2eff5",
+  "theme_color": "#f2eff5",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

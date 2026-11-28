@@ -1,5 +1,13 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '3.0', datum: '28.11.2026', punkte: [
+    'Neuer Look und neuer Name: Die Stressi\'s – dezent in Flieder und Pflaume.',
+    'Neu: Leiste unten mit Start, Finanzen, Einkauf und Haushalt.',
+    'Die Startseite ist jetzt ein Überblick: Für dich, Bon scannen, Kontostand und Neues von den anderen.',
+    'Finanzen: Kontostand, Gesamtbilanz pro Person, Kontostand ausgleichen, Verlauf, Protokoll und Bons an einem Ort.',
+    'Neu: das kleine „i“ neben jedem Seitentitel erklärt, was du dort machen kannst. Einstellungen oben rechts auf der Startseite.',
+    'Einkauf und Haushalt haben schon ihren Platz – die Funktionen kommen mit den nächsten Updates.'
+  ] },
   { version: '2.1', datum: '28.11.2026', punkte: [
     'Neu: „Gruppenschulden vereinfachen“ unter Kontostand → So wird ausgeglichen. Aus: Jede Person zahlt direkt an die, der sie etwas schuldet. An: möglichst wenige Zahlungen. Gilt für alle in der WG.',
     'Neu: Protokoll – jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',

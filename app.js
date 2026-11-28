@@ -52,11 +52,61 @@
   }
 
   // ---------- Ansichten ----------
+  // Vier Bereiche unten (Start · Finanzen · Einkauf · Haushalt), Unterseiten mit „Zurück“
+  const BEREICHE = ['start', 'konto', 'einkauf', 'haushalt'];
+  const ELTERN = { protokoll: 'konto', verlauf: 'konto', bons: 'konto', ausgleich: 'konto', ausgabe: 'konto',
+    logbuch: 'einrichtung', feedback: 'einrichtung', bon: 'start', einrichtung: 'start' };
+  const TITEL = { start: "Die Stressi's", konto: 'Finanzen', einkauf: 'Einkauf', haushalt: 'Haushalt', einrichtung: 'Einstellungen',
+    protokoll: 'Protokoll', verlauf: 'Verlauf', bons: 'Bons', ausgleich: 'Kontostand ausgleichen', ausgabe: 'Ausgabe ohne Bon',
+    logbuch: 'Was ist neu?', feedback: 'Idee oder Problem melden', bon: 'Bon scannen' };
+  const INFO = {
+    start: 'Dein Überblick: was gerade für dich ansteht, dein Kontostand und was die anderen Neues eingetragen haben. Einkaufsliste und Termine kommen mit den nächsten Updates.',
+    konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. Mit „Kontostand ausgleichen“ zahlst du zurück oder trägst eine Zahlung ein.',
+    einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt – beim Bon-Scannen wird Gekauftes automatisch abgehakt. Kommt mit dem nächsten Update.',
+    haushalt: 'Termine, Abwesenheiten und Hinweise ohne Datum. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Kommt bald.',
+    protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
+    verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
+    ausgleich: 'Zahl zurück oder trag eine Zahlung ein. Danach stimmt der Kontostand sofort für alle.',
+    bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht.'
+  };
+  let aktuelleAnsicht = 'start';
   function zeige(name) {
+    aktuelleAnsicht = name;
     for (const s of document.querySelectorAll('.ansicht')) s.hidden = s.id !== 'ansicht-' + name;
-    $('zurueck').hidden = name === 'start' || (name === 'einrichtung' && !eingerichtet());
+    $('zurueck').hidden = BEREICHE.includes(name) || (name === 'einrichtung' && !eingerichtet());
+    $('seiten-titel').textContent = TITEL[name] || '';
+    const start = name === 'start';
+    $('unter-titel').hidden = !start;
+    if (start) $('unter-titel').textContent = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })
+      + (zustand.einstellungen.ich ? ' · Hallo ' + zustand.einstellungen.ich : '');
+    $('einstellungen-knopf').hidden = !start;
+    $('info-knopf').hidden = !INFO[name];
+    zeigeInfo(false);
+    let bereich = name;
+    while (!BEREICHE.includes(bereich) && ELTERN[bereich]) bereich = ELTERN[bereich];
+    $('navigation').hidden = !eingerichtet() || name === 'bon';
+    for (const k of $('navigation').querySelectorAll('button')) {
+      const an = k.dataset.tab === bereich;
+      k.classList.toggle('an', an);
+      if (an) k.setAttribute('aria-current', 'page'); else k.removeAttribute('aria-current');
+    }
     window.scrollTo(0, 0);
   }
+  function zeigeInfo(an) {
+    $('info-box').hidden = !an;
+    $('info-knopf').classList.toggle('an', an);
+    $('info-knopf').setAttribute('aria-expanded', String(an));
+    if (an) $('info-text').textContent = INFO[aktuelleAnsicht] || '';
+  }
+  $('info-knopf').addEventListener('click', () => zeigeInfo($('info-box').hidden));
+  $('info-zu').addEventListener('click', () => zeigeInfo(false));
+  function oeffneBereich(tab) {
+    if (tab === 'start') zeigeStart();
+    else if (tab === 'konto') zeigeFinanzen();
+    else zeige(tab);
+  }
+  for (const k of document.querySelectorAll('[data-tab]')) k.addEventListener('click', () => oeffneBereich(k.dataset.tab));
+  function zeigeFinanzen() { zeige('konto'); if (zustand.konto) zeichneKonto(); ladeKonto(); }
   function eingerichtet() { return !!(zustand.einstellungen.url && zustand.einstellungen.ich); }
 
   function chips(container, werte, ausgewaehlt, mehrfach, beiAenderung) {
@@ -135,9 +185,12 @@
     zeichneEntwuerfe();
     zeigeNeuHinweis();
     ladeKonto();
+    ladeProdukte().catch(() => {});
+    ladeBons();
+  }
+  async function ladeBons() {
     status('verlauf-status', 'Lade …');
     try {
-      ladeProdukte().catch(() => {});
       const j = await hole('bons&limit=20');
       zustand.verlauf = j.bons;
       zeichneVerlauf();
@@ -170,7 +223,6 @@
   }
   function zeichneEntwuerfe() {
     const liste = Object.values(ladeEntwuerfe()).sort((a, b) => b.geaendert - a.geaendert);
-    $('entwuerfe-titel').hidden = !liste.length;
     $('entwuerfe').replaceChildren(...liste.map(d => {
       const r = WG.rechne(d.eintraege, d.geteilt, d.bonusCent);
       const zeit = new Date(d.geaendert).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -181,6 +233,7 @@
         el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Entwurf löschen',
           onclick: () => { if (confirm('Entwurf „' + (d.laden || 'Bon') + '“ löschen?')) { loescheEntwurf(d.id); zeichneEntwuerfe(); } } }, '×'));
     }));
+    zeichneFuerDich();
   }
   function oeffneEntwurf(id) {
     const d = ladeEntwuerfe()[id];
@@ -593,7 +646,7 @@
         const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return { ...b, salden: c }; }));
       if (lade(PROTOKOLL_GESEHEN) == null) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
       zeichneKontostand();
-      if (!$('ansicht-konto').hidden) zeichneKonto();
+      if (!$('ansicht-konto').hidden || !$('ansicht-verlauf').hidden) zeichneKonto();
     } catch (e) {
       $('kontostand').replaceChildren(el('p', { class: 'status fehler' }, 'Kontostand nicht erreichbar: ' + e.message));
     }
@@ -636,22 +689,57 @@
     const ich = zustand.einstellungen.ich;
     const ohneStart = !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert);
     const meine = paarZeilen(ich);
+    // Finanzen: insgesamt + wer wem
     $('kontostand').replaceChildren(
-      ...(WG.PERSONEN.includes(ich) ? [el('div', { class: 'saldo-gesamt' }, insgesamtText(ich, k.salden[ich])),
+      ...(WG.PERSONEN.includes(ich) ? [el('div', { class: 'saldo-gesamt gross' }, insgesamtText(ich, k.salden[ich])),
         ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : [])] : []),
-      ...WG.PERSONEN.filter(p => p !== ich).map(p => el('div', { class: 'saldo' }, el('span', {}, p), saldoText(k.salden[p]))),
-      ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeige('konto'); zeichneKonto(); } }, '➜ Startstand aus Splitwise eintragen')] : []));
+      ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => $('startstand-karte').scrollIntoView({ behavior: 'smooth' }) }, '➜ Startstand aus Splitwise eintragen')] : []));
+    // Start: kompakt
+    const c = k.salden[ich] || 0;
+    $('kontostand-kompakt').replaceChildren(
+      el('span', { class: 'kompakt-betrag ' + (c > 0 ? 'plus' : c < 0 ? 'minus' : '') },
+        c > 0 ? 'Du bekommst ' + WG.euro(c) + ' zurück' : c < 0 ? 'Du schuldest ' + WG.euro(-c) : 'Alles ausgeglichen'),
+      meine.length ? el('span', { class: 'klein' }, meine.map(li => li.textContent).join(' · ')) : null);
     const neu = neueEreignisse().length;
-    $('protokoll-hinweis').hidden = !neu;
-    $('protokoll-hinweis').textContent = '🔔 ' + neu + (neu === 1 ? ' neue Änderung' : ' neue Änderungen') + ' am Kontostand – ansehen ›';
+    $('protokoll-neu').hidden = !neu;
+    $('protokoll-neu').textContent = neu + ' neu';
+    zeichneNeues();
+    zeichneFuerDich();
   }
+  // Gesamtbilanz pro Person: bekommt / schuldet
   function zeichneProPerson() {
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
     const reihe = [ich, ...WG.PERSONEN.filter(p => p !== ich)].filter(p => WG.PERSONEN.includes(p));
-    $('pro-person').replaceChildren(...reihe.map(p => el('div', { class: 'person-stand' + (p === ich ? ' ich' : '') },
-      el('div', { class: 'saldo-gesamt' }, insgesamtText(p, k.salden[p])),
-      el('ul', { class: 'paar-liste' }, ...paarZeilen(p)))));
+    $('pro-person').replaceChildren(...reihe.map(p => el('div', { class: 'saldo' + (p === ich ? ' ich' : '') }, el('span', {}, p), saldoText(k.salden[p]))));
+  }
+  // Neues von den anderen: die letzten Änderungen am Kontostand, die jemand anderes gemacht hat
+  function zeichneNeues() {
+    const k = zustand.konto;
+    const ich = zustand.einstellungen.ich;
+    const neu = new Set(neueEreignisse().map(e => e.id));
+    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e) && werHatsGemacht(e) !== ich).slice(0, 3);
+    $('neues').replaceChildren(...(liste.length ? liste.map(e => {
+      const wer = werHatsGemacht(e);
+      const b = e.b;
+      const text = e.art === 'storno' ? wer + ' hat „' + (b.beschreibung || b.art) + '“ storniert'
+        : b.art === 'Einstellung' ? wer + ': ' + b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet')
+        : wer + ': ' + (b.beschreibung || b.art);
+      const fuerMich = e.aenderung[ich] || 0;
+      const wann = e.art === 'storno' ? (String(b.storniert).match(/\d{1,2}\.\d{1,2}\.\d{4}/) || [''])[0] : String(b.erstellt || b.datum || '').split(' ')[0];
+      return el('li', { class: neu.has(e.id) ? 'neu' : '' },
+        el('span', {}, neu.has(e.id) ? el('span', { class: 'punkt', 'aria-label': 'neu' }) : null, text),
+        el('span', { class: 'klein' }, (fuerMich ? (fuerMich > 0 ? '+' : '') + WG.euro(fuerMich) + ' · ' : '') + wann));
+    }) : [el('li', { class: 'leer' }, 'Noch nichts Neues von den anderen.')]));
+  }
+  // Für dich: was gerade ansteht (Entwürfe und Logbuch-Hinweis stehen darunter)
+  function zeichneFuerDich() {
+    const k = zustand.konto;
+    const punkte = [];
+    if (k && !k.buchungen.some(b => b.art === 'Startstand' && !b.storniert))
+      punkte.push(el('button', { type: 'button', class: 'fuer-dich-zeile', onclick: zeigeFinanzen }, 'Startstand aus Splitwise eintragen ›'));
+    const nichts = !punkte.length && !$('entwuerfe').childElementCount && $('neu-hinweis').hidden;
+    $('fuer-dich').replaceChildren(...punkte, ...(nichts ? [el('p', { class: 'fuer-dich-leer' }, 'Alles erledigt ✓ – gerade steht nichts für dich an.')] : []));
   }
 
   let verlaufFilter = 'Alle';
@@ -757,7 +845,11 @@
     try { await sende({ action: 'storno', id: b.id, von: zustand.einstellungen.ich }); await ladeKonto(); }
     catch (e) { alert('Nicht storniert: ' + e.message); }
   }
-  $('konto-oeffnen').addEventListener('click', () => { zeige('konto'); zeichneKonto(); ladeKonto(); });
+  $('kontostand-karte').addEventListener('click', zeigeFinanzen);
+  $('neuer-bon-2').addEventListener('click', () => neuerBon());
+  $('verlauf-oeffnen').addEventListener('click', () => { zeige('verlauf'); zeichneKonto(); });
+  $('bons-oeffnen').addEventListener('click', () => { zeige('bons'); ladeBons(); });
+  $('neues-alle').addEventListener('click', () => oeffneProtokoll());
 
   // ---------- Gruppenschulden vereinfachen ----------
   function zeichneVereinfachen() {
@@ -823,7 +915,6 @@
     if (zustand.konto && zustand.konto.protokoll) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
     zeichneKontostand();
   }
-  $('protokoll-hinweis').addEventListener('click', oeffneProtokoll);
   $('protokoll-oeffnen').addEventListener('click', oeffneProtokoll);
 
 
@@ -964,6 +1055,7 @@
     const neu = LOGBUCH.filter(l => vergleicheVersion(l.version, gesehen) > 0);
     h.hidden = !neu.length;
     if (neu.length) h.textContent = '✨ Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
+    zeichneFuerDich();
   }
   function vergleicheVersion(a, b) {
     const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
@@ -1015,7 +1107,8 @@
   $('einstellungen-knopf').addEventListener('click', zeigeEinrichtung);
   $('zurueck').addEventListener('click', () => {
     if (!$('ansicht-bon').hidden) sichereEntwurf(); // angefangene Bons bleiben als Entwurf erhalten
-    zeigeStart();
+    const ziel = ELTERN[aktuelleAnsicht] || 'start';
+    if (ziel === 'einrichtung') zeigeEinrichtung(); else oeffneBereich(ziel);
   });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
