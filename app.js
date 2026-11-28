@@ -352,6 +352,9 @@
         onchange: (ev) => { const c = WG.zuCent(ev.target.value); e.cent = isNaN(c) ? 0 : c; e.hinweis = ''; zeichnePositionen(); zeichneErgebnis(); } });
       const weg = el('button', { type: 'button', class: 'pos-weg', 'aria-label': 'Zeile löschen',
         onclick: () => {
+          const index = b.eintraege.indexOf(e);
+          const kinder = b.eintraege.filter(x => x.gehoertZu === e.id).map(x => ({ id: x.id, art: x.art }));
+          (b.geloescht = b.geloescht || []).push({ eintrag: e, index, kinder });
           b.eintraege = b.eintraege.filter(x => x !== e);
           b.eintraege.filter(x => x.gehoertZu === e.id).forEach(x => {
             x.gehoertZu = null; x.art = 'artikel'; WG.aktualisiereZuordnung(x, zustand.produkte);
@@ -391,6 +394,28 @@
       return li;
     });
     $('positionen').replaceChildren(...liste);
+    zeichneGeloeschte();
+  }
+
+  /** Gelöschte Zeilen dieses Bons – mit „Wiederherstellen“ an der alten Stelle. */
+  function zeichneGeloeschte() {
+    const b = zustand.bon;
+    const g = (b && b.geloescht) || [];
+    const box = $('geloescht');
+    box.hidden = !g.length;
+    if (!g.length) return box.replaceChildren();
+    box.replaceChildren(el('summary', {}, 'Gelöschte Zeilen (' + g.length + ')'),
+      ...g.slice().reverse().map(d => el('div', { class: 'geloescht-zeile' },
+        el('span', {}, d.eintrag.text || 'Zeile'), el('span', {}, WG.euro(d.eintrag.cent)),
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => {
+          b.geloescht = b.geloescht.filter(x => x !== d);
+          b.eintraege.splice(Math.min(d.index, b.eintraege.length), 0, d.eintrag);
+          for (const k of d.kinder) {
+            const x = b.eintraege.find(y => y.id === k.id);
+            if (x) { x.gehoertZu = d.eintrag.id; x.art = k.art; }
+          }
+          zeichnePositionen(); zeichneErgebnis();
+        } }, 'Wiederherstellen'))));
   }
 
   /** Kleine Auswahl, mit wem dieser eine Artikel geteilt wird (Standard: wie beim Bon). */
