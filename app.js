@@ -172,7 +172,7 @@
   let profilWeg = [];
   function eigenesProfil(name) {
     const p = (zustand.konto && zustand.konto.profile && zustand.konto.profile[name]) || {};
-    return Object.assign({ weg: '', paypal: '', iban: '', notfallName: '', notfallWer: '', notfallTel: '', geburtstag: '' }, p);
+    return Object.assign({ weg: '', paypal: '', iban: '', notfallName: '', notfallWer: '', notfallTel: '', notfall2Name: '', notfall2Wer: '', notfall2Tel: '', geburtstag: '' }, p);
   }
   function zeichneProfilWeg() {
     chips($('profil-weg'), WEGE, profilWeg, false, (n) => { profilWeg = n; zeichneProfilWeg(); });
@@ -186,6 +186,8 @@
       profilWeg = p.weg ? [p.weg] : [];
       $('profil-paypal').value = p.paypal; $('profil-iban').value = p.iban;
       $('notfall-name').value = p.notfallName || ''; $('notfall-wer').value = p.notfallWer || ''; $('notfall-tel').value = p.notfallTel || '';
+      $('notfall2-name').value = p.notfall2Name || ''; $('notfall2-wer').value = p.notfall2Wer || ''; $('notfall2-tel').value = p.notfall2Tel || '';
+      $('notfall2-bereich').open = !!(p.notfall2Name || p.notfall2Tel);
       $('profil-geburtstag').value = WG.keyZuIso(WG.tagKey(p.geburtstag));
       zeichneProfilWeg();
     };
@@ -223,14 +225,15 @@
         const gb = $('profil-geburtstag').value;
         const neu = { name: zustand.einstellungen.ich, weg: profilWeg[0] || '', paypal: $('profil-paypal').value.trim(), iban: $('profil-iban').value.trim(),
           notfallName: $('notfall-name').value.trim(), notfallWer: $('notfall-wer').value.trim(), notfallTel: $('notfall-tel').value.trim(),
+          notfall2Name: $('notfall2-name').value.trim(), notfall2Wer: $('notfall2-wer').value.trim(), notfall2Tel: $('notfall2-tel').value.trim(),
           geburtstag: gb ? WG.keyZuDatum(WG.tagKey(gb)) : '' };
         const alt = eigenesProfil(neu.name);
         if (Object.keys(neu).some(k => k !== 'name' && neu[k] !== (alt[k] || ''))) {
           try {
             const j = await sende({ action: 'profil', profil: neu });
             const zurueck = j.profile && j.profile[neu.name];
-            if (zurueck && !('notfallTel' in zurueck) && (neu.notfallName || neu.notfallTel || neu.geburtstag))
-              throw new Error('Notfallkontakt und Geburtstag brauchen das neue Apps Script (4.5) – bitte Levi Bescheid geben');
+            if (zurueck && ((!('notfallTel' in zurueck) && (neu.notfallName || neu.notfallTel || neu.geburtstag)) || (!('notfall2Tel' in zurueck) && (neu.notfall2Name || neu.notfall2Tel))))
+              throw new Error('Notfallkontakte und Geburtstag brauchen das neue Apps Script (4.5.1) – bitte Levi Bescheid geben');
             if (zustand.konto && j.profile) { zustand.konto.profile = j.profile; zeichneHaushalt(); }
             profilText = ' · Profil gespeichert';
           } catch (e) { status('einrichtung-status', 'Verbunden, aber Profil nicht gespeichert: ' + e.message, 'fehler'); return; }
@@ -1716,15 +1719,17 @@
     const ich = zustand.einstellungen.ich;
     const zeilen = WG.PERSONEN.map(p => {
       const n = eigenesProfil(p);
-      const wer = n.notfallName ? n.notfallName + (n.notfallWer ? ' (' + n.notfallWer + ')' : '') : '';
-      return el('div', { class: 'notfall-zeile' }, el('strong', {}, p + ': '),
-        n.notfallTel ? [wer ? wer + ' · ' : '', el('a', { href: 'tel:' + n.notfallTel.replace(/[^\d+]/g, '') }, n.notfallTel)]
-          : [el('span', { class: 'klein' }, 'noch nicht eingetragen'),
+      const kontakt = (name, wer, tel) => el('div', { class: 'notfall-kontakt' }, name ? name + (wer ? ' (' + wer + ')' : '') + ' · ' : '',
+        el('a', { href: 'tel:' + tel.replace(/[^\d+]/g, '') }, tel));
+      const kontakte = [n.notfallTel ? kontakt(n.notfallName, n.notfallWer, n.notfallTel) : null, n.notfall2Tel ? kontakt(n.notfall2Name, n.notfall2Wer, n.notfall2Tel) : null].filter(Boolean);
+      return el('div', { class: 'notfall-zeile' }, el('strong', {}, p + ':'),
+        kontakte.length ? kontakte
+          : [' ', el('span', { class: 'klein' }, 'noch nicht eingetragen'),
              p === ich ? el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeigeEinrichtung(); $('ich-karte').open = true; setTimeout(() => $('notfall-name').focus(), 100); } }, ' Jetzt eintragen ›') : null]);
     });
     return el('li', { class: 'info-zeile notfall' }, el('details', {}, el('summary', {}, '🆘 Notfallkontakte'),
       el('div', { class: 'info-inhalt' }, ...zeilen),
-      el('p', { class: 'klein-hinweis' }, 'Jede:r trägt den eigenen unter Einstellungen → Ich ein.')));
+      el('p', { class: 'klein-hinweis' }, 'Jede:r trägt die eigenen (bis zu zwei) unter Einstellungen → Ich ein.')));
   }
   function geburtstageZwischen(von, bis) { return zustand.konto ? WG.geburtstage(zustand.konto.profile, von, bis) : []; }
   function geburtstagText(g) { return g.name === zustand.einstellungen.ich ? 'Du hast Geburtstag' : g.name + ' hat Geburtstag'; }

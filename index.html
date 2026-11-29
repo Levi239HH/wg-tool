@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
   <header class="leiste">
@@ -56,10 +56,16 @@
           <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
         </label>
         <p class="mini-titel">Notfallkontakt</p>
-        <p class="hinweis">Wen sollen die anderen anrufen, wenn dir etwas passiert? Steht für alle unter Haushalt → Wichtige Infos.</p>
+        <p class="hinweis">Wen sollen die anderen anrufen, wenn dir etwas passiert? Bis zu zwei Kontakte. Steht für alle unter Haushalt → Wichtige Infos.</p>
         <label class="feld">Name<input id="notfall-name" type="text" autocomplete="off" placeholder="z. B. Kim"></label>
         <label class="feld">Wer ist das?<input id="notfall-wer" type="text" autocomplete="off" placeholder="z. B. Mama, Bruder, Freundin"></label>
         <label class="feld">Telefon<input id="notfall-tel" type="tel" autocomplete="off" placeholder="z. B. 0171 2345678"></label>
+        <details id="notfall2-bereich" class="notfall2">
+          <summary>+ Zweiter Notfallkontakt (optional)</summary>
+          <label class="feld">Name<input id="notfall2-name" type="text" autocomplete="off" placeholder="z. B. Sam"></label>
+          <label class="feld">Wer ist das?<input id="notfall2-wer" type="text" autocomplete="off" placeholder="z. B. Papa, Freund"></label>
+          <label class="feld">Telefon<input id="notfall2-tel" type="tel" autocomplete="off" placeholder="z. B. 0160 7654321"></label>
+        </details>
         <p class="mini-titel">Geburtstag</p>
         <label class="feld">Steht dann in „Diese Woche“ und im Kalender – die anderen sehen nur Tag und Monat.<input id="profil-geburtstag" type="date"></label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
@@ -489,9 +495,9 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=44"></script>
-  <script src="hilfe.js?v=44"></script>
-  <script src="logic.js?v=44"></script>
-  <script src="app.js?v=44"></script>
+  <script src="logbuch.js?v=45"></script>
+  <script src="hilfe.js?v=45"></script>
+  <script src="logic.js?v=45"></script>
+  <script src="app.js?v=45"></script>
 </body>
 </html>

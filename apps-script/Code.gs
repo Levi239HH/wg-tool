@@ -1,5 +1,5 @@
 /**
- * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.5 (Putzplan, Notfallkontakt, Geburtstag, „Ich bring's mit“)
+ * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.5.1 (Putzplan, 2 Notfallkontakte, Geburtstag, „Ich bring's mit“)
  *
  * Einrichten (einmalig, im Google Sheet):
  * 1. Erweiterungen → Apps Script → diesen Code komplett einfügen → Speichern.
@@ -23,8 +23,9 @@ const PERSONEN = ['Levi', 'Emil', 'Rieke'];
 const KOPF_BUCHUNGEN = ['ID', 'Datum', 'Art', 'Beschreibung', 'Bezahlt von', 'Betrag', 'Levi', 'Emil', 'Rieke',
   'Eingetragen von', 'Erstellt am', 'Bon-ID', 'Storniert'];
 const BLATT_PROFILE = 'Profile';
-// Notfallkontakt und Geburtstag seit 4.5 (neue Spalten hinten, alte Zeilen bleiben gültig)
-const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am', 'Notfall Name', 'Notfall Wer', 'Notfall Telefon', 'Geburtstag'];
+// Notfallkontakt und Geburtstag seit 4.5, zweiter Notfallkontakt seit 4.5.1 (neue Spalten hinten, alte Zeilen bleiben gültig)
+const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am', 'Notfall Name', 'Notfall Wer', 'Notfall Telefon', 'Geburtstag',
+  'Notfall 2 Name', 'Notfall 2 Wer', 'Notfall 2 Telefon'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 // Einkaufsliste: Liste = „gemeinsam“ oder der Name einer Person (private Liste, sehen die anderen nicht automatisch).
@@ -337,7 +338,8 @@ function leseProfile_() {
   const profile = {};
   if (!b || b.getLastRow() < 2) return profile;
   b.getRange(2, 1, b.getLastRow() - 1, KOPF_PROFILE.length).getDisplayValues().forEach(r => {
-    if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3], notfallName: r[5], notfallWer: r[6], notfallTel: r[7], geburtstag: r[8] };
+    if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3], notfallName: r[5], notfallWer: r[6], notfallTel: r[7], geburtstag: r[8],
+      notfall2Name: r[9], notfall2Wer: r[10], notfall2Tel: r[11] };
   });
   return profile;
 }
@@ -360,6 +362,9 @@ function speichereProfil_(x) {
   const gb = String(x.geburtstag || '').trim();
   if (gb && !/^\d{2}\.\d{2}\.\d{4}$/.test(gb)) throw new Error('Geburtstag bitte als TT.MM.JJJJ');
   setze('geburtstag', 8, alsText_(gb));
+  setze('notfall2Name', 9, alsText_(String(x.notfall2Name || '').trim().slice(0, 80)));
+  setze('notfall2Wer', 10, alsText_(String(x.notfall2Wer || '').trim().slice(0, 40)));
+  setze('notfall2Tel', 11, alsText_(String(x.notfall2Tel || '').trim().slice(0, 40)));
   zeile[4] = alsText_(jetzt_());
   if (i >= 0) b.getRange(i + 2, 1, 1, zeile.length).setValues([zeile]);
   else b.appendRow(zeile);

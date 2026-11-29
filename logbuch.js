@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.5.1', datum: '29.11.2026', punkte: [
+    'Einstellungen → Ich: Jetzt ist Platz für einen zweiten Notfallkontakt („+ Zweiter Notfallkontakt“). Beide stehen in den Wichtigen Infos unter „Notfallkontakte“.'
+  ] },
   { version: '4.5', datum: '29.11.2026', punkte: [
     'Neu: Putzplan ganz oben im Haushalt. Küche, Bad sowie Staub & Boden wechseln alle 10 Tage – los geht’s am 30.11. mit Levi: Bad, Emil: Staub & Boden, Rieke: Küche. Kreis antippen = erledigt. Deine Aufgabe steht auf der Startseite unter „Diese Woche“.',
     'Ampel: 7 Tage grün, dann 2 Tage gelb, danach rot. Wird deine Aufgabe gelb oder rot, steht sie oben unter „Für dich“ und beim Öffnen der App kommt ein Pop-up.',

@@ -513,3 +513,5 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .popup-karte .reihe button { flex: 1; }
 .hinweise-kompakt { margin-top: 8px; }
 .hinweise-kompakt:empty { display: none; }
+.notfall2 summary { color: var(--gruen); font-weight: 600; padding: 8px 0; cursor: pointer; }
+.notfall-kontakt { padding: 2px 0 2px 12px; }
