@@ -99,7 +99,7 @@ window.WG_HILFE = [
       '„Ich mach’s“ = du übernimmst. Erledigt? Kreis antippen.',
       'Die Ampel stellt ihr selbst: einmal antippen = „wird dringend“ (gelb), nochmal = „dringend“ (rot). Rote stehen oben und bei allen unter „Für dich“.'],
     such: 'special zusatz extra aufgabe übernehmen ich machs dringend' },
-  { bereich: 'Haushalt', titel: 'Saubere Runden in Folge 🔥', wo: 'Haushalt → Putzplan oben rechts · Start → Diese Woche',
+  { bereich: 'Haushalt', titel: 'Saubere Runden in Folge', wo: 'Haushalt → Putzplan oben rechts · Start → Diese Woche',
     text: ['Sind alle drei Hauptaufgaben einer Runde (10 Tage) erledigt, bevor sie rot werden, zählt die WG-Serie eins hoch. Wird eine Aufgabe rot, fängt die Serie von vorn an. Ihr gewinnt also nur gemeinsam.'],
     such: 'serie saubere wochen punkte konfetti belohnung spiel' },
   { bereich: 'Haushalt', titel: 'Termin eintragen – Wer ist zu Hause?', wo: 'Haushalt → „Termin“ (unter den Special-Aufgaben)',
@@ -118,7 +118,7 @@ window.WG_HILFE = [
       'Auch gut für WG-Wissen wie „Waschmaschine nur 40 °C“.'],
     such: 'wlan passwort vermieter hausmeister notfall telefon nummer infos' },
   { bereich: 'Haushalt', titel: 'Geburtstage', wo: 'Start → Diese Woche · Haushalt → Kalender',
-    text: ['Trag deinen Geburtstag unter Einstellungen → Mein Konto ein. Er steht dann mit Alter in „Diese Woche“, im Kalender (🎂, mit Geburtsdatum) und am Tag selbst unter „Für dich“.'],
+    text: ['Trag deinen Geburtstag unter Einstellungen → Mein Konto ein. Er steht dann mit Alter in „Diese Woche“, im Kalender (mit Kuchen-Zeichen und Geburtsdatum) und am Tag selbst unter „Für dich“.'],
     such: 'geburtstag kuchen' },
 
   // ---------- Unsere Regeln ----------

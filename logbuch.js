@@ -1,5 +1,11 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.7', datum: '29.11.2026', punkte: [
+    'Neuer Look „Ruhig in Brombeere“: eine Farbe in hellen und dunklen Stufen statt vieler verschiedener Lilatöne – auch im Dunkelmodus.',
+    '„Für dich“ ist jetzt hell und passt zu den anderen Karten.',
+    'Ruhiger fürs Auge: weniger Schriftgrößen, gleichmäßige Abstände, schlichte Zeichen statt bunter Emojis.',
+    '„Bon scannen“ ist der Hauptknopf. In „Für dich“ sind die Knöpfe kräftig, solange du noch etwas auswählen musst.'
+  ] },
   { version: '4.6', datum: '29.11.2026', punkte: [
     'Mehr Schutz für eure Daten: Ans Sheet kommt nur noch, wer den WG-Code hat. Du gibst ihn einmal unter Einstellungen → Verbindung zum Sheet ein, danach merkt sich die App ihn.',
     'Einladungslink: Unter Einstellungen → Verbindung zum Sheet kann Levi einen Link teilen, der Sheet-Link und WG-Code enthält. Öffnen oder in das Feld einfügen genügt – nichts abtippen.',

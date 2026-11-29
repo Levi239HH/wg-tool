@@ -29,6 +29,30 @@
     for (const k of kinder.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
     return e;
   }
+  // 4.7: Icons statt Emojis – ein Set, gleiche Strichstärke (Farbe = Schriftfarbe)
+  const ICONS = {
+    kuchen: 'M3 20h18v-7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z M3 15c2 1.4 4 1.4 6 0s4-1.4 6 0 4 1.4 6 0 M12 11V7 M12 4v.01',
+    flagge: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+    geld: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z',
+    ort: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
+    tausch: 'M4 9h14l-3-3 M20 15H6l3 3',
+    glocke: 'M6 17v-6a6 6 0 0 1 12 0v6l2 2H4z M10 21h4',
+    flamme: 'M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .2 2 1.2 3 2.5 3 0-3-1-5.5 0-8z',
+    wagen: 'M3 4h2l2.4 11h10.2l2-8H6.2 M9 20h.01 M17 20h.01',
+    funkeln: 'M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z',
+    bon: 'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6 M9 16h3',
+    plus: 'M12 5v14 M5 12h14',
+    kamera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z',
+    zahnrad: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M12 2v3 M12 19v3 M4.2 4.2l2.1 2.1 M17.7 17.7l2.1 2.1 M2 12h3 M19 12h3 M4.2 19.8l2.1-2.1 M17.7 6.3l2.1-2.1',
+    herz: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'ic'); svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONS[name]); svg.append(p);
+    return svg;
+  }
+  function ampelPunkt(farbe) { return el('span', { class: 'ampel-punkt ' + farbe, 'aria-hidden': 'true' }); }
   function status(id, text, art) { const s = $(id); s.textContent = text || ''; s.className = 'status' + (art ? ' ' + art : ''); }
 
   // ---------- Verbindung zum Google Sheet ----------
@@ -167,7 +191,7 @@
       el('h2', {}, b),
       ...liste.filter(t => t.bereich === b).map(t => el('details', { class: 'hilfe-thema', open: !!q || (b === hilfeBereich && liste.filter(x => x.bereich === b).length <= 2) },
         el('summary', {}, t.titel),
-        el('div', { class: 'hilfe-text' }, t.wo ? el('p', { class: 'hilfe-wo' }, '📍 ' + t.wo) : null, ...t.text.map(x => el('p', {}, x)))))))
+        el('div', { class: 'hilfe-text' }, t.wo ? el('p', { class: 'hilfe-wo' }, icon('ort'), t.wo) : null, ...t.text.map(x => el('p', {}, x)))))))
       : [el('p', { class: 'hinweis' }, 'Nichts gefunden zu „' + $('hilfe-suche').value.trim() + '“. Frag unten einfach nach.')]));
   }
   $('hilfe-suche').addEventListener('input', zeichneHilfe);
@@ -938,7 +962,7 @@
     $('kontostand').replaceChildren(
       ...(WG.PERSONEN.includes(ich) ? [el('div', { class: 'saldo-gesamt gross' }, insgesamtText(ich, k.salden[ich])),
         ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : [])] : []),
-      ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => $('startstand-karte').scrollIntoView({ behavior: 'smooth' }) }, '➜ Startstand aus Splitwise eintragen')] : []));
+      ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => $('startstand-karte').scrollIntoView({ behavior: 'smooth' }) }, 'Startstand aus Splitwise eintragen ›')] : []));
     // Start: kompakt
     const c = k.salden[ich] || 0;
     $('kontostand-kompakt').replaceChildren(
@@ -985,7 +1009,7 @@
       punkte.push(el('button', { type: 'button', class: 'fuer-dich-zeile', onclick: zeigeFinanzen }, 'Startstand aus Splitwise eintragen ›'));
     for (const g of geburtstageZwischen(heuteKey(), heuteKey()))
       punkte.push(el('p', { class: 'fuer-dich-zeile fuer-dich-info' }, g.name === zustand.einstellungen.ich
-        ? '🎂 Alles Gute zum Geburtstag, ' + g.name + '!' : '🎂 Heute hat ' + g.name + ' Geburtstag' + (g.alter > 0 ? ' und wird ' + g.alter : '') + ' – gratulieren nicht vergessen!'));
+        ? 'Alles Gute zum Geburtstag, ' + g.name + '!' : 'Heute hat ' + g.name + ' Geburtstag' + (g.alter > 0 ? ' und wird ' + g.alter : '') + ' – gratulieren nicht vergessen!'));
     punkte.push(...putzFuerDich());
     for (const e of offeneZuhauseFragen()) {
       const st = WG.zuhauseStatus(e, zustand.haushalt);
@@ -1090,7 +1114,7 @@
     ];
     const gleich = JSON.stringify(varianten[0].zahlungen.map(z => [z.von, z.an, z.cent]).sort()) === JSON.stringify(varianten[1].zahlungen.map(z => [z.von, z.an, z.cent]).sort());
     $('vorschlag').replaceChildren(...(!varianten[0].zahlungen.length && !varianten[1].zahlungen.length
-      ? [el('p', { class: 'hinweis' }, 'Alles ausgeglichen 🎉')]
+      ? [el('p', { class: 'hinweis' }, 'Alles ausgeglichen ✓')]
       : [el('div', { class: 'varianten' }, ...varianten.map(v => el('div', { class: 'variante' + (v.aktiv ? ' aktiv' : '') },
           el('div', { class: 'variante-kopf' }, el('strong', {}, v.titel), v.aktiv ? el('span', { class: 'aktiv-marke' }, 'gilt gerade') : null),
           el('p', { class: 'klein-hinweis' }, v.unter),
@@ -1099,14 +1123,14 @@
           el('p', { class: 'klein-hinweis' }, v.zahlungen.length + (v.zahlungen.length === 1 ? ' Zahlung' : ' Zahlungen'))))),
         ...(gleich ? [el('p', { class: 'klein-hinweis' }, 'Gerade ergeben beide Möglichkeiten dieselben Zahlungen.')] : [])]));
     chips($('verlauf-filter'), ['Alle', ...WG.PERSONEN], [verlaufFilter], false, (n) => { verlaufFilter = n[0]; zeichneKonto(); });
-    const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁' };
+    const symbol = { Bon: 'bon', Ausgabe: 'plus', Ausgleich: 'geld', Startstand: 'flagge' };
     const liste = k.buchungen.filter(b => b.art !== 'Einstellung' && (verlaufFilter === 'Alle' || euroZuCent(b.salden[verlaufFilter]) !== 0));
     $('buchungen').replaceChildren(...(liste.length ? liste.map(b => {
       const wer = verlaufFilter === 'Alle' ? zustand.einstellungen.ich : verlaufFilter;
       const wirkung = euroZuCent(b.salden[wer]);
       const unter = [b.datum, b.bezahltVon && b.art !== 'Startstand' ? 'bezahlt von ' + b.bezahltVon : '', b.betrag ? WG.euro(euroZuCent(b.betrag)) : '', 'eingetragen von ' + b.eingetragenVon].filter(Boolean).join(' · ');
       const kinder = [
-        el('div', {}, el('div', { class: 'titel' }, (icon[b.art] || '•') + ' ' + (b.beschreibung || b.art)),
+        el('div', {}, el('div', { class: 'titel' }, symbol[b.art] ? icon(symbol[b.art]) : '', b.beschreibung || b.art),
           el('div', { class: 'klein' }, unter),
           b.storniert ? el('div', { class: 'klein' }, b.storniert) : null),
         el('div', { class: 'wert' }, el('div', { class: wirkung > 0 ? 'plus' : wirkung < 0 ? 'minus' : '' },
@@ -1186,12 +1210,12 @@
     const k = zustand.konto;
     if (!k || !k.protokoll) return;
     const neu = new Set(neueEreignisse().map(e => e.id));
-    const icon = { Bon: '🧾', Ausgabe: '➕', Ausgleich: '💸', Startstand: '🏁', Einstellung: '⚙︎' };
+    const symbol = { Bon: 'bon', Ausgabe: 'plus', Ausgleich: 'geld', Startstand: 'flagge', Einstellung: 'zahnrad' };
     $('protokoll-liste').replaceChildren(...(k.protokoll.length ? k.protokoll.map(e => {
       const b = e.b;
       const einstellung = b.art === 'Einstellung';
-      let titel = (icon[b.art] || '•') + ' ' + (b.beschreibung || b.art);
-      if (einstellung) titel = '⚙︎ ' + b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet');
+      let titel = [symbol[b.art] ? icon(symbol[b.art]) : '', b.beschreibung || b.art];
+      if (einstellung) titel = [icon('zahnrad'), b.beschreibung.replace(': an', ' eingeschaltet').replace(': aus', ' ausgeschaltet')];
       if (e.art === 'storno') titel = '↩︎ Storniert: ' + (b.beschreibung || b.art);
       const wann = e.art === 'storno' ? b.storniert : [b.erstellt || b.datum, 'eingetragen von ' + (b.eingetragenVon || '?')].join(' · ');
       const zeilen = WG.PERSONEN.filter(p => e.aenderung[p]).map(p => el('li', {},
@@ -1350,7 +1374,7 @@
     const gesehen = lade(GESEHEN) || (LOGBUCH[1] && LOGBUCH[1].version) || VERSION; // ohne Eintrag: nur das letzte Update zeigen
     const neu = LOGBUCH.filter(l => vergleicheVersion(l.version, gesehen) > 0);
     h.hidden = !neu.length;
-    if (neu.length) h.textContent = '✨ Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
+    if (neu.length) h.textContent = 'Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
     zeichneFuerDich();
   }
   function vergleicheVersion(a, b) {
@@ -1503,7 +1527,7 @@
     const ich = zustand.einstellungen.ich;
     const bringt = !erledigt && x.liste === 'gemeinsam' ? (x.bringt
       ? el('button', { type: 'button', class: 'bringt-knopf an' + (x.bringt === ich ? ' meins' : ''), 'aria-pressed': 'true',
-          onclick: () => { if (x.bringt === ich) bringeMit(x, false); } }, x.bringt === ich ? ['🛒 Du bringst es mit', el('span', { class: 'bringt-weg', 'aria-label': 'zurücknehmen' }, ' ✕')] : '🛒 ' + x.bringt + ' bringt es mit')
+          onclick: () => { if (x.bringt === ich) bringeMit(x, false); } }, x.bringt === ich ? [icon('wagen'), 'Du bringst es mit', el('span', { class: 'bringt-weg', 'aria-label': 'zurücknehmen' }, ' ✕')] : [icon('wagen'), x.bringt + ' bringt es mit'])
       : el('button', { type: 'button', class: 'bringt-knopf', 'aria-pressed': 'false', onclick: () => bringeMit(x, true) }, "Ich bring's mit")) : null;
     return el('li', { class: (erledigt ? 'erledigt' : '') + (x.bringt && !erledigt ? ' wird-gebracht' : '') },
       el('label', {},
@@ -1788,7 +1812,7 @@
           : [' ', el('span', { class: 'klein' }, 'noch nicht eingetragen'),
              p === ich ? el('button', { type: 'button', class: 'text-knopf', onclick: () => { zeigeEinrichtung(); $('ich-karte').open = true; setTimeout(() => $('notfall-name').focus(), 100); } }, ' Jetzt eintragen ›') : null]);
     });
-    return el('li', { class: 'info-zeile notfall' }, el('details', {}, el('summary', {}, '🆘 Notfallkontakte'),
+    return el('li', { class: 'info-zeile notfall' }, el('details', {}, el('summary', {}, el('span', {}, icon('herz'), 'Notfallkontakte')),
       el('div', { class: 'info-inhalt' }, ...zeilen),
       el('p', { class: 'klein-hinweis' }, 'Jede:r trägt die eigenen (bis zu zwei) unter Einstellungen → Mein Konto ein.')));
   }
@@ -1797,7 +1821,7 @@
     return (g.name === zustand.einstellungen.ich ? 'Du hast Geburtstag' : g.name + ' hat Geburtstag') + (g.alter > 0 ? ' (' + (g.name === zustand.einstellungen.ich ? 'du wirst ' : 'wird ') + g.alter + ')' : '');
   }
   function geburtstagKarte(g) {
-    return el('div', { class: 'karte eintrag geburtstag' }, el('div', { class: 'karten-kopf' }, el('h2', {}, '🎂 ' + geburtstagText(g))),
+    return el('div', { class: 'karte eintrag geburtstag' }, el('div', { class: 'karten-kopf' }, el('h2', {}, icon('kuchen'), geburtstagText(g))),
       el('p', { class: 'eintrag-zeit' }, kurzDatum(g.tag)), el('p', { class: 'klein-hinweis' }, 'Geburtsdatum: ' + WG.keyZuDatum(g.geboren)));
   }
   function zeichneMonat() {
@@ -1819,7 +1843,7 @@
       if (k === gewaehlterTag) klassen.push('gewaehlt');
       zellen.push(el('button', { type: 'button', class: klassen.join(' '), 'aria-label': kurzDatum(k) + (anTag.length ? ', ' + anTag.length + ' Einträge' : ''),
         onclick: () => { gewaehlterTag = k; zeichneMonat(); } },
-        String(d), gbTag.length ? el('span', { class: 'gb-zeichen', 'aria-hidden': 'true' }, '🎂') : anTag.some(e => e.art === 'Termin') ? el('span', { class: 'punkt' }) : null));
+        String(d), gbTag.length ? el('span', { class: 'gb-zeichen', 'aria-hidden': 'true' }, icon('kuchen')) : anTag.some(e => e.art === 'Termin') ? el('span', { class: 'punkt' }) : null));
     }
     $('monat-raster').replaceChildren(...zellen);
     const auswahl = gewaehlterTag && gewaehlterTag.startsWith(monatKey)
@@ -1844,13 +1868,13 @@
       return { k: WG.tagKey(e.von) + '1' + (e.uhrzeit || ''), n };
     });
     for (const g of geburtstageZwischen(heute, WG.tagPlus(heute, 6)))
-      zeilen.push({ k: g.tag + '0', n: el('li', {}, el('span', {}, el('strong', {}, kurzDatum(g.tag)), ' 🎂 ' + geburtstagText(g)),
+      zeilen.push({ k: g.tag + '0', n: el('li', {}, el('span', {}, el('strong', {}, kurzDatum(g.tag)), ' ', icon('kuchen'), geburtstagText(g)),
         el('span', { class: 'klein' }, g.tag === heute ? 'heute' : '')) });
     zeilen.sort((a, b) => a.k.localeCompare(b.k));
     const putz = meinPutzdienst();
     const fertig = zeilen.map(x => x.n);
     const serie = putzOk ? WG.putzSerie(zustand.putz || [], heute) : 0;
-    if (serie) fertig.unshift(el('li', {}, el('span', {}, serieText(serie)), el('span', { class: 'klein' }, 'Putzplan')));
+    if (serie) fertig.unshift(el('li', {}, el('span', {}, serieMitIcon(serie)), el('span', { class: 'klein' }, 'Putzplan')));
     if (putz) fertig.unshift(putz);
     if (hinweise) fertig.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 Hinweis für alle' : hinweise + ' Hinweise für alle'), el('span', { class: 'klein' }, 'Notiz')));
     $('diese-woche').replaceChildren(...(fertig.length ? fertig : [el('li', { class: 'leer' }, 'Diese Woche steht nichts an.')]));
@@ -2018,7 +2042,7 @@
     });
     if (!ja) return;
     const serie = WG.putzSerie(zustand.putz, heuteKey());
-    if (serie > vorherSerie) { konfetti(ort, true); status('putz-status', '🔥 Saubere Runde! Ihr seid bei ' + serie + (serie === 1 ? ' Runde' : ' Runden') + ' in Folge.', 'gut'); }
+    if (serie > vorherSerie) { konfetti(ort, true); status('putz-status', 'Saubere Runde! Ihr seid bei ' + serie + (serie === 1 ? ' Runde' : ' Runden') + ' in Folge.', 'gut'); }
     else { konfetti(ort); status('putz-status', ''); }
   }
   function aendereZusatz(x, feld, wert, knopf) {
@@ -2077,15 +2101,15 @@
   function tauschTeil(h) {
     const ich = zustand.einstellungen.ich;
     if (h.erledigt) return null;
-    if (h.person === ich && h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, '🔄 zum Tausch angeboten'),
+    if (h.person === ich && h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), 'zum Tausch angeboten'),
       el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => putzTausch(h, 'zurueck') }, 'zurücknehmen'));
     if (h.person === ich && h.tauschbar) return el('span', { class: 'putz-aktionen' },
-      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten') }, '🔄 Zum Tausch anbieten'),
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten') }, icon('tausch'), 'Zum Tausch anbieten'),
       el('span', { class: 'klein' }, 'du bist ' + h.tageWeg + ' Tage weg'));
     const meine = meineTauschAufgabe(h);
-    if (meine) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, '🔄 ' + h.person + ' bietet es zum Tausch an'),
+    if (meine) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), h.person + ' bietet es zum Tausch an'),
       el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'annehmen') }, 'Gegen ' + meine.aufgabe + ' tauschen'));
-    if (h.angebot) return el('span', { class: 'klein' }, '🔄 ' + h.person + ' bietet es zum Tausch an');
+    if (h.angebot) return el('span', { class: 'klein' }, icon('tausch'), h.person + ' bietet es zum Tausch an');
     return null;
   }
   function fristText(h) {
@@ -2165,9 +2189,10 @@
     $('putz-zusatz').replaceChildren(...(offen.length || fertig.length ? [...offen, ...fertig].map(zusatzZeile)
       : [el('li', { class: 'leer' }, 'Noch keine Special-Aufgaben. Trag oben ein, was extra anfällt – jede:r kann sie übernehmen.')]));
     const serie = WG.putzSerie(zustand.putz, heute);
-    $('putz-serie').textContent = serieText(serie);
+    $('putz-serie').replaceChildren(...[].concat(serieMitIcon(serie)));
   }
-  function serieText(n) { return n ? '🔥 ' + n + (n === 1 ? ' saubere Runde' : ' saubere Runden in Folge') : ''; }
+  function serieText(n) { return n ? n + (n === 1 ? ' saubere Runde' : ' saubere Runden in Folge') : ''; }
+  function serieMitIcon(n) { return n ? [icon('flamme'), serieText(n)] : ''; }
   // Startseite: „Du bist dran: …“ in „Diese Woche“
   function meinPutzdienst() {
     if (!putzOk || !zustand.einstellungen.ich) return null;
@@ -2175,7 +2200,7 @@
     const meine = WG.putzHaupt(zustand.putz || [], zustand.haushalt, heuteKey()).filter(h => h.aktuell && h.fuer.includes(ich));
     if (!meine.length) return null;
     const offen = meine.filter(h => !h.erledigt);
-    return el('li', {}, el('span', {}, el('strong', {}, '🧽 Du bist dran:'), ' ' + meine.map(h => h.aufgabe).join(' + ')),
+    return el('li', {}, el('span', {}, icon('funkeln'), el('strong', {}, 'Du bist dran:'), ' ' + meine.map(h => h.aufgabe).join(' + ')),
       el('span', { class: 'klein' + (offen.some(h => h.ampel.farbe !== 'grün') ? ' offen' : '') }, offen.length ? fristText(offen[0]) : 'erledigt ✓'));
   }
   // Für dich: Erinnerungen an mich, eigene gelbe/rote Aufgaben, rote Zusatzaufgaben
@@ -2192,23 +2217,23 @@
       const schluessel = h ? h.woche + h.aufgabe : z ? z.id : '';
       if (!schluessel || gezeigt.has(schluessel)) continue;
       gezeigt.add(schluessel);
-      punkte.push(zeile(['🔔 ', el('strong', {}, r.eingetragenVon + ' erinnert dich: ' + r.aufgabe)], 'Erledigt ✓',
+      punkte.push(zeile([icon('glocke'), el('strong', {}, r.eingetragenVon + ' erinnert dich: ' + r.aufgabe)], 'Erledigt ✓',
         (k) => h ? hakeHauptAb(h, k) : aendereZusatz(z, 'status', 'erledigt', k)));
     }
     for (const h of haupt.filter(y => !y.erledigt && y.fuer.includes(ich) && y.ampel.farbe !== 'grün')) {
       if (gezeigt.has(h.woche + h.aufgabe)) continue;
       gezeigt.add(h.woche + h.aufgabe);
-      punkte.push(zeile([h.ampel.farbe === 'rot' ? '🔴 ' : '🟡 ', el('strong', {}, h.aufgabe), ' – ' + fristText(h)], 'Erledigt ✓', (k) => hakeHauptAb(h, k)));
+      punkte.push(zeile([ampelPunkt(h.ampel.farbe === 'rot' ? 'rot' : 'gelb'), el('strong', {}, h.aufgabe), ' – ' + fristText(h)], 'Erledigt ✓', (k) => hakeHauptAb(h, k)));
     }
     for (const h of haupt.filter(y => y.aktuell && y.angebot && y.person !== ich)) {
       const meine = meineTauschAufgabe(h);
       if (!meine) continue;
-      punkte.push(zeile(['🔄 ', el('strong', {}, h.person + ' bietet ' + h.aufgabe + ' zum Tausch an'), ' (ist ' + h.tageWeg + ' Tage weg). Du machst dann ' + h.aufgabe + ', ' + h.person + ' macht ' + meine.aufgabe + '.'],
+      punkte.push(zeile([icon('tausch'), el('strong', {}, h.person + ' bietet ' + h.aufgabe + ' zum Tausch an'), ' (ist ' + h.tageWeg + ' Tage weg). Du machst dann ' + h.aufgabe + ', ' + h.person + ' macht ' + meine.aufgabe + '.'],
         'Tauschen', () => putzTausch(h, 'annehmen')));
     }
     for (const z of zustand.putz.filter(y => y.art === 'Zusatz' && y.status !== 'erledigt' && y.ampel === 'rot' && (!y.zustaendig || y.zustaendig === ich))) {
       if (gezeigt.has(z.id)) continue;
-      punkte.push(zeile(['🔴 ', el('strong', {}, 'Dringend: ' + z.aufgabe)], z.zustaendig ? 'Erledigt ✓' : "Ich mach's",
+      punkte.push(zeile([ampelPunkt('rot'), el('strong', {}, 'Dringend: ' + z.aufgabe)], z.zustaendig ? 'Erledigt ✓' : "Ich mach's",
         (k) => z.zustaendig ? aendereZusatz(z, 'status', 'erledigt', k) : aendereZusatz(z, 'zustaendig', true)));
     }
     return punkte;
@@ -2219,7 +2244,7 @@
     try {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const r = von && typeof von.left === 'number' && (von.width || von.height) ? von : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
-      const farben = ['#7a55b8', '#b99be6', '#4a3d5a', '#f0c95a', '#e7a6c8', '#9fd8b9', '#ffffff', '#ff9f7a'];
+      const farben = ['#7b3f6b', '#c4a9bc', '#5d3757', '#f0c95a', '#e7a6c8', '#9fd8b9', '#ffffff', '#ff9f7a'];
       const form = (t, i) => { const f = i % 3; t.style.width = (f === 2 ? 8 : 6 + Math.random() * 6) + 'px'; t.style.height = (f === 2 ? 8 : 10 + Math.random() * 8) + 'px'; if (f === 2) t.style.borderRadius = '50%'; };
       // Explosion
       const box = el('div', { class: 'konfetti', 'aria-hidden': 'true' });
@@ -2267,7 +2292,7 @@
       .sort((a, b) => (a.ampel.farbe === 'rot' ? 0 : 1) - (b.ampel.farbe === 'rot' ? 0 : 1))[0];
     if (!h) return;
     popupAufgabe = h;
-    $('popup-titel').textContent = h.ampel.farbe === 'rot' ? '🔴 Du bist dran – überfällig' : '🟡 Du bist dran – bald fällig';
+    $('popup-titel').replaceChildren(ampelPunkt(h.ampel.farbe === 'rot' ? 'rot' : 'gelb'), h.ampel.farbe === 'rot' ? 'Du bist dran – überfällig' : 'Du bist dran – bald fällig');
     $('popup-text').textContent = h.aufgabe + (h.weg ? ' (mit ' + h.fuer.filter(p => p !== ich).join(' & ') + ' zusammen)' : '') + ' – '
       + (h.ampel.farbe === 'rot' ? fristText(h) : 'bis ' + kurzDatum(WG.tagPlus(h.start, 8)));
     $('popup').hidden = false;
@@ -2334,7 +2359,7 @@
       const m = (await r.text()).match(/version:\s*'([^']+)'/);
       const neu = m && m[1];
       if (!neu || !VERSION || vergleicheVersion(neu, VERSION) <= 0) return false;
-      $('update-hinweis').replaceChildren(el('span', {}, '✨ Neue Version ' + neu + ' ist da'), el('span', { class: 'update-pille' }, 'Jetzt aktualisieren'));
+      $('update-hinweis').replaceChildren(el('span', {}, 'Neue Version ' + neu + ' ist da'), el('span', { class: 'update-pille' }, 'Jetzt aktualisieren'));
       $('update-hinweis').hidden = false;
       return true;
     } catch (e) { return null; /* offline – egal */ }
