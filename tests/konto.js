@@ -132,8 +132,8 @@ pruefe('Tausch gilt nur für die eine Runde', WG.putzZuordnungMitTausch(tausch, 
 pruefe('Offene Aufgabe der Vorrunde bleibt sichtbar', WG.putzHaupt([], [], '20261211').filter(h => !h.aktuell).length, 3);
 pruefe('Erledigte Vorrunde verschwindet', WG.putzHaupt(putzFertig('02.12.2026 10:00'), [], '20261211').filter(h => !h.aktuell).length, 0);
 pruefe('Vor dem Start: erste Runde, grün', WG.putzHaupt([], [], '20261129').map(h => h.ampel.farbe), ['grün', 'grün', 'grün']);
-pruefe('Geburtstage über den Jahreswechsel', WG.geburtstage({ Emil: { geburtstag: '02.01.1998' }, Levi: { geburtstag: '' } }, '20261228', '20270104'), [{ name: 'Emil', tag: '20270102' }]);
-pruefe('29.02. in Nicht-Schaltjahren am 28.02.', WG.geburtstage({ Rieke: { geburtstag: '29.02.2000' } }, '20270201', '20270331'), [{ name: 'Rieke', tag: '20270228' }]);
+pruefe('Geburtstage über den Jahreswechsel', WG.geburtstage({ Emil: { geburtstag: '02.01.1998' }, Levi: { geburtstag: '' } }, '20261228', '20270104'), [{ name: 'Emil', tag: '20270102', geboren: '19980102', alter: 29 }]);
+pruefe('29.02. in Nicht-Schaltjahren am 28.02.', WG.geburtstage({ Rieke: { geburtstag: '29.02.2000' } }, '20270201', '20270331'), [{ name: 'Rieke', tag: '20270228', geboren: '20000229', alter: 27 }]);
 pruefe('Einkauf nach Gruppen', WG.einkaufNachGruppen([{ name: 'Zwiebeln' }, { name: 'Klopapier' }, { name: 'Käse' }, { name: 'Toast' }], prod43).map(g => g.gruppe),
   ['Käse', 'Brot & Brötchen', 'Obst & Gemüse', 'Sonstiges']);
 if (!ok) process.exitCode = 1;

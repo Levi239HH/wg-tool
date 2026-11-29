@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.5.2', datum: '29.11.2026', punkte: [
+    'Geburtstage mit Jahr: In „Diese Woche“ und im Kalender steht jetzt auch, wie alt jemand wird, und im Kalender das ganze Geburtsdatum.'
+  ] },
   { version: '4.5.1', datum: '29.11.2026', punkte: [
     'Einstellungen → Ich: Jetzt ist Platz für einen zweiten Notfallkontakt („+ Zweiter Notfallkontakt“). Beide stehen in den Wichtigen Infos unter „Notfallkontakte“.'
   ] },

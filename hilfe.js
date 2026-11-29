@@ -12,7 +12,7 @@ window.WG_HILFE = [
     such: 'update aktualisieren version logbuch neu' },
   { bereich: 'Start', titel: 'Name, Auszahlungsweg, Notfallkontakt, Geburtstag', wo: 'Start → Zahnrad oben rechts → Ich',
     text: ['Unter „Ich“ wählst du, wer du bist, wie du Geld zurückbekommen möchtest (PayPal, Überweisung, bar), bis zu zwei Notfallkontakte und deinen Geburtstag. Danach „Speichern“.',
-      'Die Notfallkontakte stehen für alle unter Haushalt → Wichtige Infos → Notfallkontakte. Vom Geburtstag sehen die anderen nur Tag und Monat.'],
+      'Die Notfallkontakte stehen für alle unter Haushalt → Wichtige Infos → Notfallkontakte. Den Geburtstag sehen die anderen mit Datum und Alter.'],
     such: 'einstellungen profil paypal iban notfall telefon geburtstag mama zahnrad ich' },
   { bereich: 'Start', titel: 'App auf den Home-Bildschirm legen', wo: 'Safari auf dem iPhone',
     text: ['Die App in Safari öffnen → unten auf „Teilen“ (Viereck mit Pfeil) → „Zum Home-Bildschirm“. Dann startet sie wie eine normale App.'],
@@ -113,7 +113,7 @@ window.WG_HILFE = [
       'Auch gut für WG-Wissen wie „Waschmaschine nur 40 °C“.'],
     such: 'wlan passwort vermieter hausmeister notfall telefon nummer infos' },
   { bereich: 'Haushalt', titel: 'Geburtstage', wo: 'Start → Diese Woche · Haushalt → Kalender',
-    text: ['Trag deinen Geburtstag unter Einstellungen → Ich ein. Er steht dann in „Diese Woche“, im Kalender (🎂) und am Tag selbst unter „Für dich“.'],
+    text: ['Trag deinen Geburtstag unter Einstellungen → Ich ein. Er steht dann mit Alter in „Diese Woche“, im Kalender (🎂, mit Geburtsdatum) und am Tag selbst unter „Für dich“.'],
     such: 'geburtstag kuchen' },
 
   // ---------- Unsere Regeln ----------

@@ -429,7 +429,7 @@
         let mmtt = k.slice(4);
         if (mmtt === '0229' && !(j % 4 === 0 && (j % 100 !== 0 || j % 400 === 0))) mmtt = '0228';
         const t = j + mmtt;
-        if (t >= vonTag && t <= bisTag) liste.push({ name: p, tag: t });
+        if (t >= vonTag && t <= bisTag) liste.push({ name: p, tag: t, geboren: k, alter: j - Number(k.slice(0, 4)) });
       }
     });
     return liste.sort((a, b) => a.tag.localeCompare(b.tag) || PERSONEN.indexOf(a.name) - PERSONEN.indexOf(b.name));

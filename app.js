@@ -924,7 +924,7 @@
       punkte.push(el('button', { type: 'button', class: 'fuer-dich-zeile', onclick: zeigeFinanzen }, 'Startstand aus Splitwise eintragen ›'));
     for (const g of geburtstageZwischen(heuteKey(), heuteKey()))
       punkte.push(el('p', { class: 'fuer-dich-zeile fuer-dich-info' }, g.name === zustand.einstellungen.ich
-        ? '🎂 Alles Gute zum Geburtstag, ' + g.name + '!' : '🎂 Heute hat ' + g.name + ' Geburtstag – gratulieren nicht vergessen!'));
+        ? '🎂 Alles Gute zum Geburtstag, ' + g.name + '!' : '🎂 Heute hat ' + g.name + ' Geburtstag' + (g.alter > 0 ? ' und wird ' + g.alter : '') + ' – gratulieren nicht vergessen!'));
     punkte.push(...putzFuerDich());
     for (const e of offeneZuhauseFragen()) {
       const st = WG.zuhauseStatus(e, zustand.haushalt);
@@ -1732,10 +1732,12 @@
       el('p', { class: 'klein-hinweis' }, 'Jede:r trägt die eigenen (bis zu zwei) unter Einstellungen → Ich ein.')));
   }
   function geburtstageZwischen(von, bis) { return zustand.konto ? WG.geburtstage(zustand.konto.profile, von, bis) : []; }
-  function geburtstagText(g) { return g.name === zustand.einstellungen.ich ? 'Du hast Geburtstag' : g.name + ' hat Geburtstag'; }
+  function geburtstagText(g) {
+    return (g.name === zustand.einstellungen.ich ? 'Du hast Geburtstag' : g.name + ' hat Geburtstag') + (g.alter > 0 ? ' (' + (g.name === zustand.einstellungen.ich ? 'du wirst ' : 'wird ') + g.alter + ')' : '');
+  }
   function geburtstagKarte(g) {
     return el('div', { class: 'karte eintrag geburtstag' }, el('div', { class: 'karten-kopf' }, el('h2', {}, '🎂 ' + geburtstagText(g))),
-      el('p', { class: 'eintrag-zeit' }, kurzDatum(g.tag)));
+      el('p', { class: 'eintrag-zeit' }, kurzDatum(g.tag)), el('p', { class: 'klein-hinweis' }, 'Geburtsdatum: ' + WG.keyZuDatum(g.geboren)));
   }
   function zeichneMonat() {
     if (!monatKey) monatKey = heuteKey().slice(0, 6);
