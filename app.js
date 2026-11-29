@@ -206,7 +206,7 @@
     status('einrichtung-status', '');
     zeige('einrichtung');
   }
-  // „Speichern“ in der Karte „Ich“ und „Verbinden und speichern“ unter Verbindung machen dasselbe
+  // „Speichern“ in der Karte „Mein Konto“ und „Verbinden und speichern“ unter Verbindung machen dasselbe
   const statusOrig = status;
   $('verbindung-speichern').addEventListener('click', () => $('einrichtung-speichern').click());
   $('einrichtung-speichern').addEventListener('click', async () => {
@@ -1729,7 +1729,7 @@
     });
     return el('li', { class: 'info-zeile notfall' }, el('details', {}, el('summary', {}, '🆘 Notfallkontakte'),
       el('div', { class: 'info-inhalt' }, ...zeilen),
-      el('p', { class: 'klein-hinweis' }, 'Jede:r trägt die eigenen (bis zu zwei) unter Einstellungen → Ich ein.')));
+      el('p', { class: 'klein-hinweis' }, 'Jede:r trägt die eigenen (bis zu zwei) unter Einstellungen → Mein Konto ein.')));
   }
   function geburtstageZwischen(von, bis) { return zustand.konto ? WG.geburtstage(zustand.konto.profile, von, bis) : []; }
   function geburtstagText(g) {
