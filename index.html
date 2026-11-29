@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
 </head>
 <body>
   <header class="leiste">
@@ -72,6 +72,11 @@
         </div>
         <button id="einrichtung-speichern" class="haupt">Speichern</button>
         <p id="einrichtung-status" class="status"></p>
+      </details>
+      <details id="push-karte" class="karte verbindung" hidden>
+        <summary>Benachrichtigungen<span id="push-kurz" class="klein"></span></summary>
+        <div id="push-bereich"></div>
+        <p id="push-status" class="status"></p>
       </details>
       <details id="verbindung" class="karte verbindung">
         <summary>Verbindung zum Sheet</summary>
@@ -158,7 +163,7 @@
       </div>
       <div class="karte">
         <h2>So wird ausgeglichen</h2>
-        <p class="hinweis">Beide Möglichkeiten im Vergleich. Welche gilt, stellst du unter „Kontostand ausgleichen“ ein.</p>
+        <p class="hinweis">Beide Möglichkeiten im Vergleich. Beim Ausgleichen wählst du selbst.</p>
         <div id="vorschlag"></div>
         <button id="ausgleich-oeffnen" class="haupt">Kontostand ausgleichen ›</button>
       </div>
@@ -347,8 +352,10 @@
     <section id="ansicht-ausgleich" class="ansicht" hidden>
       <div class="karte">
         <p class="hinweis">Hier zahlst du zurück – direkt mit PayPal – oder trägst ein, was bar oder per Überweisung gezahlt wird. Ganz oder als Teilbetrag. Der Kontostand stimmt danach sofort für alle.</p>
-        <label class="schalter"><input type="checkbox" id="vereinfachen"><span>Gruppenschulden vereinfachen</span></label>
-        <p id="vereinfachen-hinweis" class="hinweis"></p>
+        <div id="ausgleich-modus" class="umschalter" role="group" aria-label="Wie ausgleichen?">
+          <button type="button" data-modus="pro" class="an">Pro Person</button><button type="button" data-modus="einfach">Vereinfacht</button>
+        </div>
+        <p id="modus-hinweis" class="hinweis"></p>
         <div id="ausgleich-vorschlaege"></div>
         <div class="feld">Wer zahlt?<div id="ausgleich-von" class="chips"></div></div>
         <div class="feld">An wen?<div id="ausgleich-an" class="chips"></div></div>
@@ -501,9 +508,28 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=54"></script>
-  <script src="hilfe.js?v=54"></script>
-  <script src="logic.js?v=54"></script>
-  <script src="app.js?v=54"></script>
+  <script src="logbuch.js?v=55"></script>
+  <script src="hilfe.js?v=55"></script>
+  <script src="logic.js?v=55"></script>
+  <script src="app.js?v=55"></script>
+  <!-- 4.8: Benachrichtigungen über OneSignal (App ID ist öffentlich; der geheime Schlüssel liegt nur im Apps Script) -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: '6a125a56-f11e-4f67-abfb-5b2c84dbea71',
+          serviceWorkerPath: '/wg-tool/push/onesignal/OneSignalSDKWorker.js',
+          serviceWorkerUpdaterPath: '/wg-tool/push/onesignal/OneSignalSDKUpdaterWorker.js',
+          serviceWorkerParam: { scope: '/wg-tool/push/onesignal/' },
+          promptOptions: { slidedown: { prompts: [] } },
+          notifyButton: { enable: false }
+        });
+        window.WG_ONESIGNAL = OneSignal;
+        document.dispatchEvent(new Event('wg-push-bereit'));
+      } catch (e) { console.warn('OneSignal:', e); }
+    });
+  </script>
 </body>
 </html>

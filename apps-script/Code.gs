@@ -1,5 +1,5 @@
 /**
- * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.6 (WG-Code, Backup, Putzplan, Notfallkontakte, Geburtstag)
+ * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.8 (Benachrichtigungen, Startseite gebündelt, Backup 52, WG-Code)
  *
  * Einrichten (einmalig, im Google Sheet):
  * 1. Erweiterungen → Apps Script → diesen Code komplett einfügen → Speichern.
@@ -11,12 +11,15 @@
  * 5. Seit 4.6: Einmal die Funktion „sicherheitEinrichten“ ausführen. Sie legt den WG-Code an (steht danach im
  *    Ausführungsprotokoll und in den Script-Eigenschaften unter WG_CODE) und das wöchentliche Backup.
  *    Ohne gültigen WG-Code beantwortet das Script keine Anfrage. Der Code steht nie hier im Code.
+ * 6. Seit 4.8: In den Script-Eigenschaften ONESIGNAL_KEY = App API Key von OneSignal eintragen (nie in den Code),
+ *    dann „sicherheitEinrichten“ noch einmal ausführen (legt die Morgen-Benachrichtigung um 8 Uhr an) und mit
+ *    „testBenachrichtigung“ prüfen.
  */
 
 const BLATT_PRODUKTE = 'Produkte';
 const BLATT_PRODUKTE_GELOESCHT = 'Produkte gelöscht';
 const BACKUP_ORDNER = 'WG Tool Backups';
-const BACKUP_ANZAHL = 8;   // so viele wöchentliche Backups bleiben, ältere wandern in den Papierkorb
+const BACKUP_ANZAHL = 52;  // so viele wöchentliche Backups bleiben (ein Jahr), ältere wandern in den Papierkorb
 const BLATT_BONS = 'Bons';
 const BLATT_POSITIONEN = 'Positionen';
 
@@ -31,7 +34,7 @@ const KOPF_BUCHUNGEN = ['ID', 'Datum', 'Art', 'Beschreibung', 'Bezahlt von', 'Be
 const BLATT_PROFILE = 'Profile';
 // Notfallkontakt und Geburtstag seit 4.5, zweiter Notfallkontakt seit 4.5.1 (neue Spalten hinten, alte Zeilen bleiben gültig)
 const KOPF_PROFILE = ['Name', 'Auszahlungsweg', 'PayPal', 'IBAN', 'Geändert am', 'Notfall Name', 'Notfall Wer', 'Notfall Telefon', 'Geburtstag',
-  'Notfall 2 Name', 'Notfall 2 Wer', 'Notfall 2 Telefon'];
+  'Notfall 2 Name', 'Notfall 2 Wer', 'Notfall 2 Telefon', 'Benachrichtigungen'];
 const BLATT_FEEDBACK = 'Feedback';
 const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerät', 'Status'];
 // Einkaufsliste: Liste = „gemeinsam“ oder der Name einer Person (private Liste, sehen die anderen nicht automatisch).
@@ -186,6 +189,7 @@ function doGet(e) {
     if (aktion === 'einkauf') return json_({ ok: true, einkauf: leseEinkauf_(e.parameter.ich) });
     if (aktion === 'putzplan') return json_({ ok: true, putzplan: lesePutzplan_() });
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
+    if (aktion === 'start') return json_({ ok: true, paket: startPaket_(e.parameter.ich) });
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
     return fehlerAntwort_(err);
@@ -207,22 +211,37 @@ function doPost(e) {
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let antwort;
   try {
-    if (body.action === 'saveBon') return json_({ ok: true, id: speichereBon_(body.bon, body.positionen) });
-    if (body.action === 'buchung') return json_({ ok: true, id: neueBuchung_(body.buchung) });
-    if (body.action === 'storno') { storniere_(body.id, body.von); return json_({ ok: true }); }
-    if (body.action === 'profil') { speichereProfil_(body.profil); return json_({ ok: true, profile: leseProfile_() }); }
-    if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return json_({ ok: true }); }
-    if (body.action === 'produkt') { aendereProdukt_(body); return json_({ ok: true, produkte: leseProdukte_() }); }
-    if (body.action === 'feedback') { speichereFeedback_(body.feedback); return json_({ ok: true }); }
-    if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return json_({ ok: true, id, haushalt: leseHaushalt_() }); }
-    if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return json_({ ok: true, id, einkauf: leseEinkauf_(body.von) }); }
-    if (body.action === 'putzplan') { const id = aenderePutzplan_(body); return json_({ ok: true, id, putzplan: lesePutzplan_() }); }
-    return json_({ ok: false, fehler: 'Unbekannte Aktion' });
+    antwort = fuehreAus_(body);
   } catch (err) {
     return fehlerAntwort_(err);
   } finally {
     lock.releaseLock();
+  }
+  // 4.8: Benachrichtigungen nach der Änderung – ein Fehler dabei ändert nichts am Ergebnis
+  if (antwort.ok) { try { benachrichtigeNach_(body); } catch (err) { console.error('Push: ' + err); } }
+  return json_(antwort);
+}
+
+function fuehreAus_(body) {
+  {
+    if (body.action === 'saveBon') return { ok: true, id: speichereBon_(body.bon, body.positionen) };
+    if (body.action === 'buchung') return { ok: true, id: neueBuchung_(body.buchung) };
+    if (body.action === 'storno') { storniere_(body.id, body.von); return { ok: true }; }
+    if (body.action === 'profil') { speichereProfil_(body.profil); return { ok: true, profile: leseProfile_() }; }
+    if (body.action === 'addProdukt') { neuesProdukt_(body.produkt); return { ok: true }; }
+    if (body.action === 'produkt') { aendereProdukt_(body); return { ok: true, produkte: leseProdukte_() }; }
+    if (body.action === 'feedback') { speichereFeedback_(body.feedback); return { ok: true }; }
+    if (body.action === 'haushalt') { const id = aendereHaushalt_(body); return { ok: true, id, haushalt: leseHaushalt_() }; }
+    if (body.action === 'einkauf') { const id = aendereEinkauf_(body); return { ok: true, id, einkauf: leseEinkauf_(body.von) }; }
+    if (body.action === 'putzplan') { const id = aenderePutzplan_(body); return { ok: true, id, putzplan: lesePutzplan_() }; }
+    if (body.action === 'pushtest') {
+      const r = sendePush_([body.von], 'Test: Benachrichtigungen funktionieren ✓', 'test');
+      if (r.fehler) throw meldung_(r.fehler);
+      return { ok: true, gesendet: r.gesendet };
+    }
+    return { ok: false, fehler: 'Unbekannte Aktion' };
   }
 }
 
@@ -354,7 +373,7 @@ function leseProfile_() {
   if (!b || b.getLastRow() < 2) return profile;
   b.getRange(2, 1, b.getLastRow() - 1, KOPF_PROFILE.length).getDisplayValues().forEach(r => {
     if (r[0]) profile[r[0]] = { weg: r[1], paypal: r[2], iban: r[3], notfallName: r[5], notfallWer: r[6], notfallTel: r[7], geburtstag: r[8],
-      notfall2Name: r[9], notfall2Wer: r[10], notfall2Tel: r[11] };
+      notfall2Name: r[9], notfall2Wer: r[10], notfall2Tel: r[11], push: r[12] || '' };
   });
   return profile;
 }
@@ -380,6 +399,7 @@ function speichereProfil_(x) {
   setze('notfall2Name', 9, alsText_(String(x.notfall2Name || '').trim().slice(0, 80)));
   setze('notfall2Wer', 10, alsText_(String(x.notfall2Wer || '').trim().slice(0, 40)));
   setze('notfall2Tel', 11, alsText_(String(x.notfall2Tel || '').trim().slice(0, 40)));
+  setze('push', 12, alsText_(String(x.push || '').split(',').map(t => t.trim()).filter(t => PUSH_ARTEN.indexOf(t) >= 0).join(',') || 'aus'));
   zeile[4] = alsText_(jetzt_());
   if (i >= 0) b.getRange(i + 2, 1, 1, zeile.length).setValues([zeile]);
   else b.appendRow(zeile);
@@ -777,10 +797,13 @@ function sicherheitEinrichten() {
     code = teile.join('-');
     props.setProperty('WG_CODE', code);
   }
-  const vorhanden = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'wochenBackup');
-  if (!vorhanden) ScriptApp.newTrigger('wochenBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(4).create();
+  const trigger = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
+  if (trigger.indexOf('wochenBackup') < 0) ScriptApp.newTrigger('wochenBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(4).create();
+  // 4.8: jeden Morgen gegen 8 Uhr: Putzaufgabe gelb/rot, Geburtstage
+  if (trigger.indexOf('morgenBenachrichtigung') < 0) ScriptApp.newTrigger('morgenBenachrichtigung').timeBased().everyDays(1).atHour(8).inTimezone('Europe/Berlin').create();
   wochenBackup();
-  Logger.log('Fertig. Euer WG-Code: ' + code + ' · Backup jeden Sonntag gegen 4 Uhr in den Drive-Ordner „' + BACKUP_ORDNER + '“ (das erste ist schon da).');
+  Logger.log('Fertig. Euer WG-Code: ' + code + ' · Backup jeden Sonntag gegen 4 Uhr in den Drive-Ordner „' + BACKUP_ORDNER + '“ (die letzten ' + BACKUP_ANZAHL + ' bleiben) · '
+    + (PropertiesService.getScriptProperties().getProperty('ONESIGNAL_KEY') ? 'Benachrichtigungen: Schlüssel ist eingetragen, morgens um 8 Uhr läuft die Morgen-Benachrichtigung.' : 'Benachrichtigungen: ONESIGNAL_KEY fehlt noch in den Script-Eigenschaften.'));
 }
 
 /** Wöchentliches Backup: das ganze Sheet als Excel-Datei in den Drive-Ordner „WG Tool Backups“, die letzten 8 bleiben. */
@@ -799,3 +822,206 @@ function wochenBackup() {
   dateien.sort((a, b) => b.getDateCreated() - a.getDateCreated());
   dateien.slice(BACKUP_ANZAHL).forEach(f => f.setTrashed(true));
 }
+
+
+// ---------- Startseite mit einer Anfrage (seit 4.8) ----------
+/** Alles, was die Startseite braucht, in einer Antwort. Jeder Teil hat sein eigenes ok – ein Fehler betrifft nur seinen Teil. */
+function startPaket_(ich) {
+  const teil = (f) => { try { return Object.assign({ ok: true }, f()); } catch (err) { return JSON.parse(fehlerAntwort_(err).getContent()); } };
+  return {
+    konto: teil(() => Object.assign({ profile: leseProfile_() }, leseKonto_(100000))),
+    produkte: teil(() => ({ produkte: leseProdukte_() })),
+    bons: teil(() => ({ bons: leseBons_(20) })),
+    einkauf: teil(() => ({ einkauf: leseEinkauf_(ich) })),
+    haushalt: teil(() => ({ haushalt: leseHaushalt_() })),
+    putzplan: teil(() => ({ putzplan: lesePutzplan_() }))
+  };
+}
+
+// ---------- Benachrichtigungen über OneSignal (seit 4.8) ----------
+// Die App ID ist öffentlich. Der App API Key steht NUR in den Script-Eigenschaften (ONESIGNAL_KEY).
+const ONESIGNAL_APP_ID = '6a125a56-f11e-4f67-abfb-5b2c84dbea71';
+const APP_URL = 'https://levi239hh.github.io/wg-tool/';
+// Was jede:r einzeln an- und ausschalten kann (Spalte „Benachrichtigungen“ im Blatt Profile). „ruhe“ = 22–8 Uhr nichts, kommt um 8 Uhr.
+const PUSH_ARTEN = ['putz', 'erinnern', 'tausch', 'special', 'hinweis', 'termin', 'geburtstag', 'ruhe'];
+
+/** Wer möchte diese Art von Benachrichtigung? (nur Personen, die Benachrichtigungen eingeschaltet haben) */
+function pushEmpfaenger_(personen, art) {
+  const profile = leseProfile_();
+  return personen.filter(p => PERSONEN.indexOf(p) >= 0
+    && (art === 'test' || String((profile[p] || {}).push || '').split(',').indexOf(art) >= 0));
+}
+
+/** Schickt eine Benachrichtigung an die Personen (über ihren Namen als external_id). Gibt { gesendet, fehler } zurück. */
+function sendePush_(personen, text, art) {
+  const key = PropertiesService.getScriptProperties().getProperty('ONESIGNAL_KEY');
+  if (!key) return { gesendet: 0, fehler: 'ONESIGNAL_KEY fehlt in den Script-Eigenschaften' };
+  const an = pushEmpfaenger_(personen, art);
+  if (!an.length) return { gesendet: 0, fehler: '' };
+  const profile = leseProfile_();
+  const stunde = Number(Utilities.formatDate(new Date(), 'Europe/Berlin', 'H'));
+  const nachts = stunde >= 22 || stunde < 8;
+  const ruhig = an.filter(p => nachts && art !== 'test' && String((profile[p] || {}).push || '').split(',').indexOf('ruhe') >= 0);
+  const sofort = an.filter(p => ruhig.indexOf(p) < 0);
+  let gesendet = 0, fehler = '';
+  const schicke = (liste, sendAfter) => {
+    if (!liste.length) return;
+    const nachricht = { app_id: ONESIGNAL_APP_ID, target_channel: 'push', include_aliases: { external_id: liste },
+      headings: { en: "Die Stressi's", de: "Die Stressi's" }, contents: { en: text, de: text }, web_url: APP_URL };
+    if (sendAfter) nachricht.send_after = sendAfter;
+    const r = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(nachricht),
+      headers: { Authorization: 'Key ' + key }, muteHttpExceptions: true
+    });
+    if (r.getResponseCode() >= 300) { console.error('OneSignal ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 500)); fehler = 'OneSignal hat die Benachrichtigung nicht angenommen (' + r.getResponseCode() + ')'; }
+    else gesendet += liste.length;
+  };
+  schicke(sofort, '');
+  if (ruhig.length) {
+    const morgen = new Date(Date.now() + (stunde >= 22 ? 24 * 3600 * 1000 : 0));
+    schicke(ruhig, Utilities.formatDate(morgen, 'Europe/Berlin', "yyyy-MM-dd'T'08:00:00XXX"));
+  }
+  return { gesendet, fehler };
+}
+
+/** Nach einer Änderung aus der App: passende Benachrichtigung an die anderen. Nie Beträge oder private Infos. */
+function benachrichtigeNach_(x) {
+  const von = String(x.von || (x.eintrag && x.eintrag.eingetragenVon) || '');
+  const andere = PERSONEN.filter(p => p !== von);
+  const kurz = (t) => { t = String(t || '').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
+  if (x.action === 'haushalt' && x.op === 'neu' && x.eintrag) {
+    const e = x.eintrag;
+    if (e.art === 'Hinweis') sendePush_(andere, 'Neuer Hinweis von ' + von + ': ' + kurz(e.titel), 'hinweis');
+    if (e.art === 'Termin' && e.zuhause) sendePush_(andere, 'Neuer Termin: ' + kurz(e.titel) + ' am ' + String(e.von || '').slice(0, 5)
+      + (e.uhrzeit ? ', ' + e.uhrzeit : '') + ' – wer ist zu Hause?', 'termin');
+  }
+  if (x.action === 'putzplan') {
+    if (x.op === 'erinnern' && PERSONEN.indexOf(x.an) >= 0) sendePush_([x.an], von + ' erinnert dich: ' + kurz(x.aufgabe), 'erinnern');
+    if (x.op === 'tausch' && x.aktion === 'anbieten') sendePush_(andere, von + ' bietet ' + kurz(x.aufgabe) + ' zum Tausch an.', 'tausch');
+    if (x.op === 'zusatz' && x.feld === 'ampel' && x.wert === 'rot') {
+      const z = lesePutzplan_().find(r => r.id === String(x.id));
+      if (z) sendePush_(andere, 'Dringend: ' + kurz(z.aufgabe), 'special');
+    }
+  }
+}
+
+/** Läuft jeden Morgen um 8 Uhr (Zeitplan aus „sicherheitEinrichten“): eigene Putzaufgabe gelb/rot, Geburtstage. */
+function morgenBenachrichtigung() {
+  const heute = Utilities.formatDate(new Date(), 'Europe/Berlin', 'yyyyMMdd');
+  const haushalt = leseHaushalt_(), putz = lesePutzplan_(), profile = leseProfile_();
+  const zeilen = {}; PERSONEN.forEach(p => { zeilen[p] = { putz: [], geburtstag: [] }; });
+  for (const h of putzHaupt(putz, haushalt, heute)) {
+    if (h.erledigt || (h.ampel.farbe !== 'gelb' && h.ampel.farbe !== 'rot')) continue;
+    for (const p of h.fuer) zeilen[p].putz.push('Du bist dran: ' + h.aufgabe + (h.ampel.farbe === 'rot' ? ' – überfällig.' : ' – bald fällig (bis ' + keyZuDatum(h.ende).slice(0, 5) + ').'));
+  }
+  for (const g of geburtstage(profile, heute, heute))
+    PERSONEN.forEach(p => zeilen[p].geburtstag.push(p === g.name ? 'Alles Gute zum Geburtstag!' : 'Heute hat ' + g.name + ' Geburtstag.'));
+  for (const p of PERSONEN) {
+    if (zeilen[p].putz.length) sendePush_([p], zeilen[p].putz.join(' '), 'putz');
+    if (zeilen[p].geburtstag.length) sendePush_([p], zeilen[p].geburtstag.join(' '), 'geburtstag');
+  }
+}
+
+/** Zum Ausprobieren im Editor: schickt Levi eine Test-Benachrichtigung. */
+function testBenachrichtigung() {
+  const r = sendePush_(['Levi'], 'Test: Benachrichtigungen funktionieren ✓', 'test');
+  Logger.log(r.fehler || ('Gesendet an ' + r.gesendet + ' Person(en). Kommt nichts an: in der App unter Mein Konto „Benachrichtigungen einschalten“ tippen.'));
+}
+
+// ==== Kopie aus logic.js (Putzplan, Geburtstage) – nicht hier ändern; tests/zugriff.js prüft, dass sie gleich bleibt ====
+// LOGIK-ANFANG
+function tagKey(text) {
+  const t = String(text || '').trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + m[2] + m[3];
+  m = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  return m ? m[3] + m[2].padStart(2, '0') + m[1].padStart(2, '0') : '';
+}
+function keyZuDatum(k) { return k ? k.slice(6, 8) + '.' + k.slice(4, 6) + '.' + k.slice(0, 4) : ''; }
+function personenAus(text) { return String(text || '').split(',').map(x => x.trim()).filter(Boolean); }
+function abwesend(eintraege, person, tag) {
+  return (eintraege || []).some(e => e.art === 'Abwesenheit' && e.status !== 'gelöscht' && personenAus(e.personen).includes(person)
+    && tagKey(e.von) <= tag && (tagKey(e.bis) || tagKey(e.von)) >= tag);
+}
+function tagPlus(k, n) {
+  const d = new Date(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8)) + n);
+  return String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+}
+function geburtstage(profile, vonTag, bisTag) {
+  const liste = [];
+  PERSONEN.forEach(p => {
+    const k = tagKey(profile && profile[p] && profile[p].geburtstag);
+    if (!k) return;
+    for (let j = Number(vonTag.slice(0, 4)); j <= Number(bisTag.slice(0, 4)); j++) {
+      let mmtt = k.slice(4);
+      if (mmtt === '0229' && !(j % 4 === 0 && (j % 100 !== 0 || j % 400 === 0))) mmtt = '0228';
+      const t = j + mmtt;
+      if (t >= vonTag && t <= bisTag) liste.push({ name: p, tag: t, geboren: k, alter: j - Number(k.slice(0, 4)) });
+    }
+  });
+  return liste.sort((a, b) => a.tag.localeCompare(b.tag) || PERSONEN.indexOf(a.name) - PERSONEN.indexOf(b.name));
+}
+const PUTZ_AUFGABEN = ['Küche', 'Bad', 'Staub & Boden'];
+const PUTZ_START = '20261130';
+const PUTZ_TAGE = 10;
+const PUTZ_START_ZUORDNUNG = { 'Küche': 'Rieke', 'Bad': 'Levi', 'Staub & Boden': 'Emil' };
+function tageZwischen(a, b) {
+  const d = (k) => Date.UTC(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8)));
+  return Math.round((d(b) - d(a)) / 864e5);
+}
+function rundenStart(k) {
+  if (k < PUTZ_START) return PUTZ_START;
+  return tagPlus(PUTZ_START, Math.floor(tageZwischen(PUTZ_START, k) / PUTZ_TAGE) * PUTZ_TAGE);
+}
+function putzZuordnung(start) {
+  const w = Math.floor(tageZwischen(PUTZ_START, start) / PUTZ_TAGE);
+  const r = {};
+  PUTZ_AUFGABEN.forEach((a, i) => { r[a] = PUTZ_START_ZUORDNUNG[PUTZ_AUFGABEN[(((i - w) % 3) + 3) % 3]]; });
+  return r;
+}
+function putzAmpel(start, heute) {
+  const tag = tageZwischen(start, heute) + 1;
+  return { tag, farbe: tag <= 7 ? 'grün' : tag <= 9 ? 'gelb' : 'rot' };
+}
+function hauptEintrag(putz, start, aufgabe) {
+  const runde = keyZuDatum(start);
+  return (putz || []).find(x => x.art === 'Haupt' && x.aufgabe === aufgabe && x.woche === runde);
+}
+function putzZuordnungMitTausch(putz, start) {
+  const zu = putzZuordnung(start);
+  const runde = keyZuDatum(start);
+  for (const t of (putz || []).filter(x => x.art === 'Tausch' && x.woche === runde && x.status === 'angenommen' && x.zustaendig)) {
+    const a = PUTZ_AUFGABEN.find(y => zu[y] === t.eingetragenVon && y === t.aufgabe) || PUTZ_AUFGABEN.find(y => zu[y] === t.eingetragenVon);
+    const b = PUTZ_AUFGABEN.find(y => zu[y] === t.zustaendig);
+    if (a && b && a !== b) { zu[a] = t.zustaendig; zu[b] = t.eingetragenVon; }
+  }
+  return zu;
+}
+function putzHaupt(putz, haushalt, heute) {
+  const aktuell = rundenStart(heute);
+  const liste = [];
+  for (let m = PUTZ_START; m <= aktuell; m = tagPlus(m, PUTZ_TAGE)) {
+    const zu = putzZuordnungMitTausch(putz, m);
+    const plan = putzZuordnung(m);
+    const runde = keyZuDatum(m);
+    for (const a of PUTZ_AUFGABEN) {
+      const e = hauptEintrag(putz, m, a);
+      const erledigt = !!(e && e.status === 'erledigt');
+      if (m !== aktuell && erledigt) continue;
+      const person = zu[a];
+      let tageWeg = 0;
+      for (let i = 0; i < PUTZ_TAGE; i++) if (abwesend(haushalt, person, tagPlus(m, i))) tageWeg++;
+      const weg = tageWeg >= 7;
+      const getauscht = plan[a] !== person;
+      const angebot = (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a);
+      liste.push({ aufgabe: a, montag: m, start: m, woche: runde, ende: tagPlus(m, PUTZ_TAGE - 1), person, tageWeg, weg,
+        fuer: weg ? PERSONEN.filter(p => p !== person) : [person],
+        tauschbar: !erledigt && !getauscht && tageWeg >= 4 && tageWeg <= 6, angebot: angebot || null,
+        getauschtMit: getauscht ? plan[a] : '',
+        erledigt, erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
+        ampel: heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute) });
+    }
+  }
+  return liste;
+}
+// LOGIK-ENDE

@@ -57,7 +57,22 @@
 
   // ---------- Verbindung zum Google Sheet ----------
   // Seit 4.6 schickt die App bei jeder Anfrage den WG-Code mit. Das Apps Script lehnt alles ohne gültigen Code ab.
+  // 4.8: Die Startseite holt alles mit EINER Anfrage („start“). Die Teile liegen dann hier bereit
+  // und werden von den normalen Lade-Funktionen einmal verbraucht. Altes Apps Script: kein Paket → wie bisher einzeln.
+  let vorab = {};
+  async function holeStartPaket() {
+    vorab = {};
+    try {
+      const ich = zustand.einstellungen.ich || '';
+      const j = await hole('start&ich=' + encodeURIComponent(ich));
+      const p = j.paket;
+      if (!p) return;
+      vorab = { 'konto&limit=100000': p.konto, 'produkte': p.produkte, 'bons&limit=20': p.bons,
+        ['einkauf&ich=' + encodeURIComponent(ich)]: p.einkauf, 'haushalt': p.haushalt, 'putzplan': p.putzplan };
+    } catch (e) { vorab = {}; }
+  }
   async function hole(aktion) {
+    if (vorab[aktion]) { const j = vorab[aktion]; delete vorab[aktion]; return pruefeAntwort(j); }
     const e = zustand.einstellungen;
     const url = e.url + (e.url.includes('?') ? '&' : '?') + 'action=' + aktion + '&code=' + encodeURIComponent(e.code || '');
     const r = await fetch(url, { redirect: 'follow' });
@@ -119,14 +134,14 @@
     logbuch: 'Was ist neu?', hilfe: 'Hilfe', feedback: 'Idee oder Problem melden', bon: 'Bon scannen', eintrag: 'Neuer Eintrag', monate: 'Monatsübersicht', 'bon-details': 'Bon', produkte: 'Produktliste', produkt: 'Produkt' };
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
-    konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
+    konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück und wählst dort jedes Mal selbst: pro Person oder vereinfacht.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
     haushalt: 'Ganz oben der Putzplan: Küche, Bad und Staub & Boden wechseln alle 10 Tage; Kreis antippen = erledigt. Darunter Special-Aufgaben, die jede:r eintragen und übernehmen kann. Dann Hinweis, Termin oder Abwesenheit eintragen – Hinweise stehen direkt darunter, bis jemand „Erledigt“ tippt. Danach der Kalender als Liste oder Monat und ganz unten die Wichtigen Infos (WLAN, Notfallkontakte, Nummern aus dem Hausflur). Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
     verlauf: 'Alle Buchungen: Bons, Ausgaben, Ausgleiche. Falsche Einträge kannst du stornieren.',
-    ausgleich: 'Oben stellst du ein, ob Gruppenschulden vereinfacht werden – das gilt für alle in der WG. Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
+    ausgleich: 'Oben wählst du „Pro Person“ (jede:r zahlt direkt an die, der sie etwas schuldet) oder „Vereinfacht“ (möglichst wenige Zahlungen). Darunter die passenden Vorschläge. Zahl zurück oder trag eine Zahlung ein; danach stimmt der Kontostand sofort für alle.',
     bon: 'Foto vom Bon machen, gelbe Zeilen beantworten, speichern – der Bon wird automatisch im Kontostand verbucht. Zwischendurch aufhören geht: „Zurück“ sichert ihn als Entwurf. „Bon verwerfen“ ganz unten löscht ihn.',
     produkte: 'Die Produktliste ist das Gedächtnis der App: Hier steht, was die WG teilt und an welchen Wörtern die App ein Produkt auf dem Bon erkennt. Änderungen landen sofort im Google Sheet und gelten für alle. Unter „Neu“ stehen Produkte, die noch jemand einsortieren sollte.',
     produkt: '„Teilen“ = wird immer geteilt, „Privat“ = immer privat, „Kommt drauf an“ = die App fragt beim Bon nach. Die Wörter auf dem Bon dürfen auch abgekürzt sein, z. B. „hauchschn“.',
@@ -258,6 +273,8 @@
       + (zustand.konto && !p0.notfallTel ? ' · Notfallkontakt fehlt' : '') : '';
     status('verbindung-status', '');
     $('wg-daten-karte').hidden = $('wg-daten-titel').hidden = !eingerichtet();
+    zeichnePush();
+    status('push-status', '');
     $('update-ergebnis').textContent = '';
     status('einrichtung-status', '');
     zeige('einrichtung');
@@ -332,11 +349,125 @@
     einladungGeladen = true;
   })();
 
+  // ---------- Benachrichtigungen (4.8, über OneSignal) ----------
+  const PUSH_ARTEN = [
+    { k: 'putz', gruppe: 'Putzplan', t: 'Deine Aufgabe wird gelb oder rot (morgens um 8)' },
+    { k: 'erinnern', gruppe: 'Putzplan', t: 'Jemand erinnert dich an eine Aufgabe' },
+    { k: 'tausch', gruppe: 'Putzplan', t: 'Jemand bietet eine Aufgabe zum Tausch an' },
+    { k: 'special', gruppe: 'Putzplan', t: 'Eine Special-Aufgabe wird dringend' },
+    { k: 'hinweis', gruppe: 'Haushalt', t: 'Neuer Hinweis für alle' },
+    { k: 'termin', gruppe: 'Haushalt', t: 'Neuer Termin, bei dem jemand zu Hause sein muss' },
+    { k: 'geburtstag', gruppe: 'Haushalt', t: 'Heute hat jemand Geburtstag (morgens um 8)' },
+    { k: 'ruhe', gruppe: 'Ruhezeit', t: '22–8 Uhr nichts – was nachts käme, kommt um 8 Uhr' }
+  ];
+  const PUSH_HINWEIS_ZU = 'wgtool-push-hinweis-zu';
+  const istIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const istHomeApp = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  function pushZustand() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) return istIos() && !istHomeApp() ? 'homescreen' : 'geht-nicht';
+    if (istIos() && !istHomeApp()) return 'homescreen';
+    if (!window.WG_ONESIGNAL) return 'laedt';
+    return Notification.permission === 'granted' ? 'an' : Notification.permission === 'denied' ? 'abgelehnt' : 'frage';
+  }
+  function meinePushArten() {
+    const p = eigenesProfil(zustand.einstellungen.ich);
+    return String(p.push || '').split(',').filter(Boolean);
+  }
+  async function speicherePushArten(liste) {
+    const ich = zustand.einstellungen.ich;
+    status('push-status', 'Speichere …');
+    try {
+      const j = await sende({ action: 'profil', profil: { name: ich, push: liste.join(',') || 'aus' } });
+      const zurueck = j.profile && j.profile[ich];
+      if (zurueck && !('push' in zurueck)) throw new Error('Dafür braucht das Sheet das neue Apps Script (4.8) – bitte Levi Bescheid geben');
+      if (zustand.konto && j.profile) zustand.konto.profile = j.profile;
+      status('push-status', 'Gespeichert ✓', 'gut');
+    } catch (e) { status('push-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler'); }
+    zeichnePush();
+  }
+  function pushAnmelden() {
+    const os = window.WG_ONESIGNAL, ich = zustand.einstellungen.ich;
+    if (os && ich && Notification.permission === 'granted') { try { os.login(ich); } catch (e) { /* egal */ } }
+  }
+  async function pushEinschalten() {
+    const os = window.WG_ONESIGNAL;
+    if (!os) return;
+    try { await os.Notifications.requestPermission(); } catch (e) { /* abgelehnt oder abgebrochen */ }
+    if (Notification.permission === 'granted') {
+      pushAnmelden();
+      if (!meinePushArten().length || meinePushArten()[0] === 'aus') await speicherePushArten(PUSH_ARTEN.map(a => a.k));
+    }
+    zeichnePush(); zeichneFuerDich();
+  }
+  function anleitung(schritte) { return el('ol', { class: 'anleitung' }, ...schritte.map(t => el('li', {}, t))); }
+  function zeichnePush() {
+    const karte = $('push-karte');
+    karte.hidden = !eingerichtet();
+    if (karte.hidden) return;
+    const z = pushZustand();
+    const arten = meinePushArten().filter(k => k !== 'aus');
+    $('push-kurz').textContent = z === 'an' ? (arten.length ? 'an' : 'alles aus') : z === 'abgelehnt' ? 'abgelehnt' : 'aus';
+    const teile = [];
+    if (z === 'homescreen') {
+      teile.push(el('p', { class: 'hinweis' }, 'Benachrichtigungen gehen auf dem iPhone nur, wenn die App auf dem Home-Bildschirm liegt (ab iOS 16.4).'),
+        anleitung(['Die App in Safari öffnen', 'Unten auf „Teilen“ (Viereck mit Pfeil) tippen', '„Zum Home-Bildschirm“ wählen', 'Die App vom Home-Bildschirm aus öffnen und hier „Benachrichtigungen einschalten“ tippen']));
+    } else if (z === 'geht-nicht') {
+      teile.push(el('p', { class: 'hinweis' }, 'Dieser Browser kann leider keine Benachrichtigungen empfangen.'));
+    } else if (z === 'laedt') {
+      teile.push(el('p', { class: 'hinweis' }, 'Wird geladen … Ohne Internet gehen Benachrichtigungen nicht.'));
+    } else if (z === 'frage') {
+      teile.push(el('p', { class: 'hinweis' }, 'Wir sagen dir Bescheid, wenn du mit Putzen dran bist oder es Neues im Haushalt gibt. Nie mit Beträgen oder privaten Infos. Was du bekommst, wählst du danach selbst.'),
+        el('button', { type: 'button', class: 'zweit', onclick: pushEinschalten }, icon('glocke'), 'Benachrichtigungen einschalten'));
+    } else if (z === 'abgelehnt') {
+      teile.push(el('p', { class: 'hinweis' }, 'Benachrichtigungen sind auf diesem Handy ausgeschaltet. Das iPhone fragt nicht noch einmal – du kannst sie so einschalten:'),
+        anleitung(['iPhone-Einstellungen öffnen', '„Mitteilungen“ antippen', '„Stressi\'s“ antippen', '„Mitteilungen erlauben“ einschalten', 'Die App neu öffnen']));
+    } else {
+      const an = new Set(arten);
+      let gruppe = '';
+      for (const a of PUSH_ARTEN) {
+        if (a.gruppe !== gruppe) { gruppe = a.gruppe; teile.push(el('p', { class: 'mini-titel' }, gruppe)); }
+        const box = el('input', { type: 'checkbox', checked: an.has(a.k), onchange: (ev) => {
+          if (ev.target.checked) an.add(a.k); else an.delete(a.k);
+          speicherePushArten(PUSH_ARTEN.map(x => x.k).filter(k => an.has(k)));
+        } });
+        teile.push(el('label', { class: 'schalter' }, box, el('span', {}, a.t)));
+      }
+      teile.push(el('details', { class: 'push-aussehen' }, el('summary', {}, 'Wie sollen Benachrichtigungen aussehen?'),
+        el('p', { class: 'hinweis' }, 'Das stellst du am iPhone ein: Einstellungen → Mitteilungen → Stressi\'s. Drei Möglichkeiten:'),
+        el('ul', { class: 'anleitung' },
+          el('li', {}, el('strong', {}, 'Nur Zahl am App-Symbol: '), '„Kennzeichen“ an, „Sperrbildschirm“, „Mitteilungszentrale“ und „Banner“ aus.'),
+          el('li', {}, el('strong', {}, 'Leise auf dem Sperrbildschirm: '), '„Sperrbildschirm“ und „Mitteilungszentrale“ an, „Töne“ aus.'),
+          el('li', {}, el('strong', {}, 'Mit Ton: '), 'alles an, auch „Töne“.'))),
+        el('button', { type: 'button', class: 'zweit hell', onclick: async (ev) => {
+          const knopf = ev.currentTarget; knopf.disabled = true;
+          status('push-status', 'Schicke Test …');
+          try { pushAnmelden(); await sende({ action: 'pushtest', von: zustand.einstellungen.ich }); status('push-status', 'Gesendet ✓ – kommt gleich an.', 'gut'); }
+          catch (e) { status('push-status', 'Test ging nicht: ' + altesScript(e.message), 'fehler'); }
+          finally { knopf.disabled = false; }
+        } }, 'Test-Benachrichtigung schicken'));
+    }
+    $('push-bereich').replaceChildren(...teile);
+  }
+  document.addEventListener('wg-push-bereit', () => { pushAnmelden(); if (!$('ansicht-einrichtung').hidden) zeichnePush(); zeichneFuerDich(); });
+  // Einmaliger Hinweis unter „Für dich“
+  function pushHinweisFuerDich() {
+    if (lade(PUSH_HINWEIS_ZU) || !eingerichtet()) return null;
+    const z = pushZustand();
+    if (z !== 'frage' && z !== 'homescreen') return null;
+    return el('div', { class: 'fuer-dich-zeile push-hinweis' },
+      el('button', { type: 'button', class: 'neu-text', onclick: () => { zeigeEinrichtung(); $('push-karte').open = true; setTimeout(() => $('push-karte').scrollIntoView({ behavior: 'smooth' }), 100); } },
+        icon('glocke'), 'Möchtest du Bescheid bekommen, wenn du mit Putzen dran bist? Benachrichtigungen einschalten ›'),
+      el('button', { type: 'button', class: 'neu-zu', 'aria-label': 'Hinweis schließen', onclick: () => { sichere(PUSH_HINWEIS_ZU, true); zeichneFuerDich(); } }, '×'));
+  }
+
   // ---------- Start ----------
   async function zeigeStart() {
     zeige('start');
     zeichneEntwuerfe();
     zeigeNeuHinweis();
+    zeichneEinkauf();
+    zeichneHaushalt();
+    await holeStartPaket();
     ladeKonto();
     ladeProdukte().catch(() => {});
     ladeBons();
@@ -906,9 +1037,9 @@
       const aktiv = zustand.konto.buchungen.filter(b => !b.storniert).map(b => {
         const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return c; });
       zustand.konto.paare = WG.paarSalden(aktiv);
-      // Gruppenschulden vereinfachen: gemeinsame Einstellung, als Buchung ohne Beträge gespeichert (neueste gilt)
-      const einst = zustand.konto.buchungen.find(b => b.art === 'Einstellung' && !b.storniert && /Gruppenschulden vereinfachen/.test(b.beschreibung));
-      zustand.konto.vereinfachen = !!(einst && /: an$/.test(einst.beschreibung));
+      // 4.8: kein Schalter für alle mehr. „Wer schuldet wem“ wird nur dann vereinfacht angezeigt,
+      // wenn sich die Schulden pro Person im Kreis drehen (z. B. nach einer vereinfachten Zahlung).
+      zustand.konto.vereinfachen = hatKreis(zustand.konto.paare);
       zustand.konto.protokoll = WG.protokoll(zustand.konto.buchungen.slice().reverse().map(b => {
         const c = {}; WG.PERSONEN.forEach(p => { c[p] = euroZuCent(b.salden[p]); }); return { ...b, salden: c }; }));
       if (lade(PROTOKOLL_GESEHEN) == null) sichere(PROTOKOLL_GESEHEN, zustand.konto.protokoll.map(e => e.id));
@@ -937,9 +1068,18 @@
     if (!k) return null;
     return k.vereinfachen ? WG.paarSalden([k.salden]) : k.paare;
   }
+  // Beim Ausgleichen wählt jede:r selbst: Pro Person (Standard) oder Vereinfacht
+  let ausgleichModus = 'pro';
   function vorschlaege() {
     const k = zustand.konto;
-    return k.vereinfachen ? WG.ausgleichVorschlag(k.salden) : WG.paarZahlungen(k.paare);
+    return ausgleichModus === 'einfach' ? WG.ausgleichVorschlag(k.salden) : WG.paarZahlungen(k.paare);
+  }
+  // paare[p][q] > 0 heißt: q schuldet p. Ein Kreis: A schuldet B, B schuldet C, C schuldet A.
+  function hatKreis(paare) {
+    if (!paare) return false;
+    const schuldet = (x, y) => (paare[y] && paare[y][x]) > 0;
+    const [a, b, c] = WG.PERSONEN;
+    return (schuldet(a, b) && schuldet(b, c) && schuldet(c, a)) || (schuldet(a, c) && schuldet(c, b) && schuldet(b, a));
   }
   function paarZeilen(p) {
     const paare = anzeigePaare();
@@ -961,7 +1101,8 @@
     // Finanzen: insgesamt + wer wem
     $('kontostand').replaceChildren(
       ...(WG.PERSONEN.includes(ich) ? [el('div', { class: 'saldo-gesamt gross' }, insgesamtText(ich, k.salden[ich])),
-        ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : [])] : []),
+        ...(meine.length ? [el('ul', { class: 'paar-liste' }, ...meine)] : []),
+        ...(k.vereinfachen ? [el('p', { class: 'klein-hinweis hinweis' }, 'Vereinfacht angezeigt, weil sich die Schulden sonst im Kreis drehen würden.')] : [])] : []),
       ...(ohneStart ? [el('button', { type: 'button', class: 'text-knopf', onclick: () => $('startstand-karte').scrollIntoView({ behavior: 'smooth' }) }, 'Startstand aus Splitwise eintragen ›')] : []));
     // Start: kompakt
     const c = k.salden[ich] || 0;
@@ -1019,14 +1160,23 @@
         punkte.push(el('div', { class: 'fuer-dich-frage' },
           el('p', {}, titel, el('br'), 'Wer ist zu Hause? Noch niemand.'),
           el('div', { class: 'reihe' },
-            el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
+            el('button', { type: 'button', class: 'hell-knopf', onclick: () => antworte(e, 'ja') }, 'Ich bin zu Hause'),
             el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'nein') }, 'Ich kann nicht'))));
       } else {
         punkte.push(el('div', { class: 'fuer-dich-frage gedaempft' },
           el('p', {}, titel, el('br'), (meins === 'weg' ? 'Du bist da weg' : 'Du kannst nicht') + ' · noch niemand zu Hause'),
-          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'ja') }, 'Doch, ich übernehme')));
+          el('button', { type: 'button', class: 'rand-knopf', onclick: () => antworte(e, 'ja') }, 'Doch, ich bin zu Hause')));
       }
     }
+    // 4.8: Termine, bei denen du zu Hause bist – ab 7 Tage vorher als Info
+    for (const e of meineZusagen()) {
+      const st = WG.zuhauseStatus(e, zustand.haushalt);
+      const auch = WG.PERSONEN.filter(p => p !== zustand.einstellungen.ich && st[p] === 'ja');
+      punkte.push(el('p', { class: 'fuer-dich-zeile fuer-dich-info' }, el('strong', {}, zeitraum(e) + ': ' + e.titel), el('br'),
+        'Du bist zu Hause' + (auch.length ? ' – ' + auch.join(' und ') + (auch.length === 1 ? ' ist' : ' sind') + ' auch da' : '') + '.'));
+    }
+    const pushHinweis = pushHinweisFuerDich();
+    if (pushHinweis) punkte.push(pushHinweis);
     const nichts = !punkte.length && !$('entwuerfe').childElementCount && $('neu-hinweis').hidden;
     $('fuer-dich').replaceChildren(...punkte, ...(nichts ? [el('p', { class: 'fuer-dich-leer' }, 'Alles erledigt ✓ – gerade steht nichts für dich an.')] : []));
   }
@@ -1106,17 +1256,16 @@
     if (!k) return;
     zeichneStartstand();
     zeichneProPerson();
-    zeichneVereinfachen();
     // Beide Möglichkeiten nebeneinander: pro Person und vereinfacht
     const varianten = [
-      { titel: 'Pro Person', unter: 'Jede Person zahlt direkt an die, der sie etwas schuldet.', zahlungen: WG.paarZahlungen(k.paare), aktiv: !k.vereinfachen },
-      { titel: 'Vereinfacht', unter: 'Möglichst wenige Zahlungen.', zahlungen: WG.ausgleichVorschlag(k.salden), aktiv: !!k.vereinfachen }
+      { titel: 'Pro Person', unter: 'Jede Person zahlt direkt an die, der sie etwas schuldet.', zahlungen: WG.paarZahlungen(k.paare) },
+      { titel: 'Vereinfacht', unter: 'Möglichst wenige Zahlungen.', zahlungen: WG.ausgleichVorschlag(k.salden) }
     ];
     const gleich = JSON.stringify(varianten[0].zahlungen.map(z => [z.von, z.an, z.cent]).sort()) === JSON.stringify(varianten[1].zahlungen.map(z => [z.von, z.an, z.cent]).sort());
     $('vorschlag').replaceChildren(...(!varianten[0].zahlungen.length && !varianten[1].zahlungen.length
       ? [el('p', { class: 'hinweis' }, 'Alles ausgeglichen ✓')]
-      : [el('div', { class: 'varianten' }, ...varianten.map(v => el('div', { class: 'variante' + (v.aktiv ? ' aktiv' : '') },
-          el('div', { class: 'variante-kopf' }, el('strong', {}, v.titel), v.aktiv ? el('span', { class: 'aktiv-marke' }, 'gilt gerade') : null),
+      : [el('div', { class: 'varianten' }, ...varianten.map(v => el('div', { class: 'variante' },
+          el('div', { class: 'variante-kopf' }, el('strong', {}, v.titel)),
           el('p', { class: 'klein-hinweis' }, v.unter),
           el('ul', { class: 'zeilen-liste' }, ...(v.zahlungen.length ? v.zahlungen.map(z => el('li', {}, el('span', {}, z.von + ' → ' + z.an), el('strong', {}, WG.euro(z.cent))))
             : [el('li', { class: 'leer' }, 'Nichts offen')])),
@@ -1170,28 +1319,15 @@
   }
   $('neues-alle').addEventListener('click', () => oeffneProtokoll());
 
-  // ---------- Gruppenschulden vereinfachen ----------
-  function zeichneVereinfachen() {
-    const an = !!zustand.konto.vereinfachen;
-    $('vereinfachen').checked = an;
-    $('vereinfachen-hinweis').textContent = an
-      ? 'An: möglichst wenige Zahlungen. Dabei kann jemand an eine Person zahlen, der er direkt nichts schuldet. Gilt für alle in der WG.'
-      : 'Aus: Jede Person zahlt direkt an die, der sie etwas schuldet. Gilt für alle in der WG.';
+  // ---------- Pro Person oder Vereinfacht (4.8: Wahl beim Ausgleichen statt Schalter für alle) ----------
+  function zeichneModus() {
+    for (const k of document.querySelectorAll('#ausgleich-modus button')) k.classList.toggle('an', k.dataset.modus === ausgleichModus);
+    $('modus-hinweis').textContent = ausgleichModus === 'einfach'
+      ? 'Möglichst wenige Zahlungen. Dabei zahlst du eventuell an jemanden, dem du direkt nichts schuldest.'
+      : 'Jede Person zahlt direkt an die, der sie etwas schuldet.';
   }
-  $('vereinfachen').addEventListener('change', async (ev) => {
-    const an = ev.target.checked;
-    ev.target.disabled = true;
-    try {
-      const null0 = {}; WG.PERSONEN.forEach(p => { null0[p] = 0; });
-      await sende({ action: 'buchung', buchung: { datum: heute(), art: 'Einstellung', beschreibung: 'Gruppenschulden vereinfachen: ' + (an ? 'an' : 'aus'),
-        bezahltVon: '', betrag: 0, salden: null0, eingetragenVon: zustand.einstellungen.ich } });
-      zustand.konto.vereinfachen = an;
-      zeichneKonto(); zeichneKontostand(); zeichneAusgleich();
-      ladeKonto();
-    } catch (e) {
-      ev.target.checked = !an;
-      alert('Nicht gespeichert: ' + e.message);
-    } finally { ev.target.disabled = false; }
+  for (const k of document.querySelectorAll('#ausgleich-modus button')) k.addEventListener('click', () => {
+    ausgleichModus = k.dataset.modus; zeichneAusgleich();
   });
 
   // ---------- Protokoll: jede Änderung am Kontostand ----------
@@ -1253,6 +1389,7 @@
   }
   function zeichneAusgleich() {
     const k = zustand.konto;
+    zeichneModus();
     chips($('ausgleich-von'), WG.PERSONEN, ausgleich.von, false, (n) => { ausgleich.von = n; if (ausgleich.an[0] === n[0]) ausgleich.an = []; zeichneAusgleich(); });
     chips($('ausgleich-an'), WG.PERSONEN.filter(p => p !== ausgleich.von[0]), ausgleich.an, false, (n) => { ausgleich.an = n; zeichneAusgleich(); });
     // Vorschläge: möglichst wenige Zahlungen, eigene zuerst
@@ -1306,8 +1443,8 @@
     $('ausgleich-notiz').value = '';
     status('ausgleich-status', '');
     $('ausgleich-speichern').disabled = false;
+    ausgleichModus = 'pro';   // Standard: Pro Person
     zeichneAusgleich();
-    if (zustand.konto) zeichneVereinfachen();
     zeige('ausgleich');
   }
   $('ausgleich-oeffnen').addEventListener('click', () => oeffneAusgleich(null));
@@ -1722,7 +1859,7 @@
     const meins = st[ich];
     const knoepfe = meins === 'weg' ? [] : meins === 'ja'
       ? [el('button', { type: 'button', class: 'zweit', onclick: () => antworte(e, '') }, 'Doch nicht')]
-      : [el('button', { type: 'button', class: 'haupt', onclick: () => antworte(e, 'ja') }, 'Ich übernehme'),
+      : [el('button', { type: 'button', class: 'haupt', onclick: () => antworte(e, 'ja') }, 'Ich bin zu Hause'),
          el('button', { type: 'button', class: 'zweit', onclick: () => antworte(e, meins === 'nein' ? '' : 'nein') }, meins === 'nein' ? 'Doch offen' : 'Ich kann nicht')];
     return el('div', { class: 'zuhause' },
       el('p', { class: 'zuhause-frage' }, 'Wer ist zu Hause?'),
@@ -1865,7 +2002,9 @@
   // Startseite: Diese Woche
   function zeichneDieseWoche() {
     const heute = heuteKey();
-    const liste = WG.anstehend(zustand.haushalt, heute, WG.tagPlus(heute, 6));
+    // Termine, bei denen du zu Hause bist, stehen unter „Für dich“ (4.8)
+    const liste = WG.anstehend(zustand.haushalt, heute, WG.tagPlus(heute, 6))
+      .filter(e => !(e.art === 'Termin' && e.zuhause && WG.zuhauseStatus(e, zustand.haushalt)[zustand.einstellungen.ich] === 'ja'));
     const hinweise = zustand.haushalt.filter(e => e.art === 'Hinweis').length;
     const zeilen = liste.map(e => {
       const n = dieseWocheZeile(e);
@@ -1886,7 +2025,7 @@
   function dieseWocheZeile(e) {
     let rechts = '';
     if (e.art === 'Abwesenheit') rechts = 'abwesend';
-    else if (e.zuhause) { const st = WG.zuhauseStatus(e, zustand.haushalt); const da = WG.PERSONEN.find(p => st[p] === 'ja'); rechts = da ? da + ' ist da ✓' : 'Wer ist da? offen'; }
+    else if (e.zuhause) { const st = WG.zuhauseStatus(e, zustand.haushalt); const da = WG.PERSONEN.filter(p => st[p] === 'ja'); rechts = da.length ? da.join(' und ') + (da.length === 1 ? ' ist' : ' sind') + ' da ✓' : 'Wer ist da? offen'; }
     const titel = e.art === 'Abwesenheit' ? WG.personenAus(e.personen).join(', ') + ' ist weg' : e.titel;
     return el('li', {}, el('span', {}, el('strong', {}, zeitraum(e).split(',')[0]), ' ' + titel + (e.uhrzeit ? ', ' + e.uhrzeit : '')),
       el('span', { class: 'klein' + (rechts.includes('offen') ? ' offen' : '') }, rechts));
@@ -1898,6 +2037,12 @@
       const st = WG.zuhauseStatus(e, zustand.haushalt);
       return !WG.PERSONEN.some(p => st[p] === 'ja');
     });
+  }
+  // Termine in den nächsten 7 Tagen, bei denen du „Ich bin zu Hause“ gesagt hast
+  function meineZusagen() {
+    const heute = heuteKey();
+    return WG.anstehend(zustand.haushalt, heute, WG.tagPlus(heute, 7)).filter(e =>
+      e.art === 'Termin' && e.zuhause && WG.zuhauseStatus(e, zustand.haushalt)[zustand.einstellungen.ich] === 'ja');
   }
   // Formular
   function oeffneEintrag(e, neueArt) {

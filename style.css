@@ -577,3 +577,16 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .neu-hinweis[hidden] { display: none; }
 .neu-text { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
 .neu-zu { flex: none; width: 32px; height: 32px; margin: -4px -4px 0 0; border: 0; border-radius: 16px; background: none; color: var(--grau); font-size: 22px; line-height: 1; padding: 0; }
+
+/* ---------- 4.8: Benachrichtigungen ---------- */
+#push-bereich .schalter { align-items: flex-start; margin: 8px 0; }
+#push-bereich .schalter span { padding-top: 4px; }
+#push-bereich .mini-titel { margin-top: 16px; }
+#push-bereich .zweit .ic { margin-right: 8px; }
+.anleitung { margin: 0 0 12px; padding-left: 24px; font-size: 16px; line-height: 1.5; }
+.anleitung li { margin-bottom: 4px; }
+.push-aussehen { margin: 16px 0 12px; }
+.push-aussehen summary { color: var(--akzent); font-weight: 700; cursor: pointer; padding: 8px 0; }
+.push-hinweis { display: flex; align-items: flex-start; gap: 8px; }
+#ausgleich-modus { margin-bottom: 8px; }
+#push-kurz { margin-left: auto; margin-right: 12px; font-weight: 400; color: var(--grau); }

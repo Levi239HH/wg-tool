@@ -43,14 +43,19 @@ const ss = {
 };
 let eigenschaften = {};
 let ocrAufgerufen = 0;
+let pushAnfragen = [];
+let jetztStunde = '10', jetztTag = '20261208';
 const g = {
   console: { error: () => {}, log: () => {} },
   SpreadsheetApp: { getActiveSpreadsheet: () => ss },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => eigenschaften[k] ?? null, setProperty: (k, v) => { eigenschaften[k] = v; } }) },
-  ContentService: { createTextOutput: (t) => ({ setMimeType: () => ({ text: t }) }), MimeType: { JSON: 'json' } },
+  ContentService: { createTextOutput: (t) => ({ setMimeType: () => ({ text: t, getContent: () => t }) }), MimeType: { JSON: 'json' } },
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-  Utilities: { getUuid: () => 'abcdef1234', formatDate: () => '29.11.2026 03:00', newBlob: () => ({ getBytes: () => [] }), base64Decode: () => [] },
-  UrlFetchApp: { fetch: () => { ocrAufgerufen++; return { getResponseCode: () => 500, getContentText: () => 'geheime Google-Details' }; } },
+  Utilities: { getUuid: () => 'abcdef1234', newBlob: () => ({ getBytes: () => [] }), base64Decode: () => [],
+    formatDate: (d, tz, f) => f === 'H' ? jetztStunde : f === 'yyyyMMdd' ? jetztTag : /XXX/.test(f) ? '2026-12-09T08:00:00+01:00' : f === 'dd.MM.yyyy' ? '08.12.2026' : '08.12.2026 10:00' },
+  UrlFetchApp: { fetch: (url, o) => {
+    if (/onesignal/.test(url)) { pushAnfragen.push({ url, kopf: o.headers, nachricht: JSON.parse(o.payload) }); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
+    ocrAufgerufen++; return { getResponseCode: () => 500, getContentText: () => 'geheime Google-Details' }; } },
   ScriptApp: { getOAuthToken: () => 'x' },
   DocumentApp: {}, DriveApp: {}, Logger: { log: () => {} }
 };
@@ -95,17 +100,58 @@ a = post({ action: 'produkt', op: 'loeschen', alt: 'Testkäse', von: 'Emil', cod
 const archiv = blaetter['Produkte gelöscht'];
 pruefe('Gelöschtes Produkt landet in „Produkte gelöscht“', a.ok === true && blaetter.Produkte.rows.length === 1 && archiv && archiv.rows[1][0] === 'Emil' && archiv.rows[1][2] === 'Testkäse', a);
 
+// ---------- 4.8: Startseite mit einer Anfrage ----------
+a = get({ action: 'start', code: 'abcd-efgh-jkmn', ich: 'Levi' });
+pruefe('start: ein Paket mit allen Teilen', a.ok && ['konto', 'produkte', 'bons', 'einkauf', 'haushalt', 'putzplan'].every(k => a.paket[k] && a.paket[k].ok), a);
+pruefe('start: ohne Code abgelehnt', get({ action: 'start' }).zugriff === false, {});
+
+// ---------- 4.8: Benachrichtigungen ----------
+const C = 'abcd-efgh-jkmn';
+a = post({ action: 'profil', profil: { name: 'Levi', push: 'putz,hinweis,ruhe,unsinn' }, code: C });
+pruefe('Profil: nur bekannte Benachrichtigungs-Arten werden gespeichert', a.ok && a.profile.Levi.push === 'putz,hinweis,ruhe', a.profile);
+post({ action: 'profil', profil: { name: 'Emil', push: 'hinweis,termin' }, code: C });
+a = post({ action: 'pushtest', von: 'Levi', code: C });
+pruefe('Test ohne Schlüssel: klare Meldung', a.ok === false && /ONESIGNAL_KEY/.test(a.fehler), a);
+eigenschaften.ONESIGNAL_KEY = 'geheim';
+a = post({ action: 'pushtest', von: 'Levi', code: C });
+const t = pushAnfragen[pushAnfragen.length - 1];
+pruefe('Test mit Schlüssel: geht an Levi per external_id, Schlüssel im Kopf', a.ok && t && t.nachricht.include_aliases.external_id.join() === 'Levi'
+  && t.nachricht.target_channel === 'push' && t.kopf.Authorization === 'Key geheim' && t.nachricht.app_id, t);
+pushAnfragen = [];
+post({ action: 'haushalt', op: 'neu', von: 'Emil', eintrag: { art: 'Hinweis', titel: 'Spülmaschine bitte abends' }, code: C });
+pruefe('Neuer Hinweis von Emil: nur an Levi (Rieke hat nichts eingeschaltet, Emil nicht an sich selbst)',
+  pushAnfragen.length === 1 && pushAnfragen[0].nachricht.include_aliases.external_id.join() === 'Levi' && /Emil/.test(pushAnfragen[0].nachricht.contents.de), pushAnfragen);
+pushAnfragen = [];
+post({ action: 'haushalt', op: 'neu', von: 'Levi', eintrag: { art: 'Termin', titel: 'Handwerker', von: '10.12.2026', uhrzeit: '10:00', zuhause: true }, code: C });
+pruefe('Neuer Termin mit „zu Hause“: an Emil (hat „termin“), nicht an Levi', pushAnfragen.length === 1 && pushAnfragen[0].nachricht.include_aliases.external_id.join() === 'Emil', pushAnfragen);
+pushAnfragen = []; jetztStunde = '23';
+post({ action: 'haushalt', op: 'neu', von: 'Emil', eintrag: { art: 'Hinweis', titel: 'Nachts' }, code: C });
+pruefe('Ruhezeit: nachts kommt es bei Levi erst um 8 Uhr', pushAnfragen.length === 1 && pushAnfragen[0].nachricht.send_after === '2026-12-09T08:00:00+01:00', pushAnfragen);
+pushAnfragen = []; jetztStunde = '8';
+g.morgenBenachrichtigung();
+const morgen = pushAnfragen.find(x => x.nachricht.include_aliases.external_id.join() === 'Levi');
+pruefe('Morgens (Tag 9 der Runde): Levi bekommt „Du bist dran: Bad – bald fällig“', morgen && /Du bist dran: Bad – bald fällig/.test(morgen.nachricht.contents.de), pushAnfragen.map(x => x.nachricht.contents.de));
+pruefe('Morgens: Emil hat „putz“ aus und bekommt nichts', !pushAnfragen.some(x => x.nachricht.include_aliases.external_id.join() === 'Emil'), pushAnfragen);
+pushAnfragen = [];
+a = post({ action: 'feedback', feedback: { von: 'Levi', text: 'x' }, code: C });
+pruefe('Andere Aktionen schicken nichts', a.ok && pushAnfragen.length === 0, pushAnfragen);
+delete eigenschaften.ONESIGNAL_KEY;
+
 eigenschaften = {};
 g.ScriptApp.getProjectTriggers = () => [];
 let trigger = 0;
-g.ScriptApp.newTrigger = () => ({ timeBased: () => ({ onWeekDay: () => ({ atHour: () => ({ create: () => { trigger++; } }) }) }) });
+const tb = { onWeekDay: () => tb, everyDays: () => tb, atHour: () => tb, inTimezone: () => tb, create: () => { trigger++; } };
+g.ScriptApp.newTrigger = () => ({ timeBased: () => tb });
 g.ScriptApp.WeekDay = { SUNDAY: 'SUNDAY' };
 g.wochenBackup = () => {};
 vm.runInContext('wochenBackup = () => {}', g);
 g.sicherheitEinrichten();
 const neu = eigenschaften.WG_CODE;
-pruefe('sicherheitEinrichten legt Code (xxxx-xxxx-xxxx) und Backup-Zeitplan an', /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/.test(neu) && trigger === 1, { neu, trigger });
+pruefe('sicherheitEinrichten legt Code (xxxx-xxxx-xxxx), Backup- und Morgen-Zeitplan an', /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/.test(neu) && trigger === 2, { neu, trigger });
 g.sicherheitEinrichten();
 pruefe('… ein zweites Mal ändert den Code nicht', eigenschaften.WG_CODE === neu, eigenschaften);
 
+// Kopie der Putzplan-Logik im Apps Script muss zu logic.js passen
+const kopie = require('child_process').spawnSync('node', [path.join(__dirname, '../werkzeuge/logik-kopieren.js'), '--pruefen'], { encoding: 'utf8' });
+console.log(kopie.stdout.trim()); if (kopie.status) fehler++;
 process.exitCode = fehler ? 1 : 0;
