@@ -1,5 +1,5 @@
 /**
- * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.5.1 (Putzplan, 2 Notfallkontakte, Geburtstag, „Ich bring's mit“)
+ * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.6 (WG-Code, Backup, Putzplan, Notfallkontakte, Geburtstag)
  *
  * Einrichten (einmalig, im Google Sheet):
  * 1. Erweiterungen → Apps Script → diesen Code komplett einfügen → Speichern.
@@ -8,9 +8,15 @@
  * 3. Bereitstellen → Neue Bereitstellung → Typ „Web-App“
  *    Ausführen als: Ich · Zugriff: Jeder → Bereitstellen.
  * 4. Die Web-App-URL (endet auf /exec) beim ersten Start der App einfügen.
+ * 5. Seit 4.6: Einmal die Funktion „sicherheitEinrichten“ ausführen. Sie legt den WG-Code an (steht danach im
+ *    Ausführungsprotokoll und in den Script-Eigenschaften unter WG_CODE) und das wöchentliche Backup.
+ *    Ohne gültigen WG-Code beantwortet das Script keine Anfrage. Der Code steht nie hier im Code.
  */
 
 const BLATT_PRODUKTE = 'Produkte';
+const BLATT_PRODUKTE_GELOESCHT = 'Produkte gelöscht';
+const BACKUP_ORDNER = 'WG Tool Backups';
+const BACKUP_ANZAHL = 8;   // so viele wöchentliche Backups bleiben, ältere wandern in den Papierkorb
 const BLATT_BONS = 'Bons';
 const BLATT_POSITIONEN = 'Positionen';
 
@@ -150,7 +156,7 @@ function setup() {
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN);  // Startstand wird in der App eingetragen (keine Beträge im Code)
 
   const p = ss.getSheetByName(BLATT_PRODUKTE);
-  if (!p) throw new Error('Blatt „' + BLATT_PRODUKTE + '“ fehlt. Bitte das Produkt-Blatt so benennen.');
+  if (!p) throw meldung_('Blatt „' + BLATT_PRODUKTE + '“ fehlt. Bitte das Produkt-Blatt so benennen.');
   const kopf = p.getRange(1, 1, 1, p.getLastColumn()).getValues()[0];
   let spalte = kopf.indexOf('Stichwörter') + 1;
   if (!spalte) {
@@ -171,6 +177,7 @@ function setup() {
 
 function doGet(e) {
   const aktion = (e && e.parameter && e.parameter.action) || '';
+  if (!zugriffErlaubt_(e && e.parameter && e.parameter.code)) return keinZugriff_();
   try {
     if (aktion === 'produkte') return json_({ ok: true, produkte: leseProdukte_() });
     if (aktion === 'bons') return json_({ ok: true, bons: leseBons_(Number(e.parameter.limit) || 30) });
@@ -181,7 +188,7 @@ function doGet(e) {
     if (aktion === 'konto') return json_(Object.assign({ ok: true, profile: leseProfile_() }, leseKonto_(Number(e.parameter.limit) || 100)));
     return json_({ ok: true, info: 'WG Tool läuft' });
   } catch (err) {
-    return json_({ ok: false, fehler: String(err) });
+    return fehlerAntwort_(err);
   }
 }
 
@@ -189,9 +196,14 @@ function doPost(e) {
   let body;
   try {
     body = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return keinZugriff_();
+  }
+  if (!zugriffErlaubt_(body && body.code)) return keinZugriff_();
+  try {
     if (body.action === 'ocr') return json_({ ok: true, text: texterkennung_(body.bild, body.typ) });
   } catch (err) {
-    return json_({ ok: false, fehler: String(err) });
+    return fehlerAntwort_(err);
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -208,7 +220,7 @@ function doPost(e) {
     if (body.action === 'putzplan') { const id = aenderePutzplan_(body); return json_({ ok: true, id, putzplan: lesePutzplan_() }); }
     return json_({ ok: false, fehler: 'Unbekannte Aktion' });
   } catch (err) {
-    return json_({ ok: false, fehler: String(err) });
+    return fehlerAntwort_(err);
   } finally {
     lock.releaseLock();
   }
@@ -231,7 +243,10 @@ function texterkennung_(base64, typ) {
     method: 'post', contentType: 'multipart/related; boundary=' + grenze, payload: daten,
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
   });
-  if (antwort.getResponseCode() >= 300) throw new Error('Texterkennung fehlgeschlagen: ' + antwort.getContentText().slice(0, 200));
+  if (antwort.getResponseCode() >= 300) {
+    console.error('Texterkennung: ' + antwort.getResponseCode() + ' ' + antwort.getContentText().slice(0, 500));
+    throw meldung_('Texterkennung hat nicht geklappt – bitte nochmal versuchen oder von Hand eintragen.');
+  }
   const id = JSON.parse(antwort.getContentText()).id;
   try {
     return DocumentApp.openById(id).getBody().getText();
@@ -293,7 +308,7 @@ function speichereBon_(bon, positionen) {
 /** Eine Buchung: Bon, Ausgabe, Ausgleich oder Startstand. salden = Änderung pro Person in Euro. */
 function neueBuchung_(x) {
   const summe = PERSONEN.reduce((a, p) => a + Math.round((Number(x.salden && x.salden[p]) || 0) * 100), 0);
-  if (summe !== 0) throw new Error('Buchung geht nicht auf (Summe ' + (summe / 100) + ' €)');
+  if (summe !== 0) throw meldung_('Buchung geht nicht auf (Summe ' + (summe / 100) + ' €)');
   const id = Utilities.getUuid().slice(0, 8);
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   blattMitKopf_(ss, BLATT_BUCHUNGEN, KOPF_BUCHUNGEN).appendRow([
@@ -346,7 +361,7 @@ function leseProfile_() {
 
 // Nur Felder, die die App mitschickt, werden überschrieben – so löscht eine ältere App-Version nichts.
 function speichereProfil_(x) {
-  if (PERSONEN.indexOf(x.name) < 0) throw new Error('Unbekannte Person');
+  if (PERSONEN.indexOf(x.name) < 0) throw meldung_('Unbekannte Person');
   const b = profilBlatt_();
   const namen = b.getLastRow() > 1 ? b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : [];
   const i = namen.indexOf(x.name);
@@ -360,7 +375,7 @@ function speichereProfil_(x) {
   setze('notfallWer', 6, alsText_(String(x.notfallWer || '').trim().slice(0, 40)));
   setze('notfallTel', 7, alsText_(String(x.notfallTel || '').trim().slice(0, 40)));
   const gb = String(x.geburtstag || '').trim();
-  if (gb && !/^\d{2}\.\d{2}\.\d{4}$/.test(gb)) throw new Error('Geburtstag bitte als TT.MM.JJJJ');
+  if (gb && !/^\d{2}\.\d{2}\.\d{4}$/.test(gb)) throw meldung_('Geburtstag bitte als TT.MM.JJJJ');
   setze('geburtstag', 8, alsText_(gb));
   setze('notfall2Name', 9, alsText_(String(x.notfall2Name || '').trim().slice(0, 80)));
   setze('notfall2Wer', 10, alsText_(String(x.notfall2Wer || '').trim().slice(0, 40)));
@@ -374,9 +389,9 @@ function storniere_(id, von) {
   const b = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_BUCHUNGEN);
   const ids = b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
   const i = ids.indexOf(String(id));
-  if (i < 0) throw new Error('Buchung nicht gefunden');
+  if (i < 0) throw meldung_('Buchung nicht gefunden');
   const zelle = b.getRange(i + 2, KOPF_BUCHUNGEN.indexOf('Storniert') + 1);
-  if (zelle.getValue()) throw new Error('Schon storniert');
+  if (zelle.getValue()) throw meldung_('Schon storniert');
   zelle.setValue(alsText_('storniert von ' + (von || '?') + ' am ' + jetzt_()));
 }
 
@@ -404,15 +419,15 @@ function aendereProdukt_(x) {
   try {
     const p = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BLATT_PRODUKTE);
     const kopf = p.getRange(1, 1, 1, p.getLastColumn()).getValues()[0].map(String);
-    const spalte = (k) => { const i = kopf.indexOf(k); if (i < 0) throw new Error('Spalte „' + k + '“ fehlt im Blatt Produkte'); return i + 1; };
+    const spalte = (k) => { const i = kopf.indexOf(k); if (i < 0) throw meldung_('Spalte „' + k + '“ fehlt im Blatt Produkte'); return i + 1; };
     const namen = p.getLastRow() > 1 ? p.getRange(2, spalte('Produkt'), p.getLastRow() - 1, 1).getValues().map(r => String(r[0]).trim()) : [];
-    const zeileVon = (name) => { const i = namen.indexOf(String(name || '').trim()); if (i < 0) throw new Error('Produkt „' + name + '“ nicht gefunden'); return i + 2; };
+    const zeileVon = (name) => { const i = namen.indexOf(String(name || '').trim()); if (i < 0) throw meldung_('Produkt „' + name + '“ nicht gefunden'); return i + 2; };
     const text = (v, n) => alsText_(String(v || '').trim().slice(0, n || 200));
     const notiz = 'geändert von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy');
     if (x.op === 'neu') {
       const name = String(x.produkt && x.produkt.produkt || '').trim();
-      if (!name) throw new Error('Name fehlt');
-      if (namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      if (!name) throw meldung_('Name fehlt');
+      if (namen.indexOf(name) >= 0) throw meldung_('„' + name + '“ gibt es schon');
       const q = x.produkt;
       p.appendRow(kopf.map(k => ({ 'Produkt': text(name, 120), 'Entscheidung': q.entscheidung || 'Kommt drauf an', 'Gruppe': text(q.gruppe || 'Neu', 60),
         'Bisher': 'aus der App', 'Notiz': 'von ' + (x.von || '?') + ' am ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'dd.MM.yyyy'),
@@ -420,7 +435,14 @@ function aendereProdukt_(x) {
       return;
     }
     const z = zeileVon(x.alt || (x.produkt && x.produkt.produkt));
-    if (x.op === 'loeschen') { p.deleteRow(z); return; }
+    if (x.op === 'loeschen') {
+      // Seit 4.6: Die Zeile wandert ins Blatt „Produkte gelöscht“ (mit wer/wann) – so geht nichts verloren.
+      const zeile = p.getRange(z, 1, 1, kopf.length).getValues()[0];
+      const archiv = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_PRODUKTE_GELOESCHT, ['Gelöscht von', 'Gelöscht am'].concat(kopf));
+      archiv.appendRow([x.von || '?', alsText_(jetzt_())].concat(zeile));
+      p.deleteRow(z);
+      return;
+    }
     if (x.op === 'stichwort') {
       const c = spalte('Stichwörter');
       const alt = String(p.getRange(z, c).getValue() || '').split(',').map(w => w.trim()).filter(Boolean);
@@ -432,8 +454,8 @@ function aendereProdukt_(x) {
     if (x.op === 'aendern') {
       const q = x.produkt || {};
       const name = String(q.produkt || '').trim();
-      if (!name) throw new Error('Name fehlt');
-      if (name !== String(x.alt).trim() && namen.indexOf(name) >= 0) throw new Error('„' + name + '“ gibt es schon');
+      if (!name) throw meldung_('Name fehlt');
+      if (name !== String(x.alt).trim() && namen.indexOf(name) >= 0) throw meldung_('„' + name + '“ gibt es schon');
       p.getRange(z, spalte('Produkt')).setValue(text(name, 120));
       p.getRange(z, spalte('Entscheidung')).setValue(q.entscheidung || 'Kommt drauf an');
       if (kopf.indexOf('Gruppe') >= 0) p.getRange(z, spalte('Gruppe')).setValue(text(q.gruppe, 60));
@@ -441,7 +463,7 @@ function aendereProdukt_(x) {
       if (kopf.indexOf('Notiz') >= 0) p.getRange(z, spalte('Notiz')).setValue(notiz);
       return;
     }
-    throw new Error('Unbekannte Änderung');
+    throw meldung_('Unbekannte Änderung');
   } finally { lock.releaseLock(); }
 }
 
@@ -469,11 +491,11 @@ function aendereEinkauf_(x) {
   const b = einkaufBlatt_();
   const spalte = (k) => KOPF_EINKAUF.indexOf(k) + 1;
   const zeilen = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, KOPF_EINKAUF.length).getValues();
-  const zeileVon = (id) => { const i = zeilen.findIndex(r => String(r[0]) === String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
+  const zeileVon = (id) => { const i = zeilen.findIndex(r => String(r[0]) === String(id)); if (i < 0) throw meldung_('Eintrag nicht gefunden'); return i + 2; };
   if (x.op === 'neu') {
     const name = String(x.name || '').trim().slice(0, 80);
     const liste = x.liste === 'gemeinsam' ? 'gemeinsam' : String(x.von || '');
-    if (!name || !liste) throw new Error('Name fehlt');
+    if (!name || !liste) throw meldung_('Name fehlt');
     const da = zeilen.find(r => String(r[2]) === liste && String(r[3]) === 'fehlt' && String(r[1]).toLowerCase() === name.toLowerCase());
     if (da) return String(da[0]);
     const id = Utilities.getUuid().slice(0, 8);
@@ -487,7 +509,7 @@ function aendereEinkauf_(x) {
   // „Ich bring's mit“ (seit 4.5): nur für sich selbst eintragen oder wieder austragen
   if (x.op === 'bringt') {
     const person = x.person ? String(x.von || '') : '';
-    if (x.person && PERSONEN.indexOf(person) < 0) throw new Error('Unbekannte Person');
+    if (x.person && PERSONEN.indexOf(person) < 0) throw meldung_('Unbekannte Person');
     b.getRange(zeileVon(x.id), spalte('Bringt mit')).setValue(person);
     return String(x.id);
   }
@@ -507,7 +529,7 @@ function aendereEinkauf_(x) {
     });
     return '';
   }
-  throw new Error('Unbekannte Einkauf-Aktion');
+  throw meldung_('Unbekannte Einkauf-Aktion');
 }
 
 /** Haushalt: offene Hinweise und alle Termine/Abwesenheiten, die heute oder später enden (Vergangenes verschwindet von allein). */
@@ -527,7 +549,7 @@ function aendereHaushalt_(x) {
   const b = blattMitKopf_(SpreadsheetApp.getActiveSpreadsheet(), BLATT_HAUSHALT, KOPF_HAUSHALT);
   const sp = (k) => KOPF_HAUSHALT.indexOf(k) + 1;
   const ids = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, 1).getValues().map(r => String(r[0]));
-  const zeile = (id) => { const i = ids.indexOf(String(id)); if (i < 0) throw new Error('Eintrag nicht gefunden'); return i + 2; };
+  const zeile = (id) => { const i = ids.indexOf(String(id)); if (i < 0) throw meldung_('Eintrag nicht gefunden'); return i + 2; };
   const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[x.von || '', alsText_(jetzt_())]]);
   const e = x.eintrag || {};
   const art = ['Termin', 'Abwesenheit', 'Hinweis', 'Info'].indexOf(e.art) >= 0 ? e.art : 'Hinweis';
@@ -536,14 +558,14 @@ function aendereHaushalt_(x) {
     alsText_(ohneDatum ? '' : e.bis || ''), alsText_(e.uhrzeit || ''), (e.personen || []).join(', '), e.zuhause ? 'ja' : '',
     alsText_(e.antworten || ''), alsText_(String(e.notiz || '').slice(0, art === 'Info' ? 2000 : 500))];
   if (x.op === 'neu') {
-    if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
+    if (!String(e.titel || '').trim()) throw meldung_('Titel fehlt');
     const id = Utilities.getUuid().slice(0, 8);
     b.appendRow([id, ...felder(), x.von || '', alsText_(jetzt_()), 'offen', '', '']);
     return id;
   }
   const z = zeile(x.id);
   if (x.op === 'aendern') {
-    if (!String(e.titel || '').trim()) throw new Error('Titel fehlt');
+    if (!String(e.titel || '').trim()) throw meldung_('Titel fehlt');
     b.getRange(z, sp('Art'), 1, 9).setValues([felder()]);
   } else if (x.op === 'antwort') {
     const alt = String(b.getRange(z, sp('Antworten')).getValue() || '');
@@ -555,7 +577,7 @@ function aendereHaushalt_(x) {
     b.getRange(z, sp('Status')).setValue(x.op === 'erledigt' ? 'erledigt' : 'gelöscht');
   } else if (x.op === 'wiederherstellen') {
     b.getRange(z, sp('Status')).setValue('offen');
-  } else throw new Error('Unbekannte Haushalt-Aktion');
+  } else throw meldung_('Unbekannte Haushalt-Aktion');
   geaendert(z);
   return String(x.id);
 }
@@ -587,7 +609,7 @@ function aenderePutzplan_(x) {
   const sp = (k) => KOPF_PUTZPLAN.indexOf(k) + 1;
   const zeilen = b.getLastRow() < 2 ? [] : b.getRange(2, 1, b.getLastRow() - 1, KOPF_PUTZPLAN.length).getDisplayValues();
   const von = String(x.von || '');
-  if (PERSONEN.indexOf(von) < 0) throw new Error('Bitte in den Einstellungen auswählen, wer du bist.');
+  if (PERSONEN.indexOf(von) < 0) throw meldung_('Bitte in den Einstellungen auswählen, wer du bist.');
   const geaendert = (z) => b.getRange(z, sp('Geändert von'), 1, 2).setValues([[von, alsText_(jetzt_())]]);
   const erledigt = (z, ja) => {
     b.getRange(z, sp('Status')).setValue(ja ? 'erledigt' : 'offen');
@@ -601,7 +623,7 @@ function aenderePutzplan_(x) {
   };
   if (x.op === 'haupt') {
     const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || '');
-    if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw new Error('Unbekannte Aufgabe');
+    if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw meldung_('Unbekannte Aufgabe');
     const i = zeilen.findIndex(r => r[1] === 'Haupt' && r[2] === aufgabe && r[3] === woche);
     let z = i + 2, id = i >= 0 ? zeilen[i][0] : '';
     if (i < 0) { const n = neu('Haupt', aufgabe, woche, x.zustaendig || '', ''); z = n.z; id = n.id; }
@@ -611,60 +633,60 @@ function aenderePutzplan_(x) {
   }
   if (x.op === 'zusatz-neu') {
     const aufgabe = String(x.aufgabe || '').trim().slice(0, 120);
-    if (!aufgabe) throw new Error('Aufgabe fehlt');
+    if (!aufgabe) throw meldung_('Aufgabe fehlt');
     return neu('Zusatz', aufgabe, '', '', String(x.notiz || '').slice(0, 300)).id;
   }
   if (x.op === 'erinnern') {
     const an = String(x.an || ''), aufgabe = String(x.aufgabe || '').slice(0, 120), heute = jetzt_().slice(0, 10);
-    if (PERSONEN.indexOf(an) < 0 || an === von) throw new Error('Unbekannte Person');
+    if (PERSONEN.indexOf(an) < 0 || an === von) throw meldung_('Unbekannte Person');
     if (zeilen.some(r => r[1] === 'Erinnerung' && r[8] === von && r[4] === an && r[2] === aufgabe && String(r[9]).slice(0, 10) === heute))
-      throw new Error('Du hast heute schon an diese Aufgabe erinnert');
+      throw meldung_('Du hast heute schon an diese Aufgabe erinnert');
     return neu('Erinnerung', aufgabe, x.woche || '', an, String(x.bezug || '').slice(0, 20)).id;
   }
   if (x.op === 'tausch') {
     const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || '');
     const offen = zeilen.findIndex(r => r[1] === 'Tausch' && r[2] === aufgabe && r[3] === woche && r[7] === 'offen');
     if (x.aktion === 'anbieten') {
-      if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw new Error('Unbekannte Aufgabe');
+      if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw meldung_('Unbekannte Aufgabe');
       if (offen >= 0) return zeilen[offen][0];
       return neu('Tausch', aufgabe, woche, '', '').id;
     }
-    if (offen < 0) throw new Error('Das Tauschangebot gibt es nicht mehr');
+    if (offen < 0) throw meldung_('Das Tauschangebot gibt es nicht mehr');
     const z = offen + 2;
     if (x.aktion === 'annehmen') {
-      if (zeilen[offen][8] === von) throw new Error('Das ist dein eigenes Angebot');
+      if (zeilen[offen][8] === von) throw meldung_('Das ist dein eigenes Angebot');
       b.getRange(z, sp('Zuständig')).setValue(von);
       b.getRange(z, sp('Status')).setValue('angenommen');
     } else if (x.aktion === 'zurueck') {
       b.getRange(z, sp('Status')).setValue('gelöscht');
-    } else throw new Error('Unbekannte Änderung');
+    } else throw meldung_('Unbekannte Änderung');
     geaendert(z);
     return zeilen[offen][0];
   }
   if (x.op === 'zusatz') {
     const i = zeilen.findIndex(r => r[0] === String(x.id) && r[1] === 'Zusatz');
-    if (i < 0) throw new Error('Aufgabe nicht gefunden');
+    if (i < 0) throw meldung_('Aufgabe nicht gefunden');
     const z = i + 2;
     if (x.feld === 'zustaendig') b.getRange(z, sp('Zuständig')).setValue(x.wert ? von : '');
     else if (x.feld === 'ampel') b.getRange(z, sp('Ampel')).setValue(['grün', 'gelb', 'rot'].indexOf(x.wert) >= 0 ? x.wert : 'grün');
     else if (x.feld === 'status') {
       if (x.wert === 'gelöscht') b.getRange(z, sp('Status')).setValue('gelöscht');
       else erledigt(z, x.wert === 'erledigt');
-    } else throw new Error('Unbekannte Änderung');
+    } else throw meldung_('Unbekannte Änderung');
     geaendert(z);
     return String(x.id);
   }
-  throw new Error('Unbekannte Putzplan-Aktion');
+  throw meldung_('Unbekannte Putzplan-Aktion');
 }
 
 /** Ein gespeicherter Bon mit allen Positionen (für „Bon-Details“ in der App). */
 function leseBonDetails_(id) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const bons = ss.getSheetByName(BLATT_BONS);
-  if (!bons || bons.getLastRow() < 2) throw new Error('Bon nicht gefunden');
+  if (!bons || bons.getLastRow() < 2) throw meldung_('Bon nicht gefunden');
   const zeilen = bons.getRange(2, 1, bons.getLastRow() - 1, KOPF_BONS.length).getDisplayValues();
   const z = zeilen.find(r => String(r[0]) === String(id));
-  if (!z) throw new Error('Bon nicht gefunden');
+  if (!z) throw meldung_('Bon nicht gefunden');
   const bon = {};
   KOPF_BONS.forEach((k, j) => { bon[k] = z[j]; });
   const pos = ss.getSheetByName(BLATT_POSITIONEN);
@@ -701,4 +723,79 @@ function jetzt_() {
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// ---------- Sicherheit (seit 4.6) ----------
+
+/** Eigene Fehlermeldung, die die App anzeigen darf. Alles andere bekommt nur einen kurzen Text. */
+function meldung_(text) {
+  const e = new Error(text);
+  e.name = 'Meldung';
+  return e;
+}
+
+function fehlerAntwort_(err) {
+  if (err && err.name === 'Meldung') return json_({ ok: false, fehler: err.message });
+  console.error(err && err.stack || String(err));
+  return json_({ ok: false, fehler: 'Im Sheet hat etwas nicht geklappt – bitte gleich nochmal versuchen.' });
+}
+
+function keinZugriff_() {
+  return json_({ ok: false, zugriff: false, fehler: 'Kein Zugriff' });
+}
+
+/** Gleicht den mitgeschickten Code mit WG_CODE aus den Script-Eigenschaften ab. Ohne gespeicherten Code: kein Zugriff. */
+function zugriffErlaubt_(code) {
+  const soll = normCode_(PropertiesService.getScriptProperties().getProperty('WG_CODE'));
+  const ist = normCode_(code);
+  if (!soll || !ist || soll.length !== ist.length) return false;
+  let unterschied = 0;
+  for (let i = 0; i < soll.length; i++) unterschied |= soll.charCodeAt(i) ^ ist.charCodeAt(i);
+  return unterschied === 0;
+}
+
+function normCode_(c) {
+  return String(c || '').toLowerCase().replace(/[\s-]/g, '');
+}
+
+/**
+ * EINMAL im Editor ausführen: legt den WG-Code an (falls noch keiner da ist) und das wöchentliche Backup.
+ * Den Code findest du danach unten im Ausführungsprotokoll und unter Projekteinstellungen → Script-Eigenschaften (WG_CODE).
+ * Neuen Code (z. B. bei Auszug): WG_CODE dort ändern oder löschen und diese Funktion nochmal ausführen.
+ */
+function sicherheitEinrichten() {
+  const props = PropertiesService.getScriptProperties();
+  let code = props.getProperty('WG_CODE');
+  if (!code) {
+    const zeichen = 'abcdefghjkmnpqrstuvwxyz23456789';   // ohne i, l, o, 0, 1 – leicht abzutippen
+    const teile = [];
+    for (let t = 0; t < 3; t++) {
+      let teil = '';
+      for (let i = 0; i < 4; i++) teil += zeichen.charAt(Math.floor(Math.random() * zeichen.length));
+      teile.push(teil);
+    }
+    code = teile.join('-');
+    props.setProperty('WG_CODE', code);
+  }
+  const vorhanden = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'wochenBackup');
+  if (!vorhanden) ScriptApp.newTrigger('wochenBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(4).create();
+  wochenBackup();
+  Logger.log('Fertig. Euer WG-Code: ' + code + ' · Backup jeden Sonntag gegen 4 Uhr in den Drive-Ordner „' + BACKUP_ORDNER + '“ (das erste ist schon da).');
+}
+
+/** Wöchentliches Backup: das ganze Sheet als Excel-Datei in den Drive-Ordner „WG Tool Backups“, die letzten 8 bleiben. */
+function wochenBackup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ordner = DriveApp.getFoldersByName(BACKUP_ORDNER).hasNext() ? DriveApp.getFoldersByName(BACKUP_ORDNER).next() : DriveApp.createFolder(BACKUP_ORDNER);
+  const antwort = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + ss.getId() + '/export?format=xlsx', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (antwort.getResponseCode() >= 300) throw new Error('Backup fehlgeschlagen: ' + antwort.getResponseCode());
+  const name = 'WG Tool Backup ' + Utilities.formatDate(new Date(), 'Europe/Berlin', 'yyyy-MM-dd HH-mm') + '.xlsx';
+  ordner.createFile(antwort.getBlob().setName(name));
+  const dateien = [];
+  const it = ordner.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (/^WG Tool Backup /.test(f.getName())) dateien.push(f); }
+  dateien.sort((a, b) => b.getDateCreated() - a.getDateCreated());
+  dateien.slice(BACKUP_ANZAHL).forEach(f => f.setTrashed(true));
 }

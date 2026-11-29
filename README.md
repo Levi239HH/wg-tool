@@ -26,7 +26,10 @@ Texterkennung: Das Foto wird über das Apps Script von Googles Texterkennung gel
 2. Inhalt von [`apps-script/Code.gs`](apps-script/Code.gs) komplett einfügen → Speichern.
 3. Funktion **setup** auswählen → **Ausführen** → Zugriff erlauben (bei „Google hat diese App nicht überprüft“: Erweitert → Weiter).
 4. **Bereitstellen → Neue Bereitstellung** → Typ **Web-App** · Ausführen als **Ich** · Zugriff **Jeder** → Bereitstellen.
-5. Die Web-App-URL (endet auf `/exec`) nur an Emil und Rieke schicken – nicht öffentlich posten.
+5. Funktion **sicherheitEinrichten** auswählen → **Ausführen**. Sie legt den **WG-Code** in den Script-Eigenschaften an (`WG_CODE`, steht danach im Ausführungsprotokoll) und das wöchentliche Backup (Drive-Ordner „WG Tool Backups“, sonntags, die letzten 8 bleiben).
+6. In der App die Web-App-URL und den WG-Code eintragen. Emil und Rieke bekommen über Einstellungen → Verbindung zum Sheet → „Einladungslink … teilen“ einen Link mit beidem.
+
+**Sicherheit (seit 4.6):** Ohne gültigen WG-Code beantwortet das Script keine Anfrage (`{ok:false, zugriff:false}`). Der Code steht nur in den Script-Eigenschaften, nie im Code oder im Repository. Neuer Code (z. B. bei Auszug): `WG_CODE` in den Script-Eigenschaften löschen und `sicherheitEinrichten` erneut ausführen, dann neuen Einladungslink teilen. Gelöschte Produkte landen im Blatt „Produkte gelöscht“.
 
 Nach Änderungen an `Code.gs`: Code neu einfügen, einmal **setup** ausführen (fragt ggf. neue Berechtigungen ab), dann Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version „Neu“ → Bereitstellen (die URL bleibt gleich).
 
@@ -35,4 +38,4 @@ Nach Änderungen an `Code.gs`: Code neu einfügen, einmal **setup** ausführen (
 - Bei jedem Update: Eintrag oben in `logbuch.js` (neue Versionsnummer, Punkte in einfachen Worten) und `?v=` in `index.html`/`sw.js` sowie `VERSION` in `sw.js` erhöhen.
 - Feedback aus der App steht im Blatt „Feedback“ des Sheets (Status „neu“ → nach Umsetzung „erledigt“).
 - `logic.js` – Bon lesen, einordnen, rechnen · `app.js` – Oberfläche · `sw.js` – Offline-Cache (bei Änderungen `VERSION` erhöhen)
-- Test mit Emils ALDI-Bons: `node tests/test.js`
+- Test mit Emils ALDI-Bons: `node tests/test.js` · WG-Code im Apps Script: `node tests/zugriff.js`

@@ -1,5 +1,11 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.6', datum: '29.11.2026', punkte: [
+    'Mehr Schutz für eure Daten: Ans Sheet kommt nur noch, wer den WG-Code hat. Du gibst ihn einmal unter Einstellungen → Verbindung zum Sheet ein, danach merkt sich die App ihn.',
+    'Einladungslink: Unter Einstellungen → Verbindung zum Sheet kann Levi einen Link teilen, der Sheet-Link und WG-Code enthält. Öffnen oder in das Feld einfügen genügt – nichts abtippen.',
+    'Gelöschte Produkte gehen nicht mehr verloren: Sie stehen im Sheet im Blatt „Produkte gelöscht“.',
+    'Jeden Sonntag wird automatisch ein Backup des Sheets in Levis Google Drive gespeichert.'
+  ] },
   { version: '4.5.5', datum: '29.11.2026', punkte: [
     'Mein Konto: Der Geburtstag steht jetzt über den Notfallkontakten.'
   ] },

@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=49">
+  <link rel="stylesheet" href="style.css?v=50">
 </head>
 <body>
   <header class="leiste">
@@ -75,12 +75,18 @@
       </details>
       <details id="verbindung" class="karte verbindung">
         <summary>Verbindung zum Sheet</summary>
-        <p class="hinweis">Einmal pro Handy. Den Link bekommst du von Levi. Danach musst du hier nichts mehr ändern.</p>
-        <label class="feld">Link zum WG-Tool-Sheet (Apps Script)
-          <input id="url-feld" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+        <p class="hinweis">Einmal pro Handy. Den Einladungslink bekommst du von Levi – einfach hier einfügen, dann ist auch der WG-Code drin. Danach musst du hier nichts mehr ändern.</p>
+        <label class="feld">Einladungslink oder Link zum Sheet (Apps Script)
+          <input id="url-feld" type="url" inputmode="url" placeholder="https://levi239hh.github.io/wg-tool/#einladung=…" autocomplete="off">
         </label>
+        <label class="feld">WG-Code
+          <input id="code-feld" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="z. B. abcd-efgh-jkmn">
+        </label>
+        <p class="hinweis klein-hinweis">Der WG-Code schützt eure Daten: Nur Handys mit dem Code kommen ans Sheet.</p>
         <button id="verbindung-speichern" class="haupt">Verbinden und speichern</button>
         <p id="verbindung-status" class="status"></p>
+        <button id="einladung-teilen" class="zweit" type="button" hidden>Einladungslink für Mitbewohner:innen teilen</button>
+        <p id="einladung-status" class="status"></p>
       </details>
       <p class="mini-titel einst-titel" id="wg-daten-titel">WG-Daten</p>
       <div class="karte liste-karte" id="wg-daten-karte">
@@ -495,9 +501,9 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=49"></script>
-  <script src="hilfe.js?v=49"></script>
-  <script src="logic.js?v=49"></script>
-  <script src="app.js?v=49"></script>
+  <script src="logbuch.js?v=50"></script>
+  <script src="hilfe.js?v=50"></script>
+  <script src="logic.js?v=50"></script>
+  <script src="app.js?v=50"></script>
 </body>
 </html>

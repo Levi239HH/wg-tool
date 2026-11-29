@@ -32,18 +32,47 @@
   function status(id, text, art) { const s = $(id); s.textContent = text || ''; s.className = 'status' + (art ? ' ' + art : ''); }
 
   // ---------- Verbindung zum Google Sheet ----------
+  // Seit 4.6 schickt die App bei jeder Anfrage den WG-Code mit. Das Apps Script lehnt alles ohne gültigen Code ab.
   async function hole(aktion) {
-    const url = zustand.einstellungen.url + (zustand.einstellungen.url.includes('?') ? '&' : '?') + 'action=' + aktion;
+    const e = zustand.einstellungen;
+    const url = e.url + (e.url.includes('?') ? '&' : '?') + 'action=' + aktion + '&code=' + encodeURIComponent(e.code || '');
     const r = await fetch(url, { redirect: 'follow' });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.fehler || 'Fehler vom Sheet');
-    return j;
+    return pruefeAntwort(await r.json());
   }
   async function sende(daten) {
-    const r = await fetch(zustand.einstellungen.url, { method: 'POST', body: JSON.stringify(daten), redirect: 'follow' });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.fehler || 'Fehler vom Sheet');
-    return j;
+    const r = await fetch(zustand.einstellungen.url, { method: 'POST', body: JSON.stringify(Object.assign({}, daten, { code: zustand.einstellungen.code || '' })), redirect: 'follow' });
+    return pruefeAntwort(await r.json());
+  }
+  let codeHinweisGezeigt = false;
+  let einladungGeladen = false;
+  function pruefeAntwort(j) {
+    if (j.ok) return j;
+    if (j.zugriff === false) {
+      // Falscher oder fehlender WG-Code → einmal die Einstellungen mit Hinweis öffnen
+      if (!codeHinweisGezeigt && aktuelleAnsicht !== 'einrichtung') {
+        codeHinweisGezeigt = true;
+        setTimeout(() => { zeigeEinrichtung(); $('verbindung').open = true; status('verbindung-status', 'Bitte den WG-Code eingeben (bekommst du von Levi).', 'fehler'); $('code-feld').focus(); }, 0);
+      }
+      throw new Error('WG-Code fehlt oder stimmt nicht');
+    }
+    throw new Error(j.fehler || 'Fehler vom Sheet');
+  }
+
+  // Einladungslink: https://…/wg-tool/#einladung=<Script-Link und Code>. Der Teil hinter # wird nie an GitHub geschickt.
+  function leseEinladung(text) {
+    const m = String(text || '').match(/#einladung=([A-Za-z0-9_-]+)/);
+    if (!m) return null;
+    try {
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const d = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if (d && typeof d.u === 'string' && typeof d.c === 'string') return { url: d.u, code: d.c };
+    } catch (e) { /* kaputter Link */ }
+    return null;
+  }
+  function baueEinladung() {
+    const e = zustand.einstellungen;
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ u: e.url, c: e.code })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return location.origin + location.pathname.replace(/index\.html$/, '') + '#einladung=' + b64;
   }
   async function ladeProdukte() {
     const j = await hole('produkte');
@@ -181,6 +210,9 @@
   function zeigeEinrichtung() {
     ichAuswahl = zustand.einstellungen.ich ? [zustand.einstellungen.ich] : [];
     $('url-feld').value = zustand.einstellungen.url || '';
+    $('code-feld').value = zustand.einstellungen.code || '';
+    $('einladung-teilen').hidden = !(eingerichtet() && zustand.einstellungen.code);
+    status('einladung-status', '');
     const fuelleProfil = () => {
       const p = eigenesProfil(ichAuswahl[0]);
       profilWeg = p.weg ? [p.weg] : [];
@@ -211,12 +243,17 @@
   $('verbindung-speichern').addEventListener('click', () => $('einrichtung-speichern').click());
   $('einrichtung-speichern').addEventListener('click', async () => {
     const status = (id, text, art) => { statusOrig(id, text, art); statusOrig('verbindung-status', $('verbindung').open ? text : '', art); };
-    const url = $('url-feld').value.trim();
+    let url = $('url-feld').value.trim();
+    let code = $('code-feld').value.trim();
+    const einladung = leseEinladung(url);
+    if (einladung) { url = einladung.url; code = einladung.code; $('url-feld').value = url; $('code-feld').value = code; }
     if (!ichAuswahl.length) return status('einrichtung-status', 'Bitte auswählen, wer du bist.', 'fehler');
-    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return status('einrichtung-status', 'Der Link muss mit https://script.google.com/ anfangen.', 'fehler');
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return status('einrichtung-status', 'Bitte den Einladungslink von Levi einfügen (oder einen Link, der mit https://script.google.com/ anfängt).', 'fehler');
+    if (!code) return status('einrichtung-status', 'Bitte den WG-Code eingeben (steckt auch im Einladungslink).', 'fehler');
     status('einrichtung-status', 'Verbinde mit dem WG Tool …');
     const vorher = zustand.einstellungen;
-    zustand.einstellungen = { url, ich: ichAuswahl[0] };
+    zustand.einstellungen = { url, ich: ichAuswahl[0], code };
+    codeHinweisGezeigt = false;
     try {
       await ladeProdukte();
       sichere(SPEICHER, zustand.einstellungen);
@@ -246,6 +283,30 @@
       status('einrichtung-status', 'Keine Verbindung: ' + e.message, 'fehler');
     }
   });
+
+  // Einladungslink teilen (Teilen-Menü auf dem iPhone, sonst in die Zwischenablage)
+  $('einladung-teilen').addEventListener('click', async () => {
+    const link = baueEinladung();
+    const text = 'Hier ist der Einladungslink für unsere WG-App „Die Stressi\'s“. Öffne ihn in Safari – oder kopier ihn und füg ihn in der App unter Einstellungen → Verbindung zum Sheet ein. Bitte nicht weiterleiten.';
+    try {
+      if (navigator.share) { await navigator.share({ text, url: link }); status('einladung-status', 'Geteilt ✓', 'gut'); return; }
+      await navigator.clipboard.writeText(link);
+      status('einladung-status', 'Link kopiert ✓', 'gut');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      status('einladung-status', 'Kopieren ging nicht: ' + link, 'fehler');
+    }
+  });
+
+  // Mit Einladungslink geöffnet? Link und Code übernehmen, Adresszeile wieder aufräumen.
+  (function einladungAusAdresse() {
+    const d = leseEinladung(location.hash);
+    if (!d) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* egal */ }
+    zustand.einstellungen = Object.assign({}, zustand.einstellungen, { url: d.url, code: d.code });
+    sichere(SPEICHER, zustand.einstellungen);
+    einladungGeladen = true;
+  })();
 
   // ---------- Start ----------
   async function zeigeStart() {
@@ -2297,5 +2358,8 @@
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pruefeUpdate(); });
   pruefeUpdate();
-  if (eingerichtet()) zeigeStart(); else zeigeEinrichtung();
+  if (eingerichtet()) zeigeStart(); else {
+    zeigeEinrichtung();
+    if (einladungGeladen) status('verbindung-status', 'Einladung übernommen ✓ Wähl oben, wer du bist, und tipp auf „Verbinden und speichern“.', 'gut');
+  }
 })();
