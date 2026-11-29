@@ -504,3 +504,12 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .hilfe-thema .hilfe-wo { font-size: 13px; color: var(--grau); margin: 0 0 8px; }
 .hilfe-treffer mark { background: var(--gelb-hell); color: inherit; border-radius: 3px; }
 .bringt-weg { opacity: .7; }
+/* Pop-up (gelbe/rote eigene Putzaufgabe beim Öffnen) */
+.popup { position: fixed; inset: 0; z-index: 40; background: rgba(30, 20, 40, .45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.popup-karte { width: 100%; max-width: 360px; background: var(--karte); border-radius: 20px; padding: 22px 20px 18px; }
+.popup-titel { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.popup-karte #popup-text { margin: 0 0 18px; font-size: 16px; line-height: 1.45; }
+.popup-karte .reihe { gap: 10px; }
+.popup-karte .reihe button { flex: 1; }
+.hinweise-kompakt { margin-top: 8px; }
+.hinweise-kompakt:empty { display: none; }

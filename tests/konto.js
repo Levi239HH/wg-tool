@@ -108,23 +108,30 @@ pruefe('Bon-Stichwort', [WG.bonStichwort('HAUCHSCHN KH 1,59'), WG.bonStichwort('
 pruefe('Produkt suchen', WG.sucheProdukte(prod43, 'auf', 3).map(p => p.produkt), [prod43[3].produkt]);
 pruefe('Produkt suchen über Stichwort', WG.sucheProdukte(prod43, 'gouda', 2).map(p => p.produkt)[0], prod43[0].produkt);
 pruefe('Gruppen, Neu zuerst', WG.produktGruppen([...prod43, { produkt: 'X', gruppe: 'Neu' }]).map(g => g.gruppe)[0], 'Neu');
-// 4.5: Putzplan, Geburtstage, Einkauf nach Gruppen
+// 4.5: Putzplan (10-Tage-Runden), Geburtstage, Einkauf nach Gruppen
 pruefe('Putzplan Start 30.11.', WG.putzZuordnung('20261130'), { 'Küche': 'Rieke', Bad: 'Levi', 'Staub & Boden': 'Emil' });
-pruefe('Putzplan rückt jeden Montag weiter', WG.putzZuordnung('20261207'), { 'Küche': 'Emil', Bad: 'Rieke', 'Staub & Boden': 'Levi' });
-pruefe('Putzplan nach 3 Wochen wieder wie am Start', WG.putzZuordnung('20261221'), WG.putzZuordnung('20261130'));
+pruefe('Runde 2 beginnt am 10.12.', WG.rundenStart('20261210'), '20261210');
+pruefe('9.12. gehört noch zu Runde 1', WG.rundenStart('20261209'), '20261130');
+pruefe('Putzplan rückt alle 10 Tage weiter', WG.putzZuordnung('20261210'), { 'Küche': 'Emil', Bad: 'Rieke', 'Staub & Boden': 'Levi' });
+pruefe('Nach 3 Runden wieder wie am Start', WG.putzZuordnung('20261230'), WG.putzZuordnung('20261130'));
 pruefe('Ampel: Tag 7 grün, Tag 8 gelb, Tag 9 gelb, Tag 10 rot',
   ['20261206', '20261207', '20261208', '20261209'].map(t => WG.putzAmpel('20261130', t).farbe), ['grün', 'gelb', 'gelb', 'rot']);
 const putzFertig = (am) => WG.PUTZ_AUFGABEN.map(a => ({ art: 'Haupt', aufgabe: a, woche: '30.11.2026', status: 'erledigt', erledigtAm: am }));
-pruefe('Saubere Woche zählt', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261210'), 1);
-pruefe('Erst an Tag 10 erledigt: keine saubere Woche', WG.putzSerie(putzFertig('09.12.2026 10:00'), '20261210'), 0);
-pruefe('Laufende Woche bricht die Serie nicht', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261208'), 1);
-pruefe('Verpasste Woche bricht die Serie', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261217'), 0);
-const wegEmil = [{ art: 'Abwesenheit', personen: 'Emil', von: '30.11.2026', bis: '06.12.2026', status: 'offen' }];
-pruefe('Ganze Woche weg: die anderen teilen auf', WG.putzHaupt([], wegEmil, '20261201').find(h => h.person === 'Emil').fuer, ['Levi', 'Rieke']);
-pruefe('Nur ein Tag weg: Aufgabe bleibt', WG.putzHaupt([], [{ ...wegEmil[0], bis: '30.11.2026' }], '20261201').find(h => h.person === 'Emil').fuer, ['Emil']);
-pruefe('Offene Aufgabe der Vorwoche bleibt sichtbar', WG.putzHaupt([], [], '20261208').filter(h => !h.aktuell).length, 3);
-pruefe('Erledigte Vorwoche verschwindet', WG.putzHaupt(putzFertig('02.12.2026 10:00'), [], '20261208').filter(h => !h.aktuell).length, 0);
-pruefe('Vor dem Start: Startwoche, grün', WG.putzHaupt([], [], '20261129').map(h => h.ampel.farbe), ['grün', 'grün', 'grün']);
+pruefe('Saubere Runde zählt', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261212'), 1);
+pruefe('Erst an Tag 10 erledigt: keine saubere Runde', WG.putzSerie(putzFertig('09.12.2026 10:00'), '20261212'), 0);
+pruefe('Laufende Runde bricht die Serie nicht', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261215'), 1);
+pruefe('Verpasste Runde bricht die Serie', WG.putzSerie(putzFertig('05.12.2026 10:00'), '20261219'), 0);
+const weg = (von, bis) => [{ art: 'Abwesenheit', personen: 'Emil', von, bis, status: 'offen' }];
+const emil = (h) => WG.putzHaupt([], h, '20261201').find(x => x.aufgabe === 'Staub & Boden');
+pruefe('7 Tage weg: die anderen teilen auf', emil(weg('30.11.2026', '06.12.2026')).fuer, ['Levi', 'Rieke']);
+pruefe('5 Tage weg: kann tauschen, Aufgabe bleibt', [emil(weg('01.12.2026', '05.12.2026')).tauschbar, emil(weg('01.12.2026', '05.12.2026')).fuer], [true, ['Emil']]);
+pruefe('3 Tage weg: kein Tausch', emil(weg('01.12.2026', '03.12.2026')).tauschbar, false);
+const tausch = [{ art: 'Tausch', aufgabe: 'Staub & Boden', woche: '30.11.2026', eingetragenVon: 'Emil', zustaendig: 'Levi', status: 'angenommen' }];
+pruefe('Tausch angenommen: Levi macht Staub & Boden, Emil Bad', WG.putzZuordnungMitTausch(tausch, '20261130'), { 'Küche': 'Rieke', Bad: 'Emil', 'Staub & Boden': 'Levi' });
+pruefe('Tausch gilt nur für die eine Runde', WG.putzZuordnungMitTausch(tausch, '20261210'), WG.putzZuordnung('20261210'));
+pruefe('Offene Aufgabe der Vorrunde bleibt sichtbar', WG.putzHaupt([], [], '20261211').filter(h => !h.aktuell).length, 3);
+pruefe('Erledigte Vorrunde verschwindet', WG.putzHaupt(putzFertig('02.12.2026 10:00'), [], '20261211').filter(h => !h.aktuell).length, 0);
+pruefe('Vor dem Start: erste Runde, grün', WG.putzHaupt([], [], '20261129').map(h => h.ampel.farbe), ['grün', 'grün', 'grün']);
 pruefe('Geburtstage über den Jahreswechsel', WG.geburtstage({ Emil: { geburtstag: '02.01.1998' }, Levi: { geburtstag: '' } }, '20261228', '20270104'), [{ name: 'Emil', tag: '20270102' }]);
 pruefe('29.02. in Nicht-Schaltjahren am 28.02.', WG.geburtstage({ Rieke: { geburtstag: '29.02.2000' } }, '20270201', '20270331'), [{ name: 'Rieke', tag: '20270228' }]);
 pruefe('Einkauf nach Gruppen', WG.einkaufNachGruppen([{ name: 'Zwiebeln' }, { name: 'Klopapier' }, { name: 'Käse' }, { name: 'Toast' }], prod43).map(g => g.gruppe),

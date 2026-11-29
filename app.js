@@ -68,7 +68,7 @@
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück; dort stellst du auch ein, welche Möglichkeit gilt.',
     einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: 'Oben trägst du alles ein: „Hinweis“ wird sofort gespeichert, bei „Termin“ oder „Abwesenheit“ wählst du danach Datum und Details, „Putzen“ landet als Zusatzaufgabe im Putzplan. Im Putzplan wechseln Küche, Bad und Staub & Boden jeden Montag; Kreis antippen = erledigt. „Wichtige Infos“ ganz unten sind Dauer-Infos wie WLAN, Notfallkontakte oder Nummern aus dem Hausflur. „Hinweis für alle“ ist eine Notiz für die ganze WG – sie bleibt, bis jemand „Erledigt“ tippt. Darunter der Kalender als Liste oder Monat; Vergangenes verschwindet von allein. Wer abwesend ist, kann bei Terminen automatisch nicht und wird bei „Mit wem geteilt?“ nicht vorausgewählt. Alle dürfen alles ändern.',
+    haushalt: 'Ganz oben der Putzplan: Küche, Bad und Staub & Boden wechseln alle 10 Tage; Kreis antippen = erledigt. Darunter Special-Aufgaben, die jede:r eintragen und übernehmen kann. Dann Hinweis, Termin oder Abwesenheit eintragen – Hinweise stehen direkt darunter, bis jemand „Erledigt“ tippt. Danach der Kalender als Liste oder Monat und ganz unten die Wichtigen Infos (WLAN, Notfallkontakte, Nummern aus dem Hausflur). Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
@@ -1677,7 +1677,7 @@
           });
         } }, 'Erledigt'),
         )))
-      : [el('li', { class: 'leer' }, 'Gerade keine Hinweise.')]));
+      : []));
     // Wichtige Infos (WLAN, Kontakte aus dem Hausflur …)
     // Reihenfolge wie eingetragen; zugeklappt, antippen öffnet; Telefonnummern zum Antippen
     const infos = zustand.haushalt.filter(e => e.art === 'Info');
@@ -1781,6 +1781,8 @@
     zeilen.sort((a, b) => a.k.localeCompare(b.k));
     const putz = meinPutzdienst();
     const fertig = zeilen.map(x => x.n);
+    const serie = putzOk ? WG.putzSerie(zustand.putz || [], heute) : 0;
+    if (serie) fertig.unshift(el('li', {}, el('span', {}, serieText(serie)), el('span', { class: 'klein' }, 'Putzplan')));
     if (putz) fertig.unshift(putz);
     if (hinweise) fertig.push(el('li', {}, el('span', {}, hinweise === 1 ? '1 Hinweis für alle' : hinweise + ' Hinweise für alle'), el('span', { class: 'klein' }, 'Notiz')));
     $('diese-woche').replaceChildren(...(fertig.length ? fertig : [el('li', { class: 'leer' }, 'Diese Woche steht nichts an.')]));
@@ -1864,23 +1866,15 @@
   $('info-neu').addEventListener('click', () => oeffneEintrag(null, 'Info'));
   // Ein Feld für alles: Hinweis wird sofort gespeichert, Termin/Abwesenheit öffnen das Formular mit dem Text als Titel
   let neuArt = 'Hinweis';
-  const NEU_PLATZHALTER = { Hinweis: 'z. B. Abfluss läuft langsam', Termin: 'z. B. Handwerker Heizung', Abwesenheit: 'z. B. Urlaub (optional)', Putzen: 'Zusatzaufgabe, z. B. Kühlschrank auswischen' };
+  const NEU_PLATZHALTER = { Hinweis: 'z. B. Abfluss läuft langsam', Termin: 'z. B. Handwerker Heizung', Abwesenheit: 'z. B. Urlaub (optional)' };
   function zeichneNeuArt() {
-    chips($('neu-art'), ['Hinweis', 'Termin', 'Abwesenheit', 'Putzen'], [neuArt], false, (n) => { neuArt = n[0] || neuArt; zeichneNeuArt(); });
+    chips($('neu-art'), ['Hinweis', 'Termin', 'Abwesenheit'], [neuArt], false, (n) => { neuArt = n[0] || neuArt; zeichneNeuArt(); });
     $('hinweis-feld').placeholder = NEU_PLATZHALTER[neuArt];
   }
   zeichneNeuArt();
   $('hinweis-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const titel = $('hinweis-feld').value.trim();
-    if (neuArt === 'Putzen') {
-      if (!titel) return;
-      $('hinweis-feld').value = '';
-      neueZusatzaufgabe(titel);
-      neuArt = 'Hinweis'; zeichneNeuArt();
-      setTimeout(() => { const k = $('putz-karte'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
-      return;
-    }
     if (neuArt !== 'Hinweis') {
       $('hinweis-feld').value = '';
       oeffneEintrag({ art: neuArt, titel, personen: zustand.einstellungen.ich });
@@ -1902,7 +1896,7 @@
 
   // ---------- Putzplan (4.5) ----------
   // Küche, Bad, Staub & Boden rotieren jeden Montag. 10 Tage Zeit: Tag 1–7 grün, 8–9 gelb, ab Tag 10 rot.
-  // Zusatzaufgaben: alle tragen ein, übernehmen („Ich mach's“), haken ab; Ampel stellt man selbst.
+  // Special-Aufgaben: alle tragen ein, übernehmen („Ich mach's“), haken ab; Ampel stellt man selbst.
   const PUTZ_CACHE = 'wgtool-putzplan';
   zustand.putz = lade(PUTZ_CACHE) || [];
   let putzOk = true;                 // false = Sheet hat noch das alte Apps Script
@@ -1918,7 +1912,7 @@
     try {
       const j = await hole('putzplan');
       putzOk = !!j.putzplan;
-      if (putzOk) { setzePutz(j.putzplan); status('putz-status', ''); } else zeichnePutz();
+      if (putzOk) { setzePutz(j.putzplan); status('putz-status', ''); pruefePopup(); } else zeichnePutz();
     } catch (e) { status('putz-status', 'Putzplan nicht erreichbar: ' + e.message, 'fehler'); }
   }
   function putzAendern(daten, vorher) {
@@ -1936,7 +1930,7 @@
         return j;
       } catch (e) {
         setzePutz(sicherung);
-        status('putz-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler');
+        status(daten.op === 'zusatz' || daten.op === 'zusatz-neu' || (daten.op === 'erinnern' && daten.bezug) ? 'special-status' : 'putz-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler');
         return null;
       }
     });
@@ -1955,7 +1949,7 @@
     });
     if (!ja) return;
     const serie = WG.putzSerie(zustand.putz, heuteKey());
-    if (serie > vorherSerie) { konfetti(knopf, 60); status('putz-status', '🔥 Saubere Woche! Ihr seid bei ' + serie + (serie === 1 ? ' Woche' : ' Wochen') + ' in Folge.', 'gut'); }
+    if (serie > vorherSerie) { konfetti(knopf, 60); status('putz-status', '🔥 Saubere Runde! Ihr seid bei ' + serie + (serie === 1 ? ' Runde' : ' Runden') + ' in Folge.', 'gut'); }
     else { konfetti(knopf, 26); status('putz-status', ''); }
   }
   function aendereZusatz(x, feld, wert, knopf) {
@@ -1989,13 +1983,46 @@
         zustand.putz.push({ id: 'neu' + Date.now() + p, art: 'Erinnerung', aufgabe, zustaendig: p, woche: bezug.woche || '', notiz: bezug.id || '', eingetragenVon: ich, erstellt: jetztText() });
       });
     }
-    status('putz-status', 'Erinnert ✓ – ' + an.filter(p => p !== ich).join(' und ') + ' sieht es jetzt unter „Für dich“.', 'gut');
+    status(bezug.id ? 'special-status' : 'putz-status', 'Erinnert ✓ – ' + an.filter(p => p !== ich).join(' und ') + ' sieht es jetzt unter „Für dich“.', 'gut');
+  }
+  // Tausch: Wer 4–6 Tage der Runde weg ist, kann die Aufgabe anbieten; jemand anderes nimmt an → Aufgaben werden für diese Runde getauscht
+  function putzTausch(h, aktion) {
+    const ich = zustand.einstellungen.ich;
+    putzAendern({ op: 'tausch', aktion, aufgabe: h.aufgabe, woche: h.woche }, () => {
+      if (aktion === 'anbieten') zustand.putz.push({ id: 'neu' + Date.now(), art: 'Tausch', aufgabe: h.aufgabe, woche: h.woche, eingetragenVon: ich, status: 'offen', erstellt: jetztText() });
+      else if (h.angebot) {
+        const t = zustand.putz.find(x => x.art === 'Tausch' && x.woche === h.woche && x.aufgabe === h.aufgabe && x.status === 'offen');
+        if (t && aktion === 'annehmen') { t.status = 'angenommen'; t.zustaendig = ich; }
+        if (t && aktion === 'zurueck') zustand.putz = zustand.putz.filter(x => x !== t);
+      }
+    });
+    status('putz-status', aktion === 'anbieten' ? 'Angeboten ✓ – die anderen sehen es unter „Für dich“.' : aktion === 'annehmen' ? 'Getauscht ✓ – nur für diese Runde.' : '', 'gut');
+  }
+  // eigene Aufgabe in derselben Runde, die man gegen ein Angebot tauschen könnte
+  function meineTauschAufgabe(h) {
+    const ich = zustand.einstellungen.ich;
+    if (!h.angebot || h.person === ich) return null;
+    return WG.putzHaupt(zustand.putz, zustand.haushalt, heuteKey()).find(y => y.woche === h.woche && y.person === ich && !y.erledigt && !y.getauschtMit && !y.weg) || null;
+  }
+  function tauschTeil(h) {
+    const ich = zustand.einstellungen.ich;
+    if (h.erledigt) return null;
+    if (h.person === ich && h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, '🔄 zum Tausch angeboten'),
+      el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => putzTausch(h, 'zurueck') }, 'zurücknehmen'));
+    if (h.person === ich && h.tauschbar) return el('span', { class: 'putz-aktionen' },
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten') }, '🔄 Zum Tausch anbieten'),
+      el('span', { class: 'klein' }, 'du bist ' + h.tageWeg + ' Tage weg'));
+    const meine = meineTauschAufgabe(h);
+    if (meine) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, '🔄 ' + h.person + ' bietet es zum Tausch an'),
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'annehmen') }, 'Gegen ' + meine.aufgabe + ' tauschen'));
+    if (h.angebot) return el('span', { class: 'klein' }, '🔄 ' + h.person + ' bietet es zum Tausch an');
+    return null;
   }
   function fristText(h) {
-    const frist = WG.tagPlus(h.montag, 8);
+    const frist = WG.tagPlus(h.start, 8);
     if (h.erledigt) return 'erledigt von ' + (h.erledigtVon === zustand.einstellungen.ich ? 'dir' : h.erledigtVon || '?');
-    if (h.ampel.tag <= 0) return 'ab ' + kurzDatum(h.montag);
-    if (h.ampel.farbe === 'rot') return 'überfällig seit ' + kurzDatum(WG.tagPlus(h.montag, 9));
+    if (h.ampel.tag <= 0) return 'ab ' + kurzDatum(h.start);
+    if (h.ampel.farbe === 'rot') return 'überfällig seit ' + kurzDatum(WG.tagPlus(h.start, 9));
     return (h.ampel.farbe === 'gelb' ? 'bald fällig – bis ' : 'bis ') + kurzDatum(frist);
   }
   function wer(p) { return p === zustand.einstellungen.ich ? 'du' : p; }
@@ -2004,12 +2031,14 @@
     const farbe = h.erledigt ? 'fertig' : h.ampel.farbe;
     const knopf = el('button', { type: 'button', class: 'putz-haken' + (h.erledigt ? ' an' : ''), 'aria-pressed': String(h.erledigt),
       'aria-label': h.aufgabe + (h.erledigt ? ' – Haken rausnehmen' : ' als erledigt abhaken'), onclick: (ev) => hakeHauptAb(h, ev.currentTarget) }, h.erledigt ? '✓' : '');
-    const zust = h.weg ? h.person + ' ist weg – ' + h.fuer.map(wer).join(' & ') + ' teilen es auf' : wer(h.person);
+    const zust = h.weg ? h.person + ' ist ' + h.tageWeg + ' Tage weg – ' + h.fuer.map(wer).join(' & ') + ' teilen es auf'
+      : wer(h.person) + (h.getauschtMit ? ' (getauscht mit ' + (h.getauschtMit === zustand.einstellungen.ich ? 'dir' : h.getauschtMit) + ')' : '');
     const kannErinnern = !h.erledigt && h.ampel.tag > 0 && !h.fuer.includes(ich);
     const erinnert = h.fuer.every(p => p === ich || schonErinnert(h.aufgabe, p));
     return el('li', { class: 'putz-zeile ampel-' + farbe + (h.fuer.includes(ich) ? ' meins' : '') }, knopf,
       el('span', { class: 'putz-text' }, el('span', { class: 'name' }, h.aufgabe, el('span', { class: 'putz-wer' }, ' · ' + zust)),
-        el('span', { class: 'klein' }, (h.aktuell ? '' : 'Woche ab ' + kurzDatum(h.montag) + ' · ') + fristText(h))),
+        el('span', { class: 'klein' }, (h.aktuell ? '' : 'Runde ab ' + kurzDatum(h.start) + ' · ') + fristText(h)),
+        tauschTeil(h)),
       kannErinnern ? el('button', { type: 'button', class: 'text-knopf klein-text', disabled: erinnert,
         onclick: () => erinnere(h.aufgabe, h.fuer, { woche: h.woche }) }, erinnert ? 'erinnert ✓' : 'Erinnern') : null);
   }
@@ -2034,9 +2063,9 @@
         aktionen.some(Boolean) ? el('span', { class: 'putz-aktionen' }, ...aktionen) : null),
       el('button', { type: 'button', class: 'weg-knopf', 'aria-label': '„' + x.aufgabe + '“ löschen', onclick: () => {
         aendereZusatz(x, 'status', 'gelöscht');
-        $('putz-status').replaceChildren('„' + x.aufgabe + '“ gelöscht. ', el('button', { type: 'button', class: 'text-knopf',
-          onclick: () => { status('putz-status', ''); putzAendern({ op: 'zusatz', id: x.id, feld: 'status', wert: 'offen' }, () => { zustand.putz.push({ ...x, status: 'offen' }); }); } }, 'Rückgängig'));
-        $('putz-status').className = 'status';
+        $('special-status').replaceChildren('„' + x.aufgabe + '“ gelöscht. ', el('button', { type: 'button', class: 'text-knopf',
+          onclick: () => { status('special-status', ''); putzAendern({ op: 'zusatz', id: x.id, feld: 'status', wert: 'offen' }, () => { zustand.putz.push({ ...x, status: 'offen' }); }); } }, 'Rückgängig'));
+        $('special-status').className = 'status';
       } }, '×'));
   }
   const AMPEL_RANG = { rot: 0, gelb: 1, 'grün': 2 };
@@ -2047,14 +2076,15 @@
       $('putz-woche').textContent = '';
       $('putz-haupt').replaceChildren(el('li', { class: 'leer' }, 'Der Putzplan braucht das neue Apps Script (4.5). Sobald Levi es eingespielt hat, geht es hier los.'));
       $('putz-alt-bereich').hidden = true; $('putz-zusatz').replaceChildren(); $('putz-serie').textContent = '';
-      document.querySelector('.putz-zusatz-kopf').hidden = true;
+      $('special-form').hidden = true;
+      $('putz-zusatz').replaceChildren(el('li', { class: 'leer' }, 'Kommt mit dem neuen Apps Script (4.5).'));
       return;
     }
-    document.querySelector('.putz-zusatz-kopf').hidden = false;
+    $('special-form').hidden = false;
     const haupt = WG.putzHaupt(zustand.putz, zustand.haushalt, heute);
     const aktuell = haupt.filter(h => h.aktuell), alt = haupt.filter(h => !h.aktuell);
-    const montag = aktuell.length ? aktuell[0].montag : WG.wochenMontag(heute);
-    $('putz-woche').textContent = (heute < WG.PUTZ_START ? 'Startet ' : 'Diese Woche · ') + kurzDatum(montag) + '–' + kurzDatum(WG.tagPlus(montag, 6));
+    const start = WG.rundenStart(heute);
+    $('putz-woche').textContent = (heute < WG.PUTZ_START ? 'Erste Runde · ' : 'Diese Runde · ') + kurzDatum(start) + '–' + kurzDatum(WG.tagPlus(start, WG.PUTZ_TAGE - 1));
     $('putz-haupt').replaceChildren(...aktuell.map(hauptZeile));
     $('putz-alt-bereich').hidden = !alt.length;
     $('putz-alt').replaceChildren(...alt.map(hauptZeile));
@@ -2063,15 +2093,16 @@
       .sort((a, b) => (AMPEL_RANG[a.ampel] ?? 2) - (AMPEL_RANG[b.ampel] ?? 2) || WG.zeitSchluessel(a.erstellt).localeCompare(WG.zeitSchluessel(b.erstellt)));
     const fertig = zusatz.filter(x => x.status === 'erledigt').sort((a, b) => WG.zeitSchluessel(b.erledigtAm).localeCompare(WG.zeitSchluessel(a.erledigtAm))).slice(0, 5);
     $('putz-zusatz').replaceChildren(...(offen.length || fertig.length ? [...offen, ...fertig].map(zusatzZeile)
-      : [el('li', { class: 'leer' }, 'Noch keine Zusatzaufgaben. Mit „+ Zusatzaufgabe“ trägst du ein, was extra anfällt – z. B. Kühlschrank auswischen.')]));
+      : [el('li', { class: 'leer' }, 'Noch keine Special-Aufgaben. Trag oben ein, was extra anfällt – jede:r kann sie übernehmen.')]));
     const serie = WG.putzSerie(zustand.putz, heute);
-    $('putz-serie').textContent = serie ? '🔥 ' + serie + (serie === 1 ? ' saubere Woche' : ' saubere Wochen in Folge') : '';
+    $('putz-serie').textContent = serieText(serie);
   }
+  function serieText(n) { return n ? '🔥 ' + n + (n === 1 ? ' saubere Runde' : ' saubere Runden in Folge') : ''; }
   // Startseite: eigener Putzdienst in „Diese Woche“
   function meinPutzdienst() {
     if (!putzOk || !zustand.einstellungen.ich) return null;
     const ich = zustand.einstellungen.ich;
-    const meine = WG.putzHaupt(zustand.putz, zustand.haushalt, heuteKey()).filter(h => h.aktuell && h.fuer.includes(ich));
+    const meine = WG.putzHaupt(zustand.putz || [], zustand.haushalt, heuteKey()).filter(h => h.aktuell && h.fuer.includes(ich));
     if (!meine.length) return null;
     const offen = meine.filter(h => !h.erledigt);
     return el('li', {}, el('span', {}, el('strong', {}, '🧽 Dein Putzdienst'), ' ' + meine.map(h => h.aufgabe).join(' + ')),
@@ -2098,6 +2129,12 @@
       if (gezeigt.has(h.woche + h.aufgabe)) continue;
       gezeigt.add(h.woche + h.aufgabe);
       punkte.push(zeile([h.ampel.farbe === 'rot' ? '🔴 ' : '🟡 ', el('strong', {}, h.aufgabe), ' – ' + fristText(h)], 'Erledigt ✓', (k) => hakeHauptAb(h, k)));
+    }
+    for (const h of haupt.filter(y => y.aktuell && y.angebot && y.person !== ich)) {
+      const meine = meineTauschAufgabe(h);
+      if (!meine) continue;
+      punkte.push(zeile(['🔄 ', el('strong', {}, h.person + ' bietet ' + h.aufgabe + ' zum Tausch an'), ' (ist ' + h.tageWeg + ' Tage weg). Du machst dann ' + h.aufgabe + ', ' + h.person + ' macht ' + meine.aufgabe + '.'],
+        'Tauschen', () => putzTausch(h, 'annehmen')));
     }
     for (const z of zustand.putz.filter(y => y.art === 'Zusatz' && y.status !== 'erledigt' && y.ampel === 'rot' && (!y.zustaendig || y.zustaendig === ich))) {
       if (gezeigt.has(z.id)) continue;
@@ -2128,10 +2165,40 @@
       setTimeout(() => box.remove(), 1300);
     } catch (e) { /* egal */ }
   }
-  $('putz-zusatz-neu').addEventListener('click', () => {
-    neuArt = 'Putzen'; zeichneNeuArt();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => $('hinweis-feld').focus(), 250);
+  // Pop-up beim Öffnen der App: eigene gelbe oder rote Hauptaufgabe. „Später“ = heute nicht mehr.
+  const POPUP_SPAETER = 'wgtool-popup-spaeter';
+  let popupFaellig = true, popupAufgabe = null, verstecktSeit = 0;
+  function pruefePopup() {
+    if (!popupFaellig || !putzOk || !zustand.einstellungen.ich || !$('popup').hidden) return;
+    popupFaellig = false;
+    const ich = zustand.einstellungen.ich, heute = heuteKey(), spaeter = lade(POPUP_SPAETER) || {};
+    const h = WG.putzHaupt(zustand.putz, zustand.haushalt, heute)
+      .filter(y => !y.erledigt && y.fuer.includes(ich) && y.ampel.farbe !== 'grün' && spaeter[y.woche + y.aufgabe] !== heute)
+      .sort((a, b) => (a.ampel.farbe === 'rot' ? 0 : 1) - (b.ampel.farbe === 'rot' ? 0 : 1))[0];
+    if (!h) return;
+    popupAufgabe = h;
+    $('popup-titel').textContent = h.ampel.farbe === 'rot' ? '🔴 Dein Putzdienst ist überfällig' : '🟡 Dein Putzdienst wird bald fällig';
+    $('popup-text').textContent = h.aufgabe + (h.weg ? ' (mit ' + h.fuer.filter(p => p !== ich).join(' & ') + ' zusammen)' : '') + ' – '
+      + (h.ampel.farbe === 'rot' ? fristText(h) : 'bis ' + kurzDatum(WG.tagPlus(h.start, 8)));
+    $('popup').hidden = false;
+    $('popup-ok').focus();
+  }
+  function schliessePopup() { $('popup').hidden = true; popupAufgabe = null; }
+  $('popup-ok').addEventListener('click', (ev) => { const h = popupAufgabe; schliessePopup(); if (h && !h.erledigt) hakeHauptAb(h, ev.currentTarget); });
+  $('popup-spaeter').addEventListener('click', () => {
+    const h = popupAufgabe, sp = lade(POPUP_SPAETER) || {};
+    if (h) { sp[h.woche + h.aufgabe] = heuteKey(); sichere(POPUP_SPAETER, sp); }
+    schliessePopup();
+  });
+  // Wieder geöffnet nach mehr als 30 Minuten im Hintergrund = wie neu geöffnet
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { verstecktSeit = Date.now(); return; }
+    if (verstecktSeit && Date.now() - verstecktSeit > 30 * 60 * 1000 && eingerichtet()) { popupFaellig = true; ladePutz(); }
+  });
+  $('special-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    neueZusatzaufgabe($('special-feld').value);
+    $('special-feld').value = '';
   });
 
   // ---------- Navigation ----------

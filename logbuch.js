@@ -1,12 +1,13 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
   { version: '4.5', datum: '29.11.2026', punkte: [
-    'Neu: Putzplan im Haushalt. Küche, Bad sowie Staub & Boden wechseln jeden Montag – los geht’s am 30.11. mit Levi: Bad, Emil: Staub & Boden, Rieke: Küche. Kreis antippen = erledigt.',
-    'Ampel im Putzplan: Jede Aufgabe hat 10 Tage Zeit – 7 Tage grün, dann 2 Tage gelb, danach rot. Gelbe und rote Aufgaben stehen bei dir unter „Für dich“.',
-    'Zusatzaufgaben: Alle können sie eintragen (Haushalt → oben „Putzen“), mit „Ich mach’s“ übernehmen und abhaken. Die Ampel stellt ihr dort selbst.',
+    'Neu: Putzplan ganz oben im Haushalt. Küche, Bad sowie Staub & Boden wechseln alle 10 Tage – los geht’s am 30.11. mit Levi: Bad, Emil: Staub & Boden, Rieke: Küche. Kreis antippen = erledigt. Deine Aufgabe steht auf der Startseite unter „Diese Woche“.',
+    'Ampel: 7 Tage grün, dann 2 Tage gelb, danach rot. Wird deine Aufgabe gelb oder rot, steht sie oben unter „Für dich“ und beim Öffnen der App kommt ein Pop-up.',
+    'Weg? Bei 4–6 Tagen Abwesenheit kannst du deine Aufgabe zum Tausch anbieten. Ab 7 Tagen teilen sich die anderen beiden die Aufgabe.',
+    'Special-Aufgaben: Alle können sie eintragen, mit „Ich mach’s“ übernehmen und abhaken. Die Ampel stellt ihr dort selbst.',
     '„Erinnern“: Ein freundlicher Stups, der bei der Person unter „Für dich“ erscheint – einmal am Tag pro Aufgabe.',
-    'Konfetti beim Abhaken und „Saubere Wochen in Folge“: Sind alle drei Aufgaben erledigt, bevor sie rot werden, wächst eure gemeinsame Serie.',
-    'Wer die ganze Woche abwesend ist, dessen Putzaufgabe teilen die zwei anderen.',
+    'Konfetti beim Abhaken und „Saubere Runden in Folge“ (auf der Startseite und im Haushalt): Sind alle drei Aufgaben erledigt, bevor sie rot werden, wächst eure gemeinsame Serie.',
+    'Haushalt neu sortiert: Putzplan, Special-Aufgaben, dann Hinweis / Termin / Abwesenheit (Hinweise stehen direkt darunter), Kalender und Wichtige Infos.',
     'Einkauf: Mit „Ich bring’s mit“ sehen die anderen, dass du etwas kaufst – nichts wird doppelt gekauft. Die Liste ist jetzt nach Gruppen sortiert (Käse, Obst & Gemüse …).',
     'Einstellungen → Ich: Notfallkontakt und Geburtstag eintragen. Die Notfallkontakte stehen für alle ganz oben in „Wichtige Infos“, Geburtstage in „Diese Woche“ und im Kalender.',
     'Neu: Hilfe unter Einstellungen → App – mit Suche („Wo finde ich …?“) und euren WG-Regeln. Hinter jedem Info-i gibt es „Mehr dazu in der Hilfe“.'

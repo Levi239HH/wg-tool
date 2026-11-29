@@ -453,61 +453,82 @@
   }
 
   // ---------- Putzplan (seit 4.5) ----------
-  // Küche, Bad, Staub & Boden rotieren jeden Montag eine Person weiter. Start Mo 30.11.2026: Levi Bad, Emil Staub & Boden, Rieke Küche.
-  // Ampel: 10 Tage Zeit ab Montag – Tag 1–7 grün, 8–9 gelb, ab Tag 10 rot.
+  // Küche, Bad, Staub & Boden rotieren alle 10 Tage (eine „Runde“). Start Mo 30.11.2026: Levi Bad, Emil Staub & Boden, Rieke Küche.
+  // Ampel je Runde: Tag 1–7 grün, Tag 8–9 gelb, ab Tag 10 rot.
+  // Abwesenheit in der Runde: 4–6 Tage → Aufgabe kann zum Tausch angeboten werden; ab 7 Tagen teilen die anderen beiden.
   const PUTZ_AUFGABEN = ['Küche', 'Bad', 'Staub & Boden'];
   const PUTZ_START = '20261130';
+  const PUTZ_TAGE = 10;
   const PUTZ_START_ZUORDNUNG = { 'Küche': 'Rieke', 'Bad': 'Levi', 'Staub & Boden': 'Emil' };
   function tageZwischen(a, b) {
     const d = (k) => Date.UTC(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8)));
     return Math.round((d(b) - d(a)) / 864e5);
   }
-  function wochenMontag(k) {
-    const wd = (new Date(Number(k.slice(0, 4)), Number(k.slice(4, 6)) - 1, Number(k.slice(6, 8))).getDay() + 6) % 7;
-    return tagPlus(k, -wd);
+  /** Erster Tag der Runde, in der der Tag liegt (vor dem Start: die erste Runde). */
+  function rundenStart(k) {
+    if (k < PUTZ_START) return PUTZ_START;
+    return tagPlus(PUTZ_START, Math.floor(tageZwischen(PUTZ_START, k) / PUTZ_TAGE) * PUTZ_TAGE);
   }
-  /** Wer macht in der Woche ab Montag (JJJJMMTT) welche Hauptaufgabe? */
-  function putzZuordnung(montag) {
-    const w = Math.floor(tageZwischen(PUTZ_START, montag) / 7);
+  /** Wer macht in der Runde ab start (JJJJMMTT) welche Hauptaufgabe? (ohne Tausch) */
+  function putzZuordnung(start) {
+    const w = Math.floor(tageZwischen(PUTZ_START, start) / PUTZ_TAGE);
     const r = {};
     PUTZ_AUFGABEN.forEach((a, i) => { r[a] = PUTZ_START_ZUORDNUNG[PUTZ_AUFGABEN[(((i - w) % 3) + 3) % 3]]; });
     return r;
   }
-  function putzAmpel(montag, heute) {
-    const tag = tageZwischen(montag, heute) + 1;
+  function putzAmpel(start, heute) {
+    const tag = tageZwischen(start, heute) + 1;
     return { tag, farbe: tag <= 7 ? 'grün' : tag <= 9 ? 'gelb' : 'rot' };
   }
-  function hauptEintrag(putz, montag, aufgabe) {
-    const woche = keyZuDatum(montag);
-    return (putz || []).find(x => x.art === 'Haupt' && x.aufgabe === aufgabe && x.woche === woche);
+  function hauptEintrag(putz, start, aufgabe) {
+    const runde = keyZuDatum(start);
+    return (putz || []).find(x => x.art === 'Haupt' && x.aufgabe === aufgabe && x.woche === runde);
   }
-  /** Hauptaufgaben zum Anzeigen: alle der aktuellen Woche + offene aus früheren Wochen.
-   *  Wer die ganze Woche abwesend ist, dessen Aufgabe teilen die anderen („fuer“ = die zwei, die da sind). */
+  /** Zuordnung einer Runde inklusive angenommener Tausche. */
+  function putzZuordnungMitTausch(putz, start) {
+    const zu = putzZuordnung(start);
+    const runde = keyZuDatum(start);
+    for (const t of (putz || []).filter(x => x.art === 'Tausch' && x.woche === runde && x.status === 'angenommen' && x.zustaendig)) {
+      const a = PUTZ_AUFGABEN.find(y => zu[y] === t.eingetragenVon && y === t.aufgabe) || PUTZ_AUFGABEN.find(y => zu[y] === t.eingetragenVon);
+      const b = PUTZ_AUFGABEN.find(y => zu[y] === t.zustaendig);
+      if (a && b && a !== b) { zu[a] = t.zustaendig; zu[b] = t.eingetragenVon; }
+    }
+    return zu;
+  }
+  /** Hauptaufgaben zum Anzeigen: alle der aktuellen Runde + offene aus früheren Runden. */
   function putzHaupt(putz, haushalt, heute) {
-    const aktuell = heute < PUTZ_START ? PUTZ_START : wochenMontag(heute);
+    const aktuell = rundenStart(heute);
     const liste = [];
-    for (let m = PUTZ_START; m <= aktuell; m = tagPlus(m, 7)) {
-      const zu = putzZuordnung(m);
+    for (let m = PUTZ_START; m <= aktuell; m = tagPlus(m, PUTZ_TAGE)) {
+      const zu = putzZuordnungMitTausch(putz, m);
+      const plan = putzZuordnung(m);
+      const runde = keyZuDatum(m);
       for (const a of PUTZ_AUFGABEN) {
         const e = hauptEintrag(putz, m, a);
         const erledigt = !!(e && e.status === 'erledigt');
         if (m !== aktuell && erledigt) continue;
         const person = zu[a];
-        let weg = true;
-        for (let i = 0; i < 7; i++) if (!abwesend(haushalt, person, tagPlus(m, i))) { weg = false; break; }
-        liste.push({ aufgabe: a, montag: m, woche: keyZuDatum(m), person, weg, fuer: weg ? PERSONEN.filter(p => p !== person) : [person],
+        let tageWeg = 0;
+        for (let i = 0; i < PUTZ_TAGE; i++) if (abwesend(haushalt, person, tagPlus(m, i))) tageWeg++;
+        const weg = tageWeg >= 7;
+        const getauscht = plan[a] !== person;
+        const angebot = (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a);
+        liste.push({ aufgabe: a, montag: m, start: m, woche: runde, ende: tagPlus(m, PUTZ_TAGE - 1), person, tageWeg, weg,
+          fuer: weg ? PERSONEN.filter(p => p !== person) : [person],
+          tauschbar: !erledigt && !getauscht && tageWeg >= 4 && tageWeg <= 6, angebot: angebot || null,
+          getauschtMit: getauscht ? plan[a] : '',
           erledigt, erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
           ampel: heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute) });
       }
     }
     return liste;
   }
-  /** „Saubere Wochen in Folge“: alle 3 Hauptaufgaben erledigt, bevor sie rot wurden (spätestens Tag 9).
-   *  Wochen, die noch laufen und noch nicht fertig sind, zählen weder mit noch brechen sie die Serie. */
+  /** „Saubere Runden in Folge“: alle 3 Hauptaufgaben einer Runde erledigt, bevor sie rot wurden (spätestens Tag 9).
+   *  Runden, die noch laufen und noch nicht fertig sind, zählen weder mit noch brechen sie die Serie. */
   function putzSerie(putz, heute) {
     if (heute < PUTZ_START) return 0;
     let n = 0;
-    for (let m = wochenMontag(heute); m >= PUTZ_START; m = tagPlus(m, -7)) {
+    for (let m = rundenStart(heute); m >= PUTZ_START; m = tagPlus(m, -PUTZ_TAGE)) {
       const frist = tagPlus(m, 8);
       const sauber = PUTZ_AUFGABEN.every(a => { const e = hauptEintrag(putz, m, a); return e && e.status === 'erledigt' && tagKey(e.erledigtAm) && tagKey(e.erledigtAm) <= frist; });
       if (sauber) n++;
@@ -657,7 +678,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, geburtstage, einkaufNachGruppen, PUTZ_AUFGABEN, PUTZ_START, putzZuordnung, putzAmpel, putzHaupt, putzSerie, wochenMontag, tageZwischen, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, geburtstage, einkaufNachGruppen, PUTZ_AUFGABEN, PUTZ_START, PUTZ_TAGE, putzZuordnung, putzZuordnungMitTausch, putzAmpel, putzHaupt, putzSerie, rundenStart, tageZwischen, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

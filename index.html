@@ -27,6 +27,16 @@
   </header>
   <button id="update-hinweis" class="update-hinweis" hidden></button>
   <div id="wisch-pfeil" class="wisch-pfeil" aria-hidden="true">‹</div>
+  <div id="popup" class="popup" hidden role="dialog" aria-modal="true" aria-labelledby="popup-text">
+    <div class="popup-karte">
+      <p id="popup-titel" class="popup-titel"></p>
+      <p id="popup-text"></p>
+      <div class="reihe">
+        <button id="popup-spaeter" type="button" class="zweit">Später</button>
+        <button id="popup-ok" type="button" class="haupt">Erledigt ✓</button>
+      </div>
+    </div>
+  </div>
   <div id="info-box" class="info-box" hidden><span class="info-inhalt-box"><span id="info-text"></span><button id="info-hilfe" type="button" class="text-knopf info-hilfe">Mehr dazu in der Hilfe ›</button></span><button id="info-zu" class="info-zu" aria-label="Erklärung schließen">×</button></div>
 
   <main>
@@ -241,6 +251,26 @@
 
     <!-- Haushalt -->
     <section id="ansicht-haushalt" class="ansicht" hidden>
+      <div id="putz-karte" class="karte putz-karte">
+        <div class="karten-kopf"><h2>Putzplan</h2><span id="putz-serie" class="putz-serie"></span></div>
+        <p id="putz-woche" class="mini-titel"></p>
+        <ul id="putz-haupt" class="putz-liste"></ul>
+        <div id="putz-alt-bereich" hidden>
+          <p class="mini-titel">Noch offen aus der Runde davor</p>
+          <ul id="putz-alt" class="putz-liste"></ul>
+        </div>
+        <p id="putz-status" class="status"></p>
+      </div>
+      <div id="special-karte" class="karte">
+        <h2>Special-Aufgaben</h2>
+        <form id="special-form" class="eingabe-zeile">
+          <label class="unsichtbar" for="special-feld">Neue Special-Aufgabe</label>
+          <input id="special-feld" type="text" placeholder="z. B. Kühlschrank auswischen" autocomplete="off" enterkeyhint="done">
+          <button class="plus-knopf" aria-label="Special-Aufgabe hinzufügen">+</button>
+        </form>
+        <ul id="putz-zusatz" class="putz-liste"></ul>
+        <p id="special-status" class="status"></p>
+      </div>
       <div class="karte neu-eintragen">
         <div id="neu-art" class="chips" role="group" aria-label="Was möchtest du eintragen?"></div>
         <form id="hinweis-form" class="eingabe-zeile">
@@ -248,22 +278,7 @@
           <input id="hinweis-feld" type="text" placeholder="z. B. Abfluss läuft langsam" autocomplete="off" enterkeyhint="done">
           <button class="plus-knopf" aria-label="Hinzufügen">+</button>
         </form>
-      </div>
-      <div id="putz-karte" class="karte putz-karte">
-        <div class="karten-kopf"><h2>Putzplan</h2><span id="putz-serie" class="putz-serie"></span></div>
-        <p id="putz-woche" class="mini-titel"></p>
-        <ul id="putz-haupt" class="putz-liste"></ul>
-        <div id="putz-alt-bereich" hidden>
-          <p class="mini-titel">Noch offen aus den Wochen davor</p>
-          <ul id="putz-alt" class="putz-liste"></ul>
-        </div>
-        <div class="karten-kopf putz-zusatz-kopf"><p class="mini-titel">Zusatzaufgaben</p><button id="putz-zusatz-neu" type="button" class="text-knopf">+ Zusatzaufgabe</button></div>
-        <ul id="putz-zusatz" class="putz-liste"></ul>
-        <p id="putz-status" class="status"></p>
-      </div>
-      <div class="karte">
-        <h2>Hinweis für alle</h2>
-        <ul id="hinweise" class="haushalt-liste"></ul>
+        <ul id="hinweise" class="haushalt-liste hinweise-kompakt"></ul>
       </div>
       <div id="kalender-wahl" class="umschalter" role="group" aria-label="Kalender-Ansicht">
         <button data-ansicht="liste" class="an" aria-pressed="true">Liste</button>

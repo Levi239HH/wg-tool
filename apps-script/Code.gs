@@ -31,7 +31,8 @@ const KOPF_FEEDBACK = ['Datum', 'Von', 'Art', 'Nachricht', 'App-Version', 'Gerä
 // Status: fehlt / erledigt / gelöscht. Erledigtes verschwindet nach 7 Tagen aus der App (bleibt im Sheet).
 const BLATT_EINKAUF = 'Einkauf';
 const KOPF_EINKAUF = ['ID', 'Name', 'Liste', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Bon-ID', 'Kommentar', 'Bringt mit'];
-// Putzplan (seit 4.5): Haupt = Küche/Bad/Staub & Boden pro Woche (nur wenn jemand etwas getan hat), Zusatz = einzelne Aufgaben, Erinnerung = „Erinnern“-Knopf
+// Putzplan (seit 4.5): Haupt = Küche/Bad/Staub & Boden pro 10-Tage-Runde (Spalte „Woche“ = erster Tag der Runde; Zeile entsteht beim Abhaken),
+// Zusatz = Special-Aufgaben, Erinnerung = „Erinnern“-Knopf, Tausch = Aufgabe zum Tausch angeboten (Zuständig = wer angenommen hat)
 const BLATT_PUTZPLAN = 'Putzplan';
 const KOPF_PUTZPLAN = ['ID', 'Art', 'Aufgabe', 'Woche', 'Zuständig', 'Ampel', 'Notiz', 'Status', 'Eingetragen von', 'Erstellt am', 'Erledigt von', 'Erledigt am', 'Geändert von', 'Geändert am'];
 // Haushalt: ein Datenbestand für Kalender und Hinweise. Art: Termin / Abwesenheit / Hinweis / Info (Wichtige Infos, seit 4.3).
@@ -575,7 +576,7 @@ function lesePutzplan_() {
     .filter(x => x.art !== 'Erinnerung' || zeitAus_(x.erstellt) > Date.now() - 3 * tag);
 }
 
-/** Änderungen am Putzplan: haupt (abhaken), zusatz-neu, zusatz (zustaendig / ampel / status), erinnern. */
+/** Änderungen am Putzplan: haupt (abhaken), zusatz-neu, zusatz (zustaendig / ampel / status), erinnern, tausch (anbieten / annehmen / zurueck). */
 function aenderePutzplan_(x) {
   const b = putzBlatt_();
   const sp = (k) => KOPF_PUTZPLAN.indexOf(k) + 1;
@@ -614,6 +615,26 @@ function aenderePutzplan_(x) {
     if (zeilen.some(r => r[1] === 'Erinnerung' && r[8] === von && r[4] === an && r[2] === aufgabe && String(r[9]).slice(0, 10) === heute))
       throw new Error('Du hast heute schon an diese Aufgabe erinnert');
     return neu('Erinnerung', aufgabe, x.woche || '', an, String(x.bezug || '').slice(0, 20)).id;
+  }
+  if (x.op === 'tausch') {
+    const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || '');
+    const offen = zeilen.findIndex(r => r[1] === 'Tausch' && r[2] === aufgabe && r[3] === woche && r[7] === 'offen');
+    if (x.aktion === 'anbieten') {
+      if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw new Error('Unbekannte Aufgabe');
+      if (offen >= 0) return zeilen[offen][0];
+      return neu('Tausch', aufgabe, woche, '', '').id;
+    }
+    if (offen < 0) throw new Error('Das Tauschangebot gibt es nicht mehr');
+    const z = offen + 2;
+    if (x.aktion === 'annehmen') {
+      if (zeilen[offen][8] === von) throw new Error('Das ist dein eigenes Angebot');
+      b.getRange(z, sp('Zuständig')).setValue(von);
+      b.getRange(z, sp('Status')).setValue('angenommen');
+    } else if (x.aktion === 'zurueck') {
+      b.getRange(z, sp('Status')).setValue('gelöscht');
+    } else throw new Error('Unbekannte Änderung');
+    geaendert(z);
+    return zeilen[offen][0];
   }
   if (x.op === 'zusatz') {
     const i = zeilen.findIndex(r => r[0] === String(x.id) && r[1] === 'Zusatz');
