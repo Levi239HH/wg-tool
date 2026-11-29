@@ -987,7 +987,7 @@
     const k = zustand.konto;
     const ich = zustand.einstellungen.ich;
     const neu = new Set(neueEreignisse().map(e => e.id));
-    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e)).slice(0, 3);
+    const liste = (k.protokoll || []).filter(e => werHatsGemacht(e) && e.b.art !== 'Einstellung').slice(0, 3);   // 4.7.2: Schalter-Änderungen sind kein „Neues“
     $('neues').replaceChildren(...(liste.length ? liste.map(e => {
       const wer = werHatsGemacht(e) === ich ? 'Du' : werHatsGemacht(e);
       const b = e.b;
@@ -1203,7 +1203,7 @@
     const k = zustand.konto;
     if (!k || !k.protokoll) return [];
     const gesehen = new Set(lade(PROTOKOLL_GESEHEN) || []);
-    return k.protokoll.filter(e => !gesehen.has(e.id) && werHatsGemacht(e) !== zustand.einstellungen.ich);
+    return k.protokoll.filter(e => !gesehen.has(e.id) && werHatsGemacht(e) !== zustand.einstellungen.ich && e.b.art !== 'Einstellung');
   }
   function standText(c) { return c > 0 ? 'bekommt ' + WG.euro(c) : c < 0 ? 'schuldet ' + WG.euro(-c) : 'ausgeglichen'; }
   function zeichneProtokoll() {

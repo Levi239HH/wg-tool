@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.7.2', datum: '29.11.2026', punkte: [
+    'Wenn jemand „Gruppenschulden vereinfachen“ umschaltet, steht das nicht mehr unter „Neues von den Stressis“ (im Protokoll bleibt es sichtbar).'
+  ] },
   { version: '4.7.1', datum: '29.11.2026', punkte: [
     'Kontostand ausgleichen: Der Hinweis unter „Wer zahlt? / An wen?“ zeigt jetzt denselben Betrag wie die Vorschläge darüber (z. B. Emil zahlt Rieke 55,37 €). Vorher wurde dort mit dem Gesamtstand gerechnet.'
   ] },
