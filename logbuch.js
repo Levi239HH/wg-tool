@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.5.5', datum: '29.11.2026', punkte: [
+    'Mein Konto: Der Geburtstag steht jetzt über den Notfallkontakten.'
+  ] },
   { version: '4.5.4', datum: '29.11.2026', punkte: [
     'In den Einstellungen heißt „Ich“ jetzt „Mein Konto“.'
   ] },

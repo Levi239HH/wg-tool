@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=49">
 </head>
 <body>
   <header class="leiste">
@@ -55,6 +55,8 @@
         <label class="feld" id="profil-iban-feld">IBAN (für Überweisung, optional)
           <input id="profil-iban" type="text" autocomplete="off" autocapitalize="characters" placeholder="DE00 0000 0000 0000 0000 00">
         </label>
+        <p class="mini-titel">Geburtstag</p>
+        <label class="feld">Steht dann mit Datum und Alter in „Diese Woche“ und im Kalender.<input id="profil-geburtstag" type="date"></label>
         <p class="mini-titel">Notfallkontakt</p>
         <p class="hinweis">Wen sollen die anderen anrufen, wenn dir etwas passiert? Bis zu zwei Kontakte. Steht für alle unter Haushalt → Wichtige Infos.</p>
         <label class="feld">Name<input id="notfall-name" type="text" autocomplete="off" placeholder="z. B. Kim"></label>
@@ -66,8 +68,6 @@
           <label class="feld">Wer ist das?<input id="notfall2-wer" type="text" autocomplete="off" placeholder="z. B. Papa, Freund"></label>
           <label class="feld">Telefon<input id="notfall2-tel" type="tel" autocomplete="off" placeholder="z. B. 0160 7654321"></label>
         </details>
-        <p class="mini-titel">Geburtstag</p>
-        <label class="feld">Steht dann mit Datum und Alter in „Diese Woche“ und im Kalender.<input id="profil-geburtstag" type="date"></label>
         <p class="hinweis klein-hinweis">Wird im Google Sheet der WG gespeichert, nicht öffentlich.</p>
         </div>
         <button id="einrichtung-speichern" class="haupt">Speichern</button>
@@ -495,9 +495,9 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=48"></script>
-  <script src="hilfe.js?v=48"></script>
-  <script src="logic.js?v=48"></script>
-  <script src="app.js?v=48"></script>
+  <script src="logbuch.js?v=49"></script>
+  <script src="hilfe.js?v=49"></script>
+  <script src="logic.js?v=49"></script>
+  <script src="app.js?v=49"></script>
 </body>
 </html>
