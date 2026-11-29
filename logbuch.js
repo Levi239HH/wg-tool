@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.7.1', datum: '29.11.2026', punkte: [
+    'Kontostand ausgleichen: Der Hinweis unter „Wer zahlt? / An wen?“ zeigt jetzt denselben Betrag wie die Vorschläge darüber (z. B. Emil zahlt Rieke 55,37 €). Vorher wurde dort mit dem Gesamtstand gerechnet.'
+  ] },
   { version: '4.7', datum: '29.11.2026', punkte: [
     'Neuer Look „Ruhig in Brombeere“: eine Farbe in hellen und dunklen Stufen statt vieler verschiedener Lilatöne – auch im Dunkelmodus.',
     '„Für dich“ ist jetzt hell und passt zu den anderen Karten.',

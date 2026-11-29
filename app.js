@@ -1267,12 +1267,15 @@
     const von = ausgleich.von[0], an = ausgleich.an[0];
     const hinweis = [];
     if (k && von && an) {
-      const schuld = Math.max(0, -k.salden[von]), guthaben = Math.max(0, k.salden[an]);
-      const voll = Math.min(schuld, guthaben);
-      if (voll > 0) {
-        hinweis.push(el('div', { class: 'betrag-tipp' }, el('span', {}, von + ' schuldet ' + WG.euro(schuld) + ', ' + an + ' bekommt ' + WG.euro(guthaben) + '.'),
-          el('button', { type: 'button', class: 'text-knopf', onclick: () => { $('ausgleich-betrag').value = (voll / 100).toFixed(2).replace('.', ','); zeichneAusgleich(); } },
-            WG.euro(voll) + ' übernehmen')));
+      // 4.7.1: Hinweis folgt der gültigen Möglichkeit (Pro Person / Vereinfacht) – dieselben Beträge wie bei den Vorschlägen
+      const passend = vs.find(z => z.von === von && z.an === an);
+      const umgekehrt = vs.find(z => z.von === an && z.an === von);
+      if (passend) {
+        hinweis.push(el('div', { class: 'betrag-tipp' }, el('span', {}, von + ' zahlt ' + an + ' laut Kontostand ' + WG.euro(passend.cent) + '.'),
+          el('button', { type: 'button', class: 'text-knopf', onclick: () => { $('ausgleich-betrag').value = (passend.cent / 100).toFixed(2).replace('.', ','); zeichneAusgleich(); } },
+            WG.euro(passend.cent) + ' übernehmen')));
+      } else if (umgekehrt) {
+        hinweis.push(el('p', { class: 'betrag-tipp' }, 'Andersherum: ' + an + ' zahlt ' + von + ' laut Kontostand ' + WG.euro(umgekehrt.cent) + '. Betrag trotzdem frei eintragbar.'));
       } else {
         hinweis.push(el('p', { class: 'betrag-tipp' }, von + ' schuldet ' + an + ' laut Kontostand nichts – Betrag trotzdem frei eintragbar.'));
       }
