@@ -564,3 +564,10 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .chip { padding: 8px 12px; }
 /* Nur ein Hauptknopf pro Bildschirm: in Finanzen ist es „Bon scannen“ */
 #ausgleich-oeffnen { background: var(--akzent-100); color: var(--akzent); }
+/* 4.7 Feinschliff (Levi): Knöpfe in „Für dich“ feiner, weniger Abstand zwischen den Karten */
+.hell-knopf, .rand-knopf { min-height: 40px; padding: 8px 16px; border-radius: 999px; font-size: 16px; font-weight: 400; }
+.fuer-dich-frage .hell-knopf { width: auto; }
+.karte { margin-bottom: 8px; }
+.scan-knopf { margin-bottom: 8px; }
+.hell-knopf, .rand-knopf { white-space: nowrap; }
+.reihe > .hell-knopf, .reihe > .rand-knopf { padding: 8px 12px; }
