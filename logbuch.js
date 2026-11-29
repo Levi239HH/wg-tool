@@ -1,5 +1,9 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.5.3', datum: '29.11.2026', punkte: [
+    'Viel mehr Konfetti, wenn du eine Putzaufgabe erledigst – und noch mehr, wenn ihr eine saubere Runde geschafft habt.',
+    'Startseite: Statt „Dein Putzdienst“ steht jetzt „Du bist dran: …“.'
+  ] },
   { version: '4.5.2', datum: '29.11.2026', punkte: [
     'Geburtstage mit Jahr: In „Diese Woche“ und im Kalender steht jetzt auch, wie alt jemand wird, und im Kalender das ganze Geburtsdatum.'
   ] },

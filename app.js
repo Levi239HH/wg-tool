@@ -1948,6 +1948,7 @@
   // Hauptaufgabe abhaken / Haken raus
   function hakeHauptAb(h, knopf) {
     const ja = !h.erledigt;
+    const ort = knopf && knopf.getBoundingClientRect ? knopf.getBoundingClientRect() : null;   // vor dem Neuzeichnen merken
     const vorherSerie = WG.putzSerie(zustand.putz, heuteKey());
     putzAendern({ op: 'haupt', aufgabe: h.aufgabe, woche: h.woche, erledigt: ja, zustaendig: h.person }, () => {
       let e = zustand.putz.find(x => x.art === 'Haupt' && x.aufgabe === h.aufgabe && x.woche === h.woche);
@@ -1956,10 +1957,11 @@
     });
     if (!ja) return;
     const serie = WG.putzSerie(zustand.putz, heuteKey());
-    if (serie > vorherSerie) { konfetti(knopf, 60); status('putz-status', '🔥 Saubere Runde! Ihr seid bei ' + serie + (serie === 1 ? ' Runde' : ' Runden') + ' in Folge.', 'gut'); }
-    else { konfetti(knopf, 26); status('putz-status', ''); }
+    if (serie > vorherSerie) { konfetti(ort, true); status('putz-status', '🔥 Saubere Runde! Ihr seid bei ' + serie + (serie === 1 ? ' Runde' : ' Runden') + ' in Folge.', 'gut'); }
+    else { konfetti(ort); status('putz-status', ''); }
   }
   function aendereZusatz(x, feld, wert, knopf) {
+    const ort = knopf && knopf.getBoundingClientRect ? knopf.getBoundingClientRect() : null;
     putzAendern({ op: 'zusatz', id: x.id, feld, wert }, () => {
       if (feld === 'zustaendig') x.zustaendig = wert ? zustand.einstellungen.ich : '';
       else if (feld === 'ampel') x.ampel = wert;
@@ -1968,7 +1970,7 @@
         else { x.status = wert; x.erledigtVon = wert === 'erledigt' ? zustand.einstellungen.ich : ''; x.erledigtAm = wert === 'erledigt' ? jetztText() : ''; }
       }
     });
-    if (feld === 'status' && wert === 'erledigt') konfetti(knopf, 26);
+    if (feld === 'status' && wert === 'erledigt') konfetti(ort);
   }
   function neueZusatzaufgabe(aufgabe) {
     aufgabe = String(aufgabe || '').trim();
@@ -2105,14 +2107,14 @@
     $('putz-serie').textContent = serieText(serie);
   }
   function serieText(n) { return n ? '🔥 ' + n + (n === 1 ? ' saubere Runde' : ' saubere Runden in Folge') : ''; }
-  // Startseite: eigener Putzdienst in „Diese Woche“
+  // Startseite: „Du bist dran: …“ in „Diese Woche“
   function meinPutzdienst() {
     if (!putzOk || !zustand.einstellungen.ich) return null;
     const ich = zustand.einstellungen.ich;
     const meine = WG.putzHaupt(zustand.putz || [], zustand.haushalt, heuteKey()).filter(h => h.aktuell && h.fuer.includes(ich));
     if (!meine.length) return null;
     const offen = meine.filter(h => !h.erledigt);
-    return el('li', {}, el('span', {}, el('strong', {}, '🧽 Dein Putzdienst'), ' ' + meine.map(h => h.aufgabe).join(' + ')),
+    return el('li', {}, el('span', {}, el('strong', {}, '🧽 Du bist dran:'), ' ' + meine.map(h => h.aufgabe).join(' + ')),
       el('span', { class: 'klein' + (offen.some(h => h.ampel.farbe !== 'grün') ? ' offen' : '') }, offen.length ? fristText(offen[0]) : 'erledigt ✓'));
   }
   // Für dich: Erinnerungen an mich, eigene gelbe/rote Aufgaben, rote Zusatzaufgaben
@@ -2150,26 +2152,46 @@
     }
     return punkte;
   }
-  // Konfetti beim Abhaken (Flieder/Pflaume), ohne Animation bei „Bewegung reduzieren“
-  function konfetti(von, anzahl) {
+  // Konfetti beim Abhaken (Flieder/Pflaume): Explosion am Kreis + Regen über den ganzen Bildschirm.
+  // stark = saubere Runde geschafft → noch mehr. Ohne Animation bei „Bewegung reduzieren“.
+  function konfetti(von, stark) {
     try {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const r = von && von.getBoundingClientRect ? von.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
-      const farben = ['#7a55b8', '#b99be6', '#4a3d5a', '#f0c95a', '#e7a6c8', '#9fd8b9'];
+      const r = von && typeof von.left === 'number' && (von.width || von.height) ? von : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+      const farben = ['#7a55b8', '#b99be6', '#4a3d5a', '#f0c95a', '#e7a6c8', '#9fd8b9', '#ffffff', '#ff9f7a'];
+      const form = (t, i) => { const f = i % 3; t.style.width = (f === 2 ? 8 : 6 + Math.random() * 6) + 'px'; t.style.height = (f === 2 ? 8 : 10 + Math.random() * 8) + 'px'; if (f === 2) t.style.borderRadius = '50%'; };
+      // Explosion
       const box = el('div', { class: 'konfetti', 'aria-hidden': 'true' });
       box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
-      for (let i = 0; i < (anzahl || 26); i++) {
+      const n1 = stark ? 180 : 110;
+      for (let i = 0; i < n1; i++) {
         const t = el('span');
-        const w = Math.random() * Math.PI * 2, weit = 50 + Math.random() * (anzahl > 30 ? 140 : 80);
+        const w = Math.random() * Math.PI * 2, weit = 60 + Math.random() * (stark ? 320 : 230);
         t.style.setProperty('--dx', Math.round(Math.cos(w) * weit) + 'px');
-        t.style.setProperty('--dy', Math.round(Math.sin(w) * weit - 40) + 'px');
-        t.style.setProperty('--dr', Math.round(Math.random() * 720 - 360) + 'deg');
+        t.style.setProperty('--dy', Math.round(Math.sin(w) * weit - 80) + 'px');
+        t.style.setProperty('--dr', Math.round(Math.random() * 1080 - 540) + 'deg');
         t.style.background = farben[i % farben.length];
-        t.style.animationDelay = Math.round(Math.random() * 80) + 'ms';
+        t.style.animationDuration = (1000 + Math.random() * 700) + 'ms';
+        t.style.animationDelay = Math.round(Math.random() * 120) + 'ms';
+        form(t, i);
         box.append(t);
       }
-      document.body.append(box);
-      setTimeout(() => box.remove(), 1300);
+      // Regen von oben
+      const regen = el('div', { class: 'konfetti-regen', 'aria-hidden': 'true' });
+      const n2 = stark ? 320 : 170;
+      for (let i = 0; i < n2; i++) {
+        const t = el('i');
+        t.style.left = (Math.random() * 100) + '%';
+        t.style.setProperty('--sx', Math.round(Math.random() * 160 - 80) + 'px');
+        t.style.setProperty('--dr', Math.round(Math.random() * 1440 - 720) + 'deg');
+        t.style.background = farben[(i + 3) % farben.length];
+        t.style.animationDuration = (1800 + Math.random() * 1700) + 'ms';
+        t.style.animationDelay = Math.round(Math.random() * (stark ? 1400 : 900)) + 'ms';
+        form(t, i);
+        regen.append(t);
+      }
+      document.body.append(box, regen);
+      setTimeout(() => { box.remove(); regen.remove(); }, stark ? 5200 : 4600);
     } catch (e) { /* egal */ }
   }
   // Pop-up beim Öffnen der App: eigene gelbe oder rote Hauptaufgabe. „Später“ = heute nicht mehr.
@@ -2184,7 +2206,7 @@
       .sort((a, b) => (a.ampel.farbe === 'rot' ? 0 : 1) - (b.ampel.farbe === 'rot' ? 0 : 1))[0];
     if (!h) return;
     popupAufgabe = h;
-    $('popup-titel').textContent = h.ampel.farbe === 'rot' ? '🔴 Dein Putzdienst ist überfällig' : '🟡 Dein Putzdienst wird bald fällig';
+    $('popup-titel').textContent = h.ampel.farbe === 'rot' ? '🔴 Du bist dran – überfällig' : '🟡 Du bist dran – bald fällig';
     $('popup-text').textContent = h.aufgabe + (h.weg ? ' (mit ' + h.fuer.filter(p => p !== ich).join(' & ') + ' zusammen)' : '') + ' – '
       + (h.ampel.farbe === 'rot' ? fristText(h) : 'bis ' + kurzDatum(WG.tagPlus(h.start, 8)));
     $('popup').hidden = false;
