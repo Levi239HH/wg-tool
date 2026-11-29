@@ -416,7 +416,7 @@
     } else if (z === 'laedt') {
       teile.push(el('p', { class: 'hinweis' }, 'Wird geladen … Ohne Internet gehen Benachrichtigungen nicht.'));
     } else if (z === 'frage') {
-      teile.push(el('p', { class: 'hinweis' }, 'Wir sagen dir Bescheid, wenn du mit Putzen dran bist oder es Neues im Haushalt gibt. Nie mit Beträgen oder privaten Infos. Was du bekommst, wählst du danach selbst.'),
+      teile.push(el('p', { class: 'hinweis' }, 'Bleib auf dem Laufenden: neue Hinweise, Termine, Geburtstage und dein Putzplan – direkt aufs Handy. Nie mit Beträgen oder privaten Infos. Was du bekommst, wählst du danach selbst.'),
         el('button', { type: 'button', class: 'zweit', onclick: pushEinschalten }, icon('glocke'), 'Benachrichtigungen einschalten'));
     } else if (z === 'abgelehnt') {
       teile.push(el('p', { class: 'hinweis' }, 'Benachrichtigungen sind auf diesem Handy ausgeschaltet. Das iPhone fragt nicht noch einmal – du kannst sie so einschalten:'),
@@ -456,7 +456,7 @@
     if (z !== 'frage' && z !== 'homescreen') return null;
     return el('div', { class: 'fuer-dich-zeile push-hinweis' },
       el('button', { type: 'button', class: 'neu-text', onclick: () => { zeigeEinrichtung(); $('push-karte').open = true; setTimeout(() => $('push-karte').scrollIntoView({ behavior: 'smooth' }), 100); } },
-        icon('glocke'), 'Möchtest du Bescheid bekommen, wenn du mit Putzen dran bist? Benachrichtigungen einschalten ›'),
+        icon('glocke'), 'Nichts mehr verpassen: Benachrichtigungen für Haushalt, Termine und Putzplan einschalten ›'),
       el('button', { type: 'button', class: 'neu-zu', 'aria-label': 'Hinweis schließen', onclick: () => { sichere(PUSH_HINWEIS_ZU, true); zeichneFuerDich(); } }, '×'));
   }
 

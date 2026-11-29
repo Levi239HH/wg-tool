@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.8.1', datum: '29.11.2026', punkte: [
+    'Neuer Text beim Hinweis auf die Benachrichtigungen.'
+  ] },
   { version: '4.8', datum: '29.11.2026', punkte: [
     'Neu: Benachrichtigungen – unter Einstellungen einschalten und selbst wählen, was du bekommst.',
     'Zur Auswahl: Putzplan (gelb/rot morgens, Erinnern, Tausch, dringende Special-Aufgabe) und Haushalt (Hinweis, Termin mit „zu Hause“, Geburtstag). Mit Ruhezeit 22–8 Uhr. Auf dem iPhone geht das, wenn die App auf dem Home-Bildschirm liegt.',
