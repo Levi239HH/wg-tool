@@ -1377,7 +1377,7 @@
     const gesehen = lade(GESEHEN) || (LOGBUCH[1] && LOGBUCH[1].version) || VERSION; // ohne Eintrag: nur das letzte Update zeigen
     const neu = LOGBUCH.filter(l => vergleicheVersion(l.version, gesehen) > 0);
     h.hidden = !neu.length;
-    if (neu.length) h.textContent = 'Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
+    if (neu.length) $('neu-hinweis-text').textContent = 'Neu in Version ' + VERSION + ': ' + neu[0].punkte[0].replace(/^Neu:\s*/, '') + ' Mehr anzeigen ›';
     zeichneFuerDich();
   }
   function vergleicheVersion(a, b) {
@@ -1393,7 +1393,8 @@
     zeige('logbuch');
   }
   $('logbuch-oeffnen').addEventListener('click', zeigeLogbuch);
-  $('neu-hinweis').addEventListener('click', zeigeLogbuch);
+  $('neu-hinweis-text').addEventListener('click', zeigeLogbuch);
+  $('neu-hinweis-zu').addEventListener('click', () => { sichere(GESEHEN, VERSION); zeigeNeuHinweis(); });   // 4.7.3: kleines × schließt den Hinweis
 
   // ---------- Feedback ----------
   let feedbackArt = ['Idee'];

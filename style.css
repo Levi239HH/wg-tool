@@ -571,3 +571,9 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .scan-knopf { margin-bottom: 8px; }
 .hell-knopf, .rand-knopf { white-space: nowrap; }
 .reihe > .hell-knopf, .reihe > .rand-knopf { padding: 8px 12px; }
+
+/* 4.7.3: Hinweis auf neue Version mit kleinem × */
+.neu-hinweis { display: flex; align-items: flex-start; gap: 8px; }
+.neu-hinweis[hidden] { display: none; }
+.neu-text { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
+.neu-zu { flex: none; width: 32px; height: 32px; margin: -4px -4px 0 0; border: 0; border-radius: 16px; background: none; color: var(--grau); font-size: 22px; line-height: 1; padding: 0; }

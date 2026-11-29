@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.7.3', datum: '29.11.2026', punkte: [
+    'Der Hinweis auf eine neue Version in „Für dich“ hat jetzt ein kleines × zum Schließen.'
+  ] },
   { version: '4.7.2', datum: '29.11.2026', punkte: [
     'Wenn jemand „Gruppenschulden vereinfachen“ umschaltet, steht das nicht mehr unter „Neues von den Stressis“ (im Protokoll bleibt es sichtbar).'
   ] },
