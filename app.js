@@ -1965,6 +1965,16 @@
     return el('div', { class: 'karte eintrag geburtstag' }, el('div', { class: 'karten-kopf' }, el('h2', {}, icon('kuchen'), geburtstagText(g))),
       el('p', { class: 'eintrag-zeit' }, kurzDatum(g.tag)), el('p', { class: 'klein-hinweis' }, 'Geburtsdatum: ' + WG.keyZuDatum(g.geboren)));
   }
+  // Kurze Zeile für eine Abwesenheit im Monatskalender: Titel, wer weg ist, von–bis; Antippen = bearbeiten
+  function wegZeile(e) {
+    const wer = WG.personenAus(e.personen);
+    return el('button', { type: 'button', class: 'karte weg-zeile', onclick: () => oeffneEintrag(e) },
+      el('span', { class: 'weg-farben', 'aria-hidden': 'true' }, ...wer.map(p => el('span', { class: 'p-' + p.toLowerCase() }))),
+      el('span', { class: 'weg-text' },
+        el('strong', {}, e.titel || (wer.join(' & ') + ' weg')),
+        el('span', { class: 'klein-hinweis' }, (e.titel ? wer.join(' & ') + ' weg · ' : '') + zeitraum(e))),
+      el('span', { class: 'text-knopf' }, 'Bearbeiten'));
+  }
   function zeichneMonat() {
     if (!monatKey) monatKey = heuteKey().slice(0, 6);
     const j = Number(monatKey.slice(0, 4)), m = Number(monatKey.slice(4, 6));
@@ -1978,17 +1988,29 @@
       const k = monatKey + String(d).padStart(2, '0');
       const anTag = WG.anstehend(zustand.haushalt, k, k);
       const gbTag = geburtstageZwischen(k, k);
+      const wt = (erster + d - 1) % 7;   // Wochentag der Zelle, Montag = 0
       const klassen = ['tag'];
-      if (anTag.some(e => e.art === 'Abwesenheit')) klassen.push('weg');
       if (k === heute) klassen.push('heute');
       if (k === gewaehlterTag) klassen.push('gewaehlt');
-      zellen.push(el('button', { type: 'button', class: klassen.join(' '), 'aria-label': kurzDatum(k) + (anTag.length ? ', ' + anTag.length + ' Einträge' : ''),
-        onclick: () => { gewaehlterTag = k; zeichneMonat(); } },
-        String(d), gbTag.length ? el('span', { class: 'gb-zeichen', 'aria-hidden': 'true' }, icon('kuchen')) : anTag.some(e => e.art === 'Termin') ? el('span', { class: 'punkt' }) : null));
+      // Abwesenheit: dünner Streifen am unteren Rand, pro Person eine feste Spur und Farbnuance,
+      // von der ersten bis zur letzten Abwesenheitszeile (innerhalb der Woche verbunden)
+      const streifen = [];
+      const wegNamen = [];
+      WG.PERSONEN.forEach((person, spur) => {
+        if (!WG.abwesend(zustand.haushalt, person, k)) return;
+        wegNamen.push(person);
+        const davor = d > 1 && wt > 0 && WG.abwesend(zustand.haushalt, person, WG.tagPlus(k, -1));
+        const danach = d < tage && wt < 6 && WG.abwesend(zustand.haushalt, person, WG.tagPlus(k, 1));
+        streifen.push(el('span', { class: 'streifen spur' + spur + ' p-' + person.toLowerCase() + (davor ? ' davor' : '') + (danach ? ' danach' : ''), 'aria-hidden': 'true' }));
+      });
+      zellen.push(el('button', { type: 'button', class: klassen.join(' '),
+        'aria-label': kurzDatum(k) + (anTag.length ? ', ' + anTag.length + ' Einträge' : '') + (wegNamen.length ? ', weg: ' + wegNamen.join(', ') : ''),
+        onclick: () => { gewaehlterTag = gewaehlterTag === k ? '' : k; zeichneMonat(); } },   // nochmal tippen = Auswahl aufheben
+        String(d), gbTag.length ? el('span', { class: 'gb-zeichen', 'aria-hidden': 'true' }, icon('kuchen')) : anTag.some(e => e.art === 'Termin') ? el('span', { class: 'punkt' }) : null, ...streifen));
     }
     $('monat-raster').replaceChildren(...zellen);
     const auswahl = gewaehlterTag && gewaehlterTag.startsWith(monatKey)
-      ? [...geburtstageZwischen(gewaehlterTag, gewaehlterTag).map(geburtstagKarte), ...WG.anstehend(zustand.haushalt, gewaehlterTag, gewaehlterTag).map(eintragKarte)] : [];
+      ? [...geburtstageZwischen(gewaehlterTag, gewaehlterTag).map(geburtstagKarte), ...WG.anstehend(zustand.haushalt, gewaehlterTag, gewaehlterTag).map(e => e.art === 'Abwesenheit' ? wegZeile(e) : eintragKarte(e))] : [];
     $('monat-tag').replaceChildren(...(gewaehlterTag && gewaehlterTag.startsWith(monatKey)
       ? (auswahl.length ? auswahl : [el('p', { class: 'hinweis leer-text' }, kurzDatum(gewaehlterTag) + ': nichts eingetragen.')])
       : [el('p', { class: 'hinweis leer-text' }, 'Tippe auf einen Tag, um seine Einträge zu sehen.')]));

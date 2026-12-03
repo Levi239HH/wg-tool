@@ -331,16 +331,29 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .klein-rund { width: 40px; height: 40px; font-size: 20px; }
 .monat-raster { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .monat-raster .wt { font-size: 13px; font-weight: 700; color: var(--grau); padding: 2px 0 4px; }
-.monat-raster .tag { position: relative; height: 42px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 16px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; }
-.monat-raster .tag.weg { background: var(--grau-hell); }
+.monat-raster .tag { position: relative; height: 46px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 0 12px; overflow: visible; }
+/* Abwesenheit: dünner Streifen pro Person (feste Spur, eigene Nuance der Akzentfarbe) */
+:root { --weg-levi: #5a2a4e; --weg-emil: #94587f; --weg-rieke: #c593b6; }
+@media (prefers-color-scheme: dark) { :root { --weg-levi: #f0dcea; --weg-emil: #c79bbb; --weg-rieke: #94587f; } }
+.p-levi { background: var(--weg-levi); } .p-emil { background: var(--weg-emil); } .p-rieke { background: var(--weg-rieke); }
+.monat-raster .streifen { position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; }
+.monat-raster .streifen.spur0 { bottom: 11px; } .monat-raster .streifen.spur1 { bottom: 7px; } .monat-raster .streifen.spur2 { bottom: 3px; }
+.monat-raster .streifen.davor { left: -2px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.monat-raster .streifen.danach { right: -2px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.monat-raster .tag.gewaehlt .streifen { background: #fff; }
+.monat-raster .tag.gewaehlt .streifen.spur1 { opacity: .7; } .monat-raster .tag.gewaehlt .streifen.spur2 { opacity: .45; }
+.weg-zeile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 16px; font: inherit; color: var(--text); }
+.weg-farben { display: flex; gap: 4px; align-self: stretch; }
+.weg-farben span { width: 4px; border-radius: 2px; }
+.weg-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .monat-raster .tag.heute { box-shadow: inset 0 0 0 1.5px var(--gruen); font-weight: 700; }
 .monat-raster .tag.gewaehlt { background: var(--gruen); color: #fff; }
 .monat-raster .tag .punkt { margin: 0; width: 6px; height: 6px; background: var(--gruen); }
 .monat-raster .tag.gewaehlt .punkt { background: #fff; }
 .legende { margin: 12px 0 0; font-size: 13px; color: var(--grau); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .legende .punkt { background: var(--gruen); margin: 0; }
-.weg-farbe { display: inline-block; width: 18px; height: 10px; border-radius: 3px; background: var(--grau-hell); margin-left: 12px; }
+.weg-farbe { display: inline-block; width: 18px; height: 4px; border-radius: 2px; margin-left: 4px; }
 .zeilen-liste .klein.offen { color: var(--gelb); font-weight: 700; }
 .fuer-dich-frage { background: rgba(255, 255, 255, .1); border-radius: 12px; padding: 12px; margin-bottom: 8px; }
 .fuer-dich-frage p { margin: 0 0 12px; color: #fff; font-size: 16px; }
