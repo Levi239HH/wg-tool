@@ -14,7 +14,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=58">
+  <link rel="stylesheet" href="style.css?v=59">
 </head>
 <body>
   <header class="leiste">
@@ -209,6 +209,21 @@
         <button data-liste="gemeinsam" class="an" aria-pressed="true">Gemeinsam</button>
         <button data-liste="privat" aria-pressed="false">Nur für mich</button>
       </div>
+      <div id="listen-chips" class="chips" role="group" aria-label="Eigene Listen, z. B. für IKEA oder Baumarkt"></div>
+      <form id="liste-neu-form" class="karte liste-neu-karte" hidden>
+        <label class="feld">Name der Liste<input id="liste-neu-name" type="text" maxlength="40" placeholder="z. B. Drogerie" autocomplete="off" enterkeyhint="done"></label>
+        <div id="liste-neu-vorschlaege" class="chips klein" aria-label="Vorschläge">
+          <button type="button" class="chip" data-name="IKEA">IKEA</button>
+          <button type="button" class="chip" data-name="Baumarkt">Baumarkt</button>
+        </div>
+        <div id="liste-neu-art" class="umschalter" role="group" aria-label="Wer sieht die Liste?">
+          <button type="button" data-art="geteilt" class="an" aria-pressed="true">Geteilt</button>
+          <button type="button" data-art="privat" aria-pressed="false">Nur für mich</button>
+        </div>
+        <button class="haupt">Liste anlegen</button>
+        <button id="liste-neu-abbrechen" type="button" class="text-knopf">Abbrechen</button>
+      </form>
+      <div id="liste-kopf" class="liste-kopf" hidden></div>
       <form id="einkauf-form" class="eingabe-zeile">
         <label class="unsichtbar" for="einkauf-feld">Was fehlt?</label>
         <input id="einkauf-feld" type="text" placeholder="Was fehlt?" autocomplete="off" enterkeyhint="done">
@@ -230,6 +245,7 @@
           <p class="hinweis">Erledigtes verschwindet nach 7 Tagen von allein. Haken raus = fehlt wieder.</p>
         </div>
       </div>
+      <button id="liste-fertig" type="button" class="rand-knopf" hidden>Einkauf erledigt – Liste löschen</button>
       <p id="einkauf-status" class="status"></p>
       <p class="hinweis">Beim Speichern eines Bons hakt die App gekaufte Sachen automatisch ab.</p>
       <button id="produkte-oeffnen" type="button" class="zeilen-knopf karte">Produktliste bearbeiten<span class="pfeil">›</span></button>
@@ -282,11 +298,23 @@
         <h2>Special-Aufgaben</h2>
         <form id="special-form" class="eingabe-zeile">
           <label class="unsichtbar" for="special-feld">Neue Special-Aufgabe</label>
-          <input id="special-feld" type="text" placeholder="z. B. Kühlschrank auswischen" autocomplete="off" enterkeyhint="done">
+          <input id="special-feld" type="text" placeholder="z. B. Backofen sauber machen" autocomplete="off" enterkeyhint="done">
           <button class="plus-knopf" aria-label="Special-Aufgabe hinzufügen">+</button>
         </form>
+        <div id="special-schnell-bereich">
+          <div id="special-schnell" class="chips"></div>
+          <p id="special-schnell-zuletzt" class="klein unterzeile"></p>
+        </div>
         <ul id="putz-zusatz" class="putz-liste"></ul>
         <p id="special-status" class="status"></p>
+        <div id="regel-karte" class="regel-karte">
+          <button id="regel-umschalten" type="button" class="zeilen-knopf" aria-expanded="false" aria-controls="regel-bereich">
+            <span>Regelmäßig<span id="regel-kurz" class="klein"></span></span><span class="pfeil">›</span></button>
+          <div id="regel-bereich" hidden>
+            <ul id="regel-liste" class="putz-liste"></ul>
+            <p class="hinweis">Kommen nach ihrem Rhythmus von allein wieder – gerechnet ab dem letzten Erledigen.</p>
+          </div>
+        </div>
       </div>
       <div class="karte neu-eintragen">
         <div id="neu-art" class="chips" role="group" aria-label="Was möchtest du eintragen?"></div>
@@ -508,10 +536,10 @@
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script src="logbuch.js?v=58"></script>
-  <script src="hilfe.js?v=58"></script>
-  <script src="logic.js?v=58"></script>
-  <script src="app.js?v=58"></script>
+  <script src="logbuch.js?v=59"></script>
+  <script src="hilfe.js?v=59"></script>
+  <script src="logic.js?v=59"></script>
+  <script src="app.js?v=59"></script>
   <!-- 4.8: Benachrichtigungen über OneSignal (App ID ist öffentlich; der geheime Schlüssel liegt nur im Apps Script) -->
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>

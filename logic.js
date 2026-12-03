@@ -537,6 +537,55 @@
     return n;
   }
 
+  // ---------- Wiederkehrende Special-Aufgaben (seit 4.9, Levi 29.11.) ----------
+  // Tauchen nach ihrem Rhythmus wieder auf (gerechnet ab dem letzten Erledigen). Ampel ab Fälligkeit: Tag 1–7 grün, 8–14 gelb, ab 15 rot.
+  // „ab“ = erstes Mal fällig, solange sie noch nie erledigt wurde (verteilt, damit nicht alles auf einmal kommt).
+  const SPECIAL_REGELMAESSIG = [
+    { aufgabe: 'Kühlschrank auswischen', monate: 1, ab: '20261214' },
+    { aufgabe: 'Waschmaschine reinigen', monate: 2, ab: '20261221' },
+    { aufgabe: 'Fenster putzen', monate: 3, ab: '20270111' }
+  ];
+  // Schnell-Knöpfe ohne Rhythmus: ein Tipp trägt sie als Special-Aufgabe ein
+  const SPECIAL_SCHNELL = ['Altglas wegbringen', 'Pfandflaschen wegbringen'];
+  // Checkliste unter einer Hauptaufgabe, pro Runde abhaken (Spülmaschinen-Sieb gehört fest zur Küche, Levi 03.12.)
+  const PUTZ_CHECKLISTE = { 'Küche': ['Spülmaschinen-Sieb'], 'Bad': ['Duschabfluss'] };
+  /** Gleicher Tag n Monate später (31.01. + 1 Monat → 28.02.). */
+  function monatPlus(k, n) {
+    const j = Number(k.slice(0, 4)), m = Number(k.slice(4, 6)) - 1 + n, t = Number(k.slice(6, 8));
+    const d = new Date(j, m, 1);
+    const letzter = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    return String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0') + String(Math.min(t, letzter)).padStart(2, '0');
+  }
+  function rhythmusText(monate) { return monate === 1 ? 'jeden Monat' : 'alle ' + monate + ' Monate'; }
+  /** Zuletzt erledigt (Zeile mit erledigtVon/erledigtAm) einer Aufgabe der Art „Zusatz“ oder „Regelmäßig“, sonst null. */
+  function zuletztErledigt(putz, art, aufgabe) {
+    let best = null;
+    for (const x of putz || []) {
+      if (x.art !== art || x.aufgabe !== aufgabe || x.status !== 'erledigt' || !tagKey(x.erledigtAm)) continue;
+      if (!best || zeitSchluessel(x.erledigtAm) >= zeitSchluessel(best.erledigtAm)) best = x;
+    }
+    return best;
+  }
+  /** Stand aller wiederkehrenden Special-Aufgaben: wann fällig, Ampel, wer macht es gerade, zuletzt erledigt. */
+  function specialRegelmaessig(putz, heute) {
+    return SPECIAL_REGELMAESSIG.map(r => {
+      const zuletzt = zuletztErledigt(putz, 'Regelmäßig', r.aufgabe);
+      const offen = (putz || []).find(x => x.art === 'Regelmäßig' && x.aufgabe === r.aufgabe && x.status === 'offen') || null;
+      const faellig = zuletzt ? monatPlus(tagKey(zuletzt.erledigtAm), r.monate) : r.ab;
+      const tag = heute >= faellig ? tageZwischen(faellig, heute) + 1 : 0;
+      return { aufgabe: r.aufgabe, monate: r.monate, rhythmus: rhythmusText(r.monate), faellig, istFaellig: tag > 0,
+        ampel: tag <= 0 ? '' : tag <= 7 ? 'grün' : tag <= 14 ? 'gelb' : 'rot',
+        zustaendig: offen ? offen.zustaendig || '' : '', offenId: offen ? offen.id : '',
+        zuletzt: zuletzt ? { id: zuletzt.id, von: zuletzt.erledigtVon, am: tagKey(zuletzt.erledigtAm) } : null };
+    });
+  }
+  /** Abgehakte Punkte der Checkliste einer Hauptaufgabe in einer Runde (woche = TT.MM.JJJJ): { punkt: Zeile } */
+  function putzCheckliste(putz, aufgabe, woche) {
+    const r = {};
+    for (const x of putz || []) if (x.art === 'Check' && x.aufgabe === aufgabe && x.woche === woche && x.status === 'erledigt') r[x.notiz] = x;
+    return r;
+  }
+
   // ---------- Einkaufsliste ----------
   /** Produkte für Suche/Auswahl: Treffer im Namen, in der Gruppe oder in den Stichwörtern, beste zuerst. */
   function sucheProdukte(produkte, text, anzahl) {
@@ -678,7 +727,7 @@
     return zahlungen;
   }
 
-  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, geburtstage, einkaufNachGruppen, PUTZ_AUFGABEN, PUTZ_START, PUTZ_TAGE, putzZuordnung, putzZuordnungMitTausch, putzAmpel, putzHaupt, putzSerie, rundenStart, tageZwischen, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
+  const api = { PERSONEN, einkaufsName, sucheProdukte, produktGruppen, bonStichwort, monatsUebersicht, tagKey, keyZuDatum, keyZuIso, antwortenAus, personenAus, abwesend, zuhauseStatus, anstehend, tagPlus, geburtstage, einkaufNachGruppen, PUTZ_AUFGABEN, PUTZ_START, PUTZ_TAGE, SPECIAL_REGELMAESSIG, SPECIAL_SCHNELL, PUTZ_CHECKLISTE, monatPlus, zuletztErledigt, specialRegelmaessig, putzCheckliste, putzZuordnung, putzZuordnungMitTausch, putzAmpel, putzHaupt, putzSerie, rundenStart, tageZwischen, kurzname, schnellVorschlaege, einkaufTreffer, paarSalden, paarZahlungen, protokoll, zeitSchluessel, bonSalden, ausgabeSalden, ausgleichSalden, ausgleichVorschlag, verteile, normalisiere, bereinige, zuCent, euro, leseBon, art, ordneZu, regel, baueEintraege, aktualisiereZuordnung, istGeteilt, personenVon, rechne };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

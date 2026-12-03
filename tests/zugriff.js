@@ -44,6 +44,7 @@ const ss = {
 let eigenschaften = {};
 let ocrAufgerufen = 0;
 let pushAnfragen = [];
+let uuidZaehler = 0;
 let jetztStunde = '10', jetztTag = '20261208';
 const g = {
   console: { error: () => {}, log: () => {} },
@@ -51,7 +52,7 @@ const g = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => eigenschaften[k] ?? null, setProperty: (k, v) => { eigenschaften[k] = v; } }) },
   ContentService: { createTextOutput: (t) => ({ setMimeType: () => ({ text: t, getContent: () => t }) }), MimeType: { JSON: 'json' } },
   LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
-  Utilities: { getUuid: () => 'abcdef1234', newBlob: () => ({ getBytes: () => [] }), base64Decode: () => [],
+  Utilities: { getUuid: () => 'u' + String(++uuidZaehler).padStart(7, '0') + 'xx', newBlob: () => ({ getBytes: () => [] }), base64Decode: () => [],
     formatDate: (d, tz, f) => f === 'H' ? jetztStunde : f === 'yyyyMMdd' ? jetztTag : /XXX/.test(f) ? '2026-12-09T08:00:00+01:00' : f === 'dd.MM.yyyy' ? '08.12.2026' : '08.12.2026 10:00' },
   UrlFetchApp: { fetch: (url, o) => {
     if (/onesignal/.test(url)) { pushAnfragen.push({ url, kopf: o.headers, nachricht: JSON.parse(o.payload) }); return { getResponseCode: () => 200, getContentText: () => '{}' }; }
@@ -136,6 +137,60 @@ pushAnfragen = [];
 a = post({ action: 'feedback', feedback: { von: 'Levi', text: 'x' }, code: C });
 pruefe('Andere Aktionen schicken nichts', a.ok && pushAnfragen.length === 0, pushAnfragen);
 delete eigenschaften.ONESIGNAL_KEY;
+
+// ---------- 4.9: Special-Einkaufslisten ----------
+a = post({ action: 'einkauf', op: 'liste-neu', name: 'IKEA', art: 'geteilt', von: 'Emil', code: C });
+const ikea = a.id;
+pruefe('Geteilte Liste anlegen: alle sehen sie', a.ok && a.listen.length === 1 && a.listen[0].name === 'IKEA' && a.listen[0].art === 'geteilt', a);
+a = post({ action: 'einkauf', op: 'liste-neu', name: 'Baumarkt', art: 'privat', von: 'Levi', code: C });
+const baumarkt = a.id;
+pruefe('Private Liste: Levi sieht beide', a.ok && a.listen.map(l => l.name).join() === 'IKEA,Baumarkt', a.listen);
+a = get({ action: 'einkauf', ich: 'Rieke', code: C });
+pruefe('… Rieke sieht nur die geteilte', a.listen.map(l => l.name).join() === 'IKEA', a.listen);
+a = post({ action: 'einkauf', op: 'neu', name: 'Regal', liste: 'L:' + ikea, von: 'Rieke', code: C });
+pruefe('Eintrag auf der IKEA-Liste', a.ok && a.einkauf.some(x => x.name === 'Regal' && x.liste === 'L:' + ikea), a);
+post({ action: 'einkauf', op: 'neu', name: 'Schrauben', liste: 'L:' + baumarkt, von: 'Levi', code: C });
+a = get({ action: 'einkauf', ich: 'Emil', code: C });
+pruefe('Einträge der privaten Liste sieht Emil nicht', a.einkauf.some(x => x.name === 'Regal') && !a.einkauf.some(x => x.name === 'Schrauben'), a.einkauf);
+a = post({ action: 'einkauf', op: 'neu', name: 'Dübel', liste: 'L:' + baumarkt, von: 'Emil', code: C });
+pruefe('In fremde private Liste eintragen: abgelehnt', a.ok === false && /gibt es nicht mehr/.test(a.fehler), a);
+a = post({ action: 'einkauf', op: 'liste-loeschen', id: baumarkt, von: 'Rieke', code: C });
+pruefe('Fremde private Liste löschen: abgelehnt', a.ok === false && /private Liste/.test(a.fehler), a);
+a = post({ action: 'einkauf', op: 'liste-loeschen', id: ikea, von: 'Levi', code: C });
+pruefe('Geteilte Liste nach dem Einkauf löschen (darf jede:r)', a.ok && !a.listen.some(l => l.name === 'IKEA') && !a.einkauf.some(x => x.name === 'Regal'), a);
+pruefe('… bleibt im Blatt „Einkaufslisten“ mit wer/wann', blaetter.Einkaufslisten.rows.some(r => r[1] === "'IKEA" && r[5] === 'gelöscht' && r[6] === 'Levi'), blaetter.Einkaufslisten.rows);
+a = post({ action: 'einkauf', op: 'liste-zurueck', id: ikea, von: 'Levi', code: C });
+pruefe('Rückgängig holt Liste und Einträge zurück', a.ok && a.listen.some(l => l.name === 'IKEA') && a.einkauf.some(x => x.name === 'Regal'), a);
+a = get({ action: 'start', code: C, ich: 'Rieke' });
+pruefe('start: Einkauf mit Listen', a.paket.einkauf.ok && a.paket.einkauf.listen.length === 1, a.paket.einkauf);
+
+// ---------- 4.9: wiederkehrende Special-Aufgaben + Checkliste ----------
+a = post({ action: 'putzplan', op: 'regel', aufgabe: 'Kühlschrank auswischen', aktion: 'mach', von: 'Emil', code: C });
+let k = a.putzplan.find(x => x.art === 'Regelmäßig');
+pruefe('„Ich mach’s“ legt offene Zeile mit Emil an', a.ok && k && k.status === 'offen' && k.zustaendig === 'Emil', a);
+a = post({ action: 'putzplan', op: 'regel', aufgabe: 'Kühlschrank auswischen', aktion: 'erledigt', von: 'Emil', code: C });
+k = a.putzplan.filter(x => x.art === 'Regelmäßig');
+pruefe('Erledigt schließt dieselbe Zeile ab', k.length === 1 && k[0].status === 'erledigt' && k[0].erledigtVon === 'Emil', k);
+post({ action: 'putzplan', op: 'regel', aufgabe: 'Kühlschrank auswischen', aktion: 'erledigt', von: 'Rieke', code: C });
+a = get({ action: 'putzplan', code: C });
+k = a.putzplan.filter(x => x.art === 'Regelmäßig');
+pruefe('Nur die letzte Erledigung pro Aufgabe wird ausgeliefert', k.length === 1 && k[0].erledigtVon === 'Rieke', k);
+a = post({ action: 'putzplan', op: 'regel', aufgabe: 'Kühlschrank auswischen', aktion: 'zurueck', id: k[0].id, von: 'Rieke', code: C });
+k = a.putzplan.filter(x => x.art === 'Regelmäßig');
+pruefe('Rückgängig: wieder die vorige Erledigung (Emil)', k.length === 1 && k[0].erledigtVon === 'Emil', k);
+a = post({ action: 'putzplan', op: 'check', aufgabe: 'Bad', woche: '30.11.2026', punkt: 'Duschabfluss', erledigt: true, von: 'Levi', code: C });
+k = a.putzplan.find(x => x.art === 'Check');
+pruefe('Checkliste: Duschabfluss abgehakt (mit wer)', a.ok && k && k.notiz === 'Duschabfluss' && k.status === 'erledigt' && k.erledigtVon === 'Levi', a);
+pruefe('… Bad selbst bleibt offen', !a.putzplan.some(x => x.art === 'Haupt' && x.aufgabe === 'Bad'), a.putzplan);
+a = post({ action: 'putzplan', op: 'check', aufgabe: 'Bad', woche: '30.11.2026', punkt: 'Duschabfluss', erledigt: false, von: 'Levi', code: C });
+pruefe('… Haken raus', a.putzplan.filter(x => x.art === 'Check').length === 1 && a.putzplan.find(x => x.art === 'Check').status === 'offen', a.putzplan);
+// alte erledigte Special-Aufgabe bleibt für „zuletzt“ (nur die neueste, als alt markiert)
+const pb = blaetter.Putzplan;
+pb.rows.push(['alt1', 'Zusatz', "'Altglas wegbringen", '', '', 'grün', '', 'erledigt', 'Emil', "'01.10.2026 10:00", 'Emil', "'01.10.2026 10:00", '', '']);
+pb.rows.push(['alt2', 'Zusatz', "'Altglas wegbringen", '', '', 'grün', '', 'erledigt', 'Rieke', "'05.10.2026 10:00", 'Rieke', "'05.10.2026 10:00", '', '']);
+a = get({ action: 'putzplan', code: C });
+k = a.putzplan.filter(x => x.aufgabe === 'Altglas wegbringen');
+pruefe('Alte Special-Aufgabe: nur die neueste, mit alt: ja', k.length === 1 && k[0].id === 'alt2' && k[0].alt === 'ja', k);
 
 eigenschaften = {};
 g.ScriptApp.getProjectTriggers = () => [];

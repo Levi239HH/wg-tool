@@ -44,7 +44,9 @@
     plus: 'M12 5v14 M5 12h14',
     kamera: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M12 10a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z',
     zahnrad: 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M12 2v3 M12 19v3 M4.2 4.2l2.1 2.1 M17.7 17.7l2.1 2.1 M2 12h3 M19 12h3 M4.2 19.8l2.1-2.1 M17.7 6.3l2.1-2.1',
-    herz: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'
+    herz: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+    schloss: 'M6 11h12v10H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+    leute: 'M9 11a3 3 0 1 0 0-6a3 3 0 1 0 0 6z M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6 M16 5.5a3 3 0 0 1 0 5.5 M18 14.5c1.8.8 3 2.6 3 4.5'
   };
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -135,8 +137,8 @@
   const INFO = {
     start: 'Dein Überblick: was gerade für dich ansteht, die Einkaufsliste, dein Kontostand, die Termine dieser Woche und was die anderen Neues eingetragen haben.',
     konto: 'Hier siehst du, wer wem wie viel schuldet. Bons und Ausgaben werden automatisch aufgeteilt. „So wird ausgeglichen“ zeigt beide Möglichkeiten zum Vergleich – pro Person oder vereinfacht. Mit „Kontostand ausgleichen“ zahlst du zurück und wählst dort jedes Mal selbst: pro Person oder vereinfacht.',
-    einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen.',
-    haushalt: 'Ganz oben der Putzplan: Küche, Bad und Staub & Boden wechseln alle 10 Tage; Kreis antippen = erledigt. Darunter Special-Aufgaben, die jede:r eintragen und übernehmen kann. Dann Hinweis, Termin oder Abwesenheit eintragen – Hinweise stehen direkt darunter, bis jemand „Erledigt“ tippt. Danach der Kalender als Liste oder Monat und ganz unten die Wichtigen Infos (WLAN, Notfallkontakte, Nummern aus dem Hausflur). Alle dürfen alles ändern.',
+    einkauf: 'Die gemeinsame Einkaufsliste: Trag ein, was fehlt, oder tipp auf „Schnell hinzufügen“. Beim Speichern eines Bons wird Gekauftes automatisch abgehakt. Unter „Nur für mich“ führst du deine private Liste, die die anderen nicht sehen. Mit „+ Neue Liste“ legst du eine eigene Liste an, z. B. für IKEA oder den Baumarkt – geteilt oder nur für dich. Nach dem Einkauf tippst du „Einkauf erledigt – Liste löschen“.',
+    haushalt: 'Ganz oben der Putzplan: Küche, Bad und Staub & Boden wechseln alle 10 Tage; Kreis antippen = erledigt. Darunter Special-Aufgaben, die jede:r eintragen und übernehmen kann – Regelmäßiges wie Kühlschrank auswischen taucht nach seinem Rhythmus von allein wieder auf, Altglas und Pfandflaschen trägst du mit einem Tipp ein. Dann Hinweis, Termin oder Abwesenheit eintragen – Hinweise stehen direkt darunter, bis jemand „Erledigt“ tippt. Danach der Kalender als Liste oder Monat und ganz unten die Wichtigen Infos (WLAN, Notfallkontakte, Nummern aus dem Hausflur). Alle dürfen alles ändern.',
     eintrag: 'Termin (z. B. Handwerker – mit „Es muss jemand zu Hause sein“ fragt die App, wer übernimmt) oder Abwesenheit (wer wann weg ist).',
     protokoll: 'Jede Änderung am Kontostand mit Stand vorher und nachher, auch Stornos.',
     monate: 'Was die WG pro Monat gemeinsam ausgegeben hat, wer wie viel bezahlt hat und wie hoch der Anteil jeder Person war. „Bezahlt“ minus „Anteil“ ergibt, was jemand in dem Monat zu viel oder zu wenig gezahlt hat.',
@@ -946,10 +948,10 @@
   // Was noch auf den Listen steht (z. B. Tippfehler oder anderer Name auf dem Bon) – mit einem Tipp abhaken
   function zeichneAuchGekauft(an) {
     const ich = zustand.einstellungen.ich;
-    const offen = an ? zustand.einkauf.filter(x => x.status === 'fehlt' && (x.liste === 'gemeinsam' || x.liste === ich)) : [];
+    const offen = an ? zustand.einkauf.filter(x => x.status === 'fehlt' && (x.liste === 'gemeinsam' || x.liste === ich || listeVon(x.liste))) : [];
     $('auch-gekauft').hidden = !offen.length;
     $('auch-gekauft-liste').replaceChildren(...offen.map(x => el('li', {},
-      el('span', {}, x.name, x.liste !== 'gemeinsam' ? el('span', { class: 'klein' }, ' · privat') : null),
+      el('span', {}, x.name, x.liste !== 'gemeinsam' ? el('span', { class: 'klein' }, ' · ' + (listeVon(x.liste) ? listeVon(x.liste).name : 'privat')) : null),
       el('button', { type: 'button', class: 'zweit klein-knopf', onclick: (ev) => {
         ev.target.disabled = true; ev.target.textContent = 'Abgehakt ✓';
         setzeStatus(x, true);
@@ -1574,19 +1576,27 @@
   // Gemeinsame Liste + private Liste pro Person. Änderungen erscheinen sofort, gespeichert wird im Hintergrund.
   const EINKAUF_CACHE = 'wgtool-einkauf';
   zustand.einkauf = lade(EINKAUF_CACHE) || [];
-  let einkaufListe = 'gemeinsam';
+  let einkaufListe = 'gemeinsam';      // 'gemeinsam' | 'privat' | 'L:<ID>' (Special-Liste, seit 4.9)
   let erledigtOffen = false;
-  function listenName() { return einkaufListe === 'gemeinsam' ? 'gemeinsam' : zustand.einstellungen.ich; }
-  function setzeEinkauf(liste) {
+  // Special-Einkaufslisten (4.9): z. B. IKEA oder Baumarkt, geteilt oder privat; nach dem Einkauf wird die Liste gelöscht
+  const LISTEN_CACHE = 'wgtool-listen';
+  zustand.listen = lade(LISTEN_CACHE) || [];
+  let listenOk = true;                 // false = Sheet hat noch das alte Apps Script
+  function listeVon(liste) { return /^L:/.test(String(liste || '')) ? zustand.listen.find(l => 'L:' + l.id === liste) || null : null; }
+  function listenName() { return einkaufListe === 'gemeinsam' ? 'gemeinsam' : einkaufListe === 'privat' ? zustand.einstellungen.ich : einkaufListe; }
+  function setzeEinkauf(liste, listen) {
     zustand.einkauf = liste || [];
     sichere(EINKAUF_CACHE, zustand.einkauf);
+    if (listen !== undefined) { listenOk = Array.isArray(listen); zustand.listen = listen || []; sichere(LISTEN_CACHE, zustand.listen); }
+    if (/^L:neu/.test(einkaufListe) && echteId[einkaufListe.slice(2)]) einkaufListe = 'L:' + echteId[einkaufListe.slice(2)];
+    if (/^L:/.test(einkaufListe) && !listeVon(einkaufListe)) einkaufListe = 'gemeinsam';
     zeichneEinkauf();
   }
   async function ladeEinkauf() {
     try {
       const j = await hole('einkauf&ich=' + encodeURIComponent(zustand.einstellungen.ich || ''));
       if (!j.einkauf) throw new Error('Einkaufsliste braucht das neue Apps Script');
-      setzeEinkauf(j.einkauf);
+      setzeEinkauf(j.einkauf, j.listen || null);
       status('einkauf-status', '');
     } catch (e) {
       status('einkauf-status', 'Liste nicht erreichbar: ' + e.message, 'fehler');
@@ -1597,20 +1607,21 @@
   let einkaufKette = Promise.resolve();
   const echteId = {};
   function einkaufAendern(daten, vorher) {
-    const sicherung = zustand.einkauf.map(x => ({ ...x }));
+    const sicherung = zustand.einkauf.map(x => ({ ...x })), listenSicherung = zustand.listen.map(l => ({ ...l }));
     vorher();
     zeichneEinkauf();
     const lauf = einkaufKette.then(async () => {
       try {
         const d = { ...daten };
         if (d.id && echteId[d.id]) d.id = echteId[d.id];
-        if (d.id && /^neu/.test(d.id)) throw new Error('Eintrag wird noch gespeichert – bitte gleich nochmal');
+        if (/^L:neu/.test(d.liste || '') && echteId[d.liste.slice(2)]) d.liste = 'L:' + echteId[d.liste.slice(2)];
+        if ((d.id && /^neu/.test(d.id)) || /^L:neu/.test(d.liste || '')) throw new Error('Eintrag wird noch gespeichert – bitte gleich nochmal');
         const j = await sende({ action: 'einkauf', von: zustand.einstellungen.ich, ...d });
         if (daten.tempId && j.id) echteId[daten.tempId] = j.id;
-        if (j.einkauf) setzeEinkauf(j.einkauf);
+        if (j.einkauf) setzeEinkauf(j.einkauf, j.listen || null);
         return j;
       } catch (e) {
-        setzeEinkauf(sicherung);
+        setzeEinkauf(sicherung, listenSicherung);
         status('einkauf-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler');
         ladeEinkauf().catch(() => {});
         return null;
@@ -1630,7 +1641,7 @@
     }
     status('einkauf-status', '');
     const tempId = 'neu' + Date.now();
-    einkaufAendern({ op: 'neu', tempId, name, liste: listeName === 'gemeinsam' ? 'gemeinsam' : 'privat' }, () => {
+    einkaufAendern({ op: 'neu', tempId, name, liste: listeName === 'gemeinsam' || /^L:/.test(listeName) ? listeName : 'privat' }, () => {
       zustand.einkauf.push({ id: tempId, name, liste: listeName, status: 'fehlt', von: zustand.einstellungen.ich, erstellt: '' });
     });
   }
@@ -1666,7 +1677,8 @@
       : 'eingetragen von ' + (x.von || '?');
     // „Ich bring's mit“ (4.5): nur auf der gemeinsamen Liste, solange etwas fehlt
     const ich = zustand.einstellungen.ich;
-    const bringt = !erledigt && x.liste === 'gemeinsam' ? (x.bringt
+    const geteilt = x.liste === 'gemeinsam' || (listeVon(x.liste) && listeVon(x.liste).art === 'geteilt');
+    const bringt = !erledigt && geteilt ? (x.bringt
       ? el('button', { type: 'button', class: 'bringt-knopf an' + (x.bringt === ich ? ' meins' : ''), 'aria-pressed': 'true',
           onclick: () => { if (x.bringt === ich) bringeMit(x, false); } }, x.bringt === ich ? [icon('wagen'), 'Du bringst es mit', el('span', { class: 'bringt-weg', 'aria-label': 'zurücknehmen' }, ' ✕')] : [icon('wagen'), x.bringt + ' bringt es mit'])
       : el('button', { type: 'button', class: 'bringt-knopf', 'aria-pressed': 'false', onclick: () => bringeMit(x, true) }, "Ich bring's mit")) : null;
@@ -1757,7 +1769,8 @@
     const gruppen = WG.einkaufNachGruppen(fehlt, zustand.produkte);
     $('fehlt-liste').replaceChildren(...(fehlt.length ? gruppen.flatMap(g => [
         gruppen.length > 1 ? el('li', { class: 'gruppen-titel', 'aria-hidden': 'true' }, g.gruppe) : null, ...g.eintraege.map(einkaufZeile)]).filter(Boolean)
-      : [el('li', { class: 'leer' }, einkaufListe === 'gemeinsam' ? 'Alles da – trag oben ein, wenn etwas fehlt.' : 'Deine private Liste ist leer.')]));
+      : [el('li', { class: 'leer' }, einkaufListe === 'gemeinsam' ? 'Alles da – trag oben ein, wenn etwas fehlt.' : einkaufListe === 'privat' ? 'Deine private Liste ist leer.'
+          : 'Noch leer – trag oben ein, was du ' + (listeVon(einkaufListe) ? 'für „' + listeVon(einkaufListe).name + '“' : '') + ' brauchst.')]));
     $('fehlt-anzahl').textContent = fehlt.length ? fehlt.length + (fehlt.length === 1 ? ' Sache' : ' Sachen') : '';
     $('erledigt-liste').replaceChildren(...(erledigt.length ? erledigt.map(einkaufZeile) : [el('li', { class: 'leer' }, 'Noch nichts erledigt.')]));
     $('erledigt-bereich').hidden = !erledigtOffen;
@@ -1768,7 +1781,8 @@
       k.classList.toggle('an', an); k.setAttribute('aria-pressed', String(an));
     }
     $('schnell-bereich').hidden = einkaufListe !== 'gemeinsam';
-    $('privat-hinweis').hidden = einkaufListe === 'gemeinsam';
+    $('privat-hinweis').hidden = einkaufListe !== 'privat';
+    zeichneListen();
     const vorschlaege = WG.schnellVorschlaege(zustand.produkte, zustand.einkauf.filter(x => x.liste === 'gemeinsam'), 12);
     $('schnell').replaceChildren(...vorschlaege.map(n => el('button', { type: 'button', class: 'chip schnell-chip', onclick: () => neuerEinkauf(n, 'gemeinsam') }, '+ ' + n)));
     // Startseite: gemeinsame Liste kurz
@@ -1778,8 +1792,68 @@
       ? gemeinsam.length + ' fehlen: ' + gemeinsam.slice(0, 5).map(x => x.name).join(', ') + (gemeinsam.length > 5 ? ' …' : '')
       : 'Alles da.';
     if (privat) $('einkauf-kurz').textContent += ' · ' + privat + ' auf deiner privaten Liste';
+    const spezial = zustand.listen.map(l => ({ l, n: zustand.einkauf.filter(x => x.liste === 'L:' + l.id && x.status === 'fehlt').length })).filter(y => y.n);
+    if (spezial.length) $('einkauf-kurz').textContent += ' · ' + spezial.map(y => y.l.name + ': ' + y.n).join(', ');
   }
-  for (const k of $('einkauf-wahl').querySelectorAll('button')) k.addEventListener('click', () => { einkaufListe = k.dataset.liste; status('einkauf-status', ''); zeichneEinkauf(); });
+  // Chips für die Special-Listen + „Neue Liste“; Kopf und „Einkauf erledigt“ für die gewählte Liste
+  let listeNeuArt = 'geteilt';
+  function zeichneListen() {
+    const ich = zustand.einstellungen.ich;
+    $('listen-chips').replaceChildren(...zustand.listen.map(l => el('button', { type: 'button', class: 'chip' + (einkaufListe === 'L:' + l.id ? ' an' : ''),
+        'aria-pressed': String(einkaufListe === 'L:' + l.id), onclick: () => { einkaufListe = 'L:' + l.id; $('liste-neu-form').hidden = true; status('einkauf-status', ''); zeichneEinkauf(); } },
+        l.name + (l.art === 'privat' ? ' · privat' : ''))),
+      el('button', { type: 'button', class: 'chip schnell-chip', 'aria-expanded': String(!$('liste-neu-form').hidden), onclick: oeffneListeNeu }, '+ Neue Liste'));
+    const l = listeVon(einkaufListe);
+    $('liste-kopf').hidden = !l;
+    $('liste-fertig').hidden = !l;
+    if (l) $('liste-kopf').replaceChildren(el('span', { class: 'klein' }, icon(l.art === 'privat' ? 'schloss' : 'leute'),
+      (l.art === 'privat' ? 'Nur für dich' : 'Geteilt – alle sehen sie') + ' · angelegt von ' + (l.von === ich ? 'dir' : l.von) + (WG.tagKey(l.erstellt) ? ' am ' + ttmm(WG.tagKey(l.erstellt)) : '')));
+  }
+  function oeffneListeNeu() {
+    if (!listenOk) { status('einkauf-status', 'Eigene Listen kommen mit dem neuen Apps Script (4.9). Sobald Levi es eingespielt hat, geht es los.'); return; }
+    $('liste-neu-form').hidden = !$('liste-neu-form').hidden;
+    if (!$('liste-neu-form').hidden) { $('liste-neu-name').value = ''; setzeListeNeuArt('geteilt'); $('liste-neu-name').focus(); }
+    zeichneListen();
+  }
+  function setzeListeNeuArt(art) {
+    listeNeuArt = art;
+    for (const k of $('liste-neu-art').querySelectorAll('button')) { k.classList.toggle('an', k.dataset.art === art); k.setAttribute('aria-pressed', String(k.dataset.art === art)); }
+  }
+  $('liste-neu-art').addEventListener('click', (ev) => { const k = ev.target.closest('button'); if (k) setzeListeNeuArt(k.dataset.art); });
+  $('liste-neu-vorschlaege').addEventListener('click', (ev) => { const k = ev.target.closest('button'); if (k) { $('liste-neu-name').value = k.dataset.name; $('liste-neu-name').focus(); } });
+  $('liste-neu-abbrechen').addEventListener('click', () => { $('liste-neu-form').hidden = true; zeichneListen(); });
+  $('liste-neu-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const name = $('liste-neu-name').value.trim().slice(0, 40);
+    if (!name) { $('liste-neu-name').focus(); return; }
+    if (zustand.listen.some(l => WG.normalisiere(l.name) === WG.normalisiere(name))) { status('einkauf-status', 'Eine Liste „' + name + '“ gibt es schon.'); return; }
+    const tempId = 'neu' + Date.now(), art = listeNeuArt;
+    $('liste-neu-form').hidden = true;
+    status('einkauf-status', '');
+    einkaufAendern({ op: 'liste-neu', tempId, name, art }, () => {
+      zustand.listen.push({ id: tempId, name, art, von: zustand.einstellungen.ich, erstellt: jetztText(), status: 'offen' });
+      einkaufListe = 'L:' + tempId;
+    }).then(j => {
+      if (j && j.id && einkaufListe === 'L:' + tempId) { einkaufListe = 'L:' + j.id; zeichneEinkauf(); }
+      if (j) status('einkauf-status', 'Liste „' + name + '“ angelegt ✓ ' + (art === 'privat' ? '– nur du siehst sie.' : '– alle sehen sie.'), 'gut');
+    });
+  });
+  // Nach dem Einkauf: Liste löschen (mit Rückgängig)
+  $('liste-fertig').addEventListener('click', () => {
+    const l = listeVon(einkaufListe);
+    if (!l) return;
+    if (/^neu/.test(l.id)) { status('einkauf-status', 'Liste wird noch gespeichert – bitte gleich nochmal'); return; }
+    einkaufAendern({ op: 'liste-loeschen', id: l.id }, () => { zustand.listen = zustand.listen.filter(y => y !== l); einkaufListe = 'gemeinsam'; }).then(j => {
+      if (!j) return;
+      $('einkauf-status').replaceChildren('Liste „' + l.name + '“ gelöscht. ',
+        el('button', { type: 'button', class: 'text-knopf', onclick: () => {
+          status('einkauf-status', '');
+          einkaufAendern({ op: 'liste-zurueck', id: l.id }, () => { zustand.listen.push(l); einkaufListe = 'L:' + l.id; });
+        } }, 'Rückgängig'));
+      $('einkauf-status').className = 'status';
+    });
+  });
+  for (const k of $('einkauf-wahl').querySelectorAll('button')) k.addEventListener('click', () => { einkaufListe = k.dataset.liste; $('liste-neu-form').hidden = true; status('einkauf-status', ''); zeichneEinkauf(); });
   $('erledigt-umschalten').addEventListener('click', () => { erledigtOffen = !erledigtOffen; zeichneEinkauf(); });
   $('einkauf-form').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld').value); $('einkauf-feld').value = ''; });
   $('einkauf-form-start').addEventListener('submit', (ev) => { ev.preventDefault(); neuerEinkauf($('einkauf-feld-start').value, 'gemeinsam'); $('einkauf-feld-start').value = ''; });
@@ -1787,11 +1861,11 @@
   async function hakeEinkaufAb(bonTexte, bonId, bonDatum) {
     try {
       const ich = zustand.einstellungen.ich;
-      const kandidaten = zustand.einkauf.filter(x => x.liste === 'gemeinsam' || x.liste === ich);
+      const kandidaten = zustand.einkauf.filter(x => x.liste === 'gemeinsam' || x.liste === ich || listeVon(x.liste));
       const treffer = WG.einkaufTreffer(kandidaten, bonTexte, zustand.produkte, bonDatum, new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }));
       if (!treffer.length) return [];
       const j = await sende({ action: 'einkauf', op: 'abhaken', ids: treffer.map(x => x.id), bonId: bonId || '', von: ich });
-      if (j.einkauf) setzeEinkauf(j.einkauf);
+      if (j.einkauf) setzeEinkauf(j.einkauf, j.listen || null);
       return treffer.map(x => x.name);
     } catch (e) { return []; }
   }
@@ -2193,7 +2267,7 @@
         return j;
       } catch (e) {
         setzePutz(sicherung);
-        status(daten.op === 'zusatz' || daten.op === 'zusatz-neu' || (daten.op === 'erinnern' && daten.bezug) ? 'special-status' : 'putz-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler');
+        status(daten.op === 'zusatz' || daten.op === 'zusatz-neu' || daten.op === 'regel' || (daten.op === 'erinnern' && daten.bezug) ? 'special-status' : 'putz-status', 'Nicht gespeichert: ' + altesScript(e.message), 'fehler');
         return null;
       }
     });
@@ -2235,6 +2309,81 @@
     putzAendern({ op: 'zusatz-neu', tempId, aufgabe }, () => {
       zustand.putz.push({ id: tempId, art: 'Zusatz', aufgabe, ampel: 'grün', status: 'offen', eingetragenVon: zustand.einstellungen.ich, erstellt: jetztText() });
     });
+  }
+  // ---------- Wiederkehrende Special-Aufgaben (4.9) ----------
+  // Rhythmus steht in logic.js (SPECIAL_REGELMAESSIG). Eine Zeile „Regelmäßig“ pro Durchgang: offen = jemand macht es gerade, erledigt = fertig.
+  function ttmm(k) { return k ? k.slice(6, 8) + '.' + k.slice(4, 6) + '.' : ''; }
+  function zuletztText(z) { return z ? 'zuletzt: ' + wer(z.von || '?') + ' am ' + ttmm(z.am) : 'noch nie erledigt'; }
+  function regelStand(aufgabe) { return WG.specialRegelmaessig(zustand.putz, heuteKey()).find(r => r.aufgabe === aufgabe); }
+  function regelAendern(r, aktion, knopf) {
+    const ort = knopf && knopf.getBoundingClientRect ? knopf.getBoundingClientRect() : null;
+    const ich = zustand.einstellungen.ich;
+    let o = zustand.putz.find(x => x.art === 'Regelmäßig' && x.aufgabe === r.aufgabe && x.status === 'offen');
+    const daten = { op: 'regel', aufgabe: r.aufgabe, aktion };
+    if (aktion === 'zurueck') daten.id = r.zuletzt && r.zuletzt.id;
+    if (!o && (aktion === 'mach' || aktion === 'erledigt')) daten.tempId = 'neu' + Date.now();
+    putzAendern(daten, () => {
+      if (daten.tempId) { o = { id: daten.tempId, art: 'Regelmäßig', aufgabe: r.aufgabe, status: 'offen', zustaendig: '', eingetragenVon: ich, erstellt: jetztText() }; zustand.putz.push(o); }
+      if (aktion === 'mach') o.zustaendig = ich;
+      if (aktion === 'nichtmehr' && o) o.zustaendig = '';
+      if (aktion === 'erledigt') { o.status = 'erledigt'; o.erledigtVon = ich; o.erledigtAm = jetztText(); }
+      if (aktion === 'zurueck') zustand.putz = zustand.putz.filter(x => x.id !== daten.id);
+    });
+    if (aktion !== 'erledigt') { status('special-status', ''); return; }
+    konfetti(ort);
+    const neu = regelStand(r.aufgabe);
+    $('special-status').replaceChildren(r.aufgabe + ' erledigt ✓ – kommt wieder am ' + ttmm(neu ? neu.faellig : '') + ' ',
+      el('button', { type: 'button', class: 'text-knopf', onclick: () => { const jetzt = regelStand(r.aufgabe); if (jetzt && jetzt.zuletzt) regelAendern(jetzt, 'zurueck'); } }, 'Rückgängig'));
+    $('special-status').className = 'status gut';
+  }
+  function regelZeile(r) {
+    const ich = zustand.einstellungen.ich;
+    const knopf = el('button', { type: 'button', class: 'putz-haken', 'aria-pressed': 'false', 'aria-label': r.aufgabe + ' als erledigt abhaken',
+      onclick: (ev) => regelAendern(r, 'erledigt', ev.currentTarget) }, '');
+    const wer_ = r.zustaendig ? (r.zustaendig === ich ? 'du machst es' : r.zustaendig + ' macht es') : 'noch frei';
+    const aktionen = [
+      !r.zustaendig ? el('button', { type: 'button', class: 'bringt-knopf', onclick: () => regelAendern(r, 'mach') }, "Ich mach's")
+        : r.zustaendig === ich ? el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => regelAendern(r, 'nichtmehr') }, 'Doch nicht')
+        : el('button', { type: 'button', class: 'text-knopf klein-text', disabled: schonErinnert(r.aufgabe, r.zustaendig),
+            onclick: () => erinnere(r.aufgabe, [r.zustaendig], { id: r.offenId }) }, schonErinnert(r.aufgabe, r.zustaendig) ? 'erinnert ✓' : 'Erinnern')];
+    return el('li', { class: 'putz-zeile ampel-' + r.ampel }, knopf,
+      el('span', { class: 'putz-text' }, el('span', { class: 'name' }, r.aufgabe, el('span', { class: 'putz-wer' }, ' · ' + wer_)),
+        el('span', { class: 'klein' }, r.rhythmus + ' · fällig seit ' + ttmm(r.faellig) + ' · ' + zuletztText(r.zuletzt)),
+        el('span', { class: 'putz-aktionen' }, ...aktionen)));
+  }
+  // Übersicht „Regelmäßig“ (zugeklappt): alle mit Rhythmus, nächstem Termin und „zuletzt“. Früher erledigt? „Heute gemacht“.
+  let regelOffen = false;
+  function regelUebersicht(liste) {
+    return liste.map(r => el('li', { class: 'regel-zeile' },
+      el('span', { class: 'putz-text' }, el('span', { class: 'name' }, r.aufgabe),
+        el('span', { class: 'klein' }, r.rhythmus + ' · ' + (r.istFaellig ? 'fällig seit ' + ttmm(r.faellig) : (r.zuletzt ? 'wieder am ' : 'zum ersten Mal am ') + ttmm(r.faellig)) + ' · ' + zuletztText(r.zuletzt))),
+      r.istFaellig ? null : el('button', { type: 'button', class: 'text-knopf klein-text', onclick: (ev) => regelAendern(r, 'erledigt', ev.currentTarget) }, 'Heute gemacht')));
+  }
+  // Schnell-Knöpfe ohne Rhythmus (Altglas, Pfandflaschen): ein Tipp trägt sie als Special-Aufgabe ein
+  function zeichneSpecialSchnell() {
+    const offen = (n) => zustand.putz.some(x => x.art === 'Zusatz' && x.status !== 'erledigt' && x.aufgabe === n);
+    $('special-schnell').replaceChildren(...WG.SPECIAL_SCHNELL.map(n => el('button', { type: 'button', class: 'chip schnell-chip', disabled: offen(n),
+      onclick: () => { neueZusatzaufgabe(n); status('special-status', '„' + n + '“ steht jetzt in der Liste – jede:r kann es übernehmen.', 'gut'); } }, offen(n) ? n + ' ✓' : '+ ' + n)));
+    $('special-schnell-zuletzt').textContent = WG.SPECIAL_SCHNELL.map(n => {
+      const z = WG.zuletztErledigt(zustand.putz, 'Zusatz', n);
+      return n.split(' ')[0] + ': ' + (z ? wer(z.erledigtVon || '?') + ' am ' + ttmm(WG.tagKey(z.erledigtAm)) : 'noch nie');
+    }).join(' · ');
+  }
+  // Checkliste unter einer Hauptaufgabe (Sieb unter Küche, Duschabfluss unter Bad), pro Runde
+  function checkTeil(h) {
+    const punkte = WG.PUTZ_CHECKLISTE[h.aufgabe];
+    if (!punkte || !punkte.length) return null;
+    const fertig = WG.putzCheckliste(zustand.putz, h.aufgabe, h.woche);
+    return el('span', { class: 'putz-check' }, ...punkte.map(p => {
+      const e = fertig[p];
+      return el('button', { type: 'button', class: 'check-knopf' + (e ? ' an' : ''), 'aria-pressed': String(!!e),
+        'aria-label': p + (e ? ' – Haken rausnehmen' : ' abhaken'),
+        onclick: () => putzAendern({ op: 'check', aufgabe: h.aufgabe, woche: h.woche, punkt: p, erledigt: !e }, () => {
+          let z = zustand.putz.find(x => x.art === 'Check' && x.aufgabe === h.aufgabe && x.woche === h.woche && x.notiz === p);
+          if (!z) { z = { id: 'neu' + Date.now(), art: 'Check', aufgabe: h.aufgabe, woche: h.woche, notiz: p }; zustand.putz.push(z); }
+          z.status = e ? 'offen' : 'erledigt'; z.erledigtVon = e ? '' : zustand.einstellungen.ich; z.erledigtAm = e ? '' : jetztText();
+        }) }, el('span', { class: 'check-kasten', 'aria-hidden': 'true' }, e ? '✓' : ''), p + (e ? ' · ' + wer(e.erledigtVon || '?') : ''));
+    }));
   }
   // „Erinnern“: erscheint bei der Person unter „Für dich“, höchstens 1× am Tag pro Aufgabe
   function schonErinnert(aufgabe, an) {
@@ -2293,6 +2442,7 @@
     return (h.ampel.farbe === 'gelb' ? 'bald fällig – bis ' : 'bis ') + kurzDatum(frist);
   }
   function wer(p) { return p === zustand.einstellungen.ich ? 'du' : p; }
+  function werDir(p) { return p === zustand.einstellungen.ich ? 'dir' : p; }
   function hauptZeile(h) {
     const ich = zustand.einstellungen.ich;
     const farbe = h.erledigt ? 'fertig' : h.ampel.farbe;
@@ -2305,7 +2455,7 @@
     return el('li', { class: 'putz-zeile ampel-' + farbe + (h.fuer.includes(ich) ? ' meins' : '') }, knopf,
       el('span', { class: 'putz-text' }, el('span', { class: 'name' }, h.aufgabe, el('span', { class: 'putz-wer' }, ' · ' + zust)),
         el('span', { class: 'klein' }, (h.aktuell ? '' : 'Runde ab ' + kurzDatum(h.start) + ' · ') + fristText(h)),
-        tauschTeil(h)),
+        checkTeil(h), tauschTeil(h)),
       kannErinnern ? el('button', { type: 'button', class: 'text-knopf klein-text', disabled: erinnert,
         onclick: () => erinnere(h.aufgabe, h.fuer, { woche: h.woche }) }, erinnert ? 'erinnert ✓' : 'Erinnern') : null);
   }
@@ -2316,8 +2466,10 @@
     const knopf = el('button', { type: 'button', class: 'putz-haken' + (fertig ? ' an' : ''), 'aria-pressed': String(fertig),
       'aria-label': x.aufgabe + (fertig ? ' – Haken rausnehmen' : ' als erledigt abhaken'),
       onclick: (ev) => aendereZusatz(x, 'status', fertig ? 'offen' : 'erledigt', ev.currentTarget) }, fertig ? '✓' : '');
-    const unter = fertig ? 'erledigt von ' + wer(x.erledigtVon || '?')
-      : x.zustaendig ? (x.zustaendig === ich ? 'du machst es' : x.zustaendig + ' macht es') : 'noch frei · eingetragen von ' + wer(x.eingetragenVon || '?');
+    const unter = fertig ? 'erledigt von ' + werDir(x.erledigtVon || '?')
+      : (x.zustaendig ? (x.zustaendig === ich ? 'du machst es' : x.zustaendig + ' macht es') : 'noch frei · eingetragen von ' + werDir(x.eingetragenVon || '?'))
+        + (WG.SPECIAL_SCHNELL.includes(x.aufgabe) ? ' · ' + zuletztSchnell(x.aufgabe) : '')
+        + (x.aufgabe === 'Pfandflaschen wegbringen' ? ' · das Pfand behält, wer es wegbringt' : '');
     const aktionen = fertig ? [] : [
       !x.zustaendig ? el('button', { type: 'button', class: 'bringt-knopf', onclick: () => aendereZusatz(x, 'zustaendig', true) }, "Ich mach's")
         : x.zustaendig === ich ? el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => aendereZusatz(x, 'zustaendig', false) }, 'Doch nicht') : null,
@@ -2335,6 +2487,10 @@
         $('special-status').className = 'status';
       } }, '×'));
   }
+  function zuletztSchnell(n) {
+    const z = WG.zuletztErledigt(zustand.putz, 'Zusatz', n);
+    return z ? 'zuletzt: ' + wer(z.erledigtVon || '?') + ' am ' + ttmm(WG.tagKey(z.erledigtAm)) : 'noch nie erledigt';
+  }
   const AMPEL_RANG = { rot: 0, gelb: 1, 'grün': 2 };
   function zeichnePutz() {
     if (!$('putz-karte')) return;
@@ -2343,11 +2499,11 @@
       $('putz-woche').textContent = '';
       $('putz-haupt').replaceChildren(el('li', { class: 'leer' }, 'Der Putzplan braucht das neue Apps Script (4.5). Sobald Levi es eingespielt hat, geht es hier los.'));
       $('putz-alt-bereich').hidden = true; $('putz-zusatz').replaceChildren(); $('putz-serie').textContent = '';
-      $('special-form').hidden = true;
+      $('special-form').hidden = true; $('special-schnell-bereich').hidden = true; $('regel-karte').hidden = true;
       $('putz-zusatz').replaceChildren(el('li', { class: 'leer' }, 'Kommt mit dem neuen Apps Script (4.5).'));
       return;
     }
-    $('special-form').hidden = false;
+    $('special-form').hidden = false; $('special-schnell-bereich').hidden = false; $('regel-karte').hidden = false;
     const haupt = WG.putzHaupt(zustand.putz, zustand.haushalt, heute);
     const aktuell = haupt.filter(h => h.aktuell), alt = haupt.filter(h => !h.aktuell);
     const start = WG.rundenStart(heute);
@@ -2355,12 +2511,21 @@
     $('putz-haupt').replaceChildren(...aktuell.map(hauptZeile));
     $('putz-alt-bereich').hidden = !alt.length;
     $('putz-alt').replaceChildren(...alt.map(hauptZeile));
-    const zusatz = zustand.putz.filter(x => x.art === 'Zusatz');
-    const offen = zusatz.filter(x => x.status !== 'erledigt')
-      .sort((a, b) => (AMPEL_RANG[a.ampel] ?? 2) - (AMPEL_RANG[b.ampel] ?? 2) || WG.zeitSchluessel(a.erstellt).localeCompare(WG.zeitSchluessel(b.erstellt)));
+    const zusatz = zustand.putz.filter(x => x.art === 'Zusatz' && x.alt !== 'ja');
+    const regeln = WG.specialRegelmaessig(zustand.putz, heute);
+    // offene Special-Aufgaben + fällige wiederkehrende, dringende zuerst
+    const offen = [...zusatz.filter(x => x.status !== 'erledigt').map(x => ({ x, ampel: x.ampel, zeit: WG.zeitSchluessel(x.erstellt) })),
+      ...regeln.filter(r => r.istFaellig).map(r => ({ r, ampel: r.ampel, zeit: r.faellig }))]
+      .sort((a, b) => (AMPEL_RANG[a.ampel] ?? 2) - (AMPEL_RANG[b.ampel] ?? 2) || String(a.zeit).localeCompare(String(b.zeit)));
     const fertig = zusatz.filter(x => x.status === 'erledigt').sort((a, b) => WG.zeitSchluessel(b.erledigtAm).localeCompare(WG.zeitSchluessel(a.erledigtAm))).slice(0, 5);
-    $('putz-zusatz').replaceChildren(...(offen.length || fertig.length ? [...offen, ...fertig].map(zusatzZeile)
-      : [el('li', { class: 'leer' }, 'Noch keine Special-Aufgaben. Trag oben ein, was extra anfällt – jede:r kann sie übernehmen.')]));
+    $('putz-zusatz').replaceChildren(...(offen.length || fertig.length ? [...offen.map(o => o.r ? regelZeile(o.r) : zusatzZeile(o.x)), ...fertig.map(zusatzZeile)]
+      : [el('li', { class: 'leer' }, 'Gerade nichts offen. Trag oben ein, was extra anfällt – jede:r kann es übernehmen. Regelmäßiges taucht von allein wieder auf.')]));
+    zeichneSpecialSchnell();
+    const bald = regeln.filter(r => !r.istFaellig).sort((a, b) => a.faellig.localeCompare(b.faellig))[0];
+    $('regel-kurz').textContent = bald ? 'als Nächstes: ' + bald.aufgabe + ' am ' + ttmm(bald.faellig) : regeln.length + ' Aufgaben';
+    $('regel-bereich').hidden = !regelOffen;
+    $('regel-umschalten').setAttribute('aria-expanded', String(regelOffen));
+    $('regel-liste').replaceChildren(...regelUebersicht(regeln));
     const serie = WG.putzSerie(zustand.putz, heute);
     $('putz-serie').replaceChildren(...[].concat(serieMitIcon(serie)));
   }
@@ -2387,6 +2552,13 @@
     for (const r of zustand.putz.filter(x => x.art === 'Erinnerung' && x.zustaendig === ich && WG.tagKey(x.erstellt) >= WG.tagPlus(heute, -1))) {
       const h = r.woche ? haupt.find(y => y.aufgabe === r.aufgabe && y.woche === r.woche && !y.erledigt) : null;
       const z = r.notiz ? zustand.putz.find(y => y.id === r.notiz && y.status !== 'erledigt') : null;
+      if (z && z.art === 'Regelmäßig') {
+        const rs = regelStand(z.aufgabe);
+        if (!rs || gezeigt.has(z.id)) continue;
+        gezeigt.add(z.id);
+        punkte.push(zeile([icon('glocke'), el('strong', {}, r.eingetragenVon + ' erinnert dich: ' + r.aufgabe)], 'Erledigt ✓', (k) => regelAendern(rs, 'erledigt', k)));
+        continue;
+      }
       const schluessel = h ? h.woche + h.aufgabe : z ? z.id : '';
       if (!schluessel || gezeigt.has(schluessel)) continue;
       gezeigt.add(schluessel);
@@ -2408,6 +2580,11 @@
       if (gezeigt.has(z.id)) continue;
       punkte.push(zeile([ampelPunkt('rot'), el('strong', {}, 'Dringend: ' + z.aufgabe)], z.zustaendig ? 'Erledigt ✓' : "Ich mach's",
         (k) => z.zustaendig ? aendereZusatz(z, 'status', 'erledigt', k) : aendereZusatz(z, 'zustaendig', true)));
+    }
+    for (const r of WG.specialRegelmaessig(zustand.putz, heute).filter(y => y.ampel === 'rot' && (!y.zustaendig || y.zustaendig === ich))) {
+      if (gezeigt.has(r.offenId)) continue;
+      punkte.push(zeile([ampelPunkt('rot'), el('strong', {}, 'Dringend: ' + r.aufgabe), ' – fällig seit ' + ttmm(r.faellig) + ', ' + zuletztText(r.zuletzt)],
+        r.zustaendig ? 'Erledigt ✓' : "Ich mach's", (k) => regelAendern(r, r.zustaendig ? 'erledigt' : 'mach', k)));
     }
     return punkte;
   }
@@ -2483,6 +2660,7 @@
     if (document.hidden) { verstecktSeit = Date.now(); return; }
     if (verstecktSeit && Date.now() - verstecktSeit > 30 * 60 * 1000 && eingerichtet()) { popupFaellig = true; ladePutz(); }
   });
+  $('regel-umschalten').addEventListener('click', () => { regelOffen = !regelOffen; zeichnePutz(); });
   $('special-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     neueZusatzaufgabe($('special-feld').value);
