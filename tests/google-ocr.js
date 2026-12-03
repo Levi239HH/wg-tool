@@ -7,7 +7,7 @@ const erwartet = { 'aldi-2026-11-02.txt': [816, 9], 'aldi-2026-11-05.txt': [348,
   'penny-2026-11-28-spalten.txt': [3693, 19, 'Penny'], 'penny-2026-11-28-einzelpreis-spaeter.txt': [3693, 19, 'Penny'],
   'penny-2026-11-28-zeilen.txt': [3693, 19, 'Penny'],
   // Penny 03.12.2026: erste Artikelzeile in gemischter Schreibweise („Quarkkissenvanil“), Preis in eigener Zeile –
-  // wurde als Kopfzeile übersprungen, 2,60 € fehlten (Fehler, noch offen)
+  // wurde als Kopfzeile übersprungen, 2,60 € fehlten (behoben in 4.9.1)
   'penny-2026-12-03-erste-zeile.txt': [878, 3, 'Penny'] };
 for (const [datei, [summe, n, laden = 'ALDI']] of Object.entries(erwartet)) {
   const b = WG.leseBon(fs.readFileSync(path.join(__dirname, 'google-ocr', datei), 'utf8'));

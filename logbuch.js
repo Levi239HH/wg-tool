@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.9.1', datum: '03.12.2026', punkte: [
+    'Bon scannen: Die erste Zeile auf dem Bon fehlt nicht mehr, wenn der Artikelname klein geschrieben ist (z. B. „Quarkkissenvanil“ bei Penny).'
+  ] },
   { version: '4.9', datum: '03.12.2026', punkte: [
     'Eigene Einkaufslisten, z. B. für IKEA oder den Baumarkt: im Einkauf eine neue Liste anlegen, Namen wählen und ob alle sie sehen oder nur du. Nach dem Einkauf wird sie mit einem Tipp gelöscht.',
     'Special-Aufgaben kommen jetzt regelmäßig wieder: Kühlschrank jeden Monat, Waschmaschine alle 2 Monate, Fenster alle 3 Monate – mit „zuletzt: Name am Datum“.',

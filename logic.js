@@ -60,6 +60,10 @@
       const ohneLeer = z.toUpperCase().replace(/\s+/g, '');
       const kopf = !PREIS1.test(z) && ((treffer && ohneLeer === treffer) || /\b\d{5}\b/.test(z) || /[a-zäöüß]/.test(z));
       if (!kopf) break;
+      // Artikel in gemischter Schreibweise („Quarkkissenvanil“), Preis in der nächsten Zeile („2,60 B“): kein Kopf
+      const istLaden = treffer && ohneLeer.includes(treffer);
+      const naechste = zeilen.slice(i + 1).find(n => !istRauschen(n) && !istMenge(n));
+      if (!istLaden && !/\b\d{5}\b/.test(z) && hatNameText(bereinige(z)) && naechste && istNurPreis(naechste)) break;
       start = i + 1;
     }
     const rest = zeilen.slice(start);
