@@ -49,7 +49,10 @@
     const nameVon = (z, preise) => preise ? bereinige(z.slice(0, z.lastIndexOf(preise[preise.length - 1]))) : bereinige(z);
     const hatNameText = (n) => /[a-zäöüß]{3,}/i.test(n) && !/^eur$/i.test(n);
     const istNurPreis = (z) => { const p = preiseVon(z); return !!p && !hatNameText(nameVon(z, p)) && !istMenge(z); };
-    const istRauschen = (z) => !preiseVon(z) && !hatNameText(bereinige(z)) && !/€\s*$|\d[^\d\s]{1,2}\d{2}/.test(z.replace(/^€\s*$/, ''));
+    // „Posten: 1“ (budni) zählt nur die Artikel – kein Artikel, kein Preis
+    const istPosten = (z) => /^\s*posten\s*:?\s*\d*\s*$/i.test(z);
+    const istSummeZeile = (z) => /zu\s*zahlen|^\s*summe|gesamtbetrag|^\s*total/i.test(z);
+    const istRauschen = (z) => istPosten(z) || !preiseVon(z) && !hatNameText(bereinige(z)) && !/€\s*$|\d[^\d\s]{1,2}\d{2}/.test(z.replace(/^€\s*$/, ''));
 
     // Kopf überspringen: Ladenname, Adresse (PLZ), Ort/Straße in gemischter Schreibweise –
     // bis zur ersten Artikelzeile (Großbuchstaben) oder Preiszeile. Mengenzeilen dazwischen ignorieren.
@@ -63,7 +66,8 @@
       // Artikel in gemischter Schreibweise („Quarkkissenvanil“), Preis in der nächsten Zeile („2,60 B“): kein Kopf
       const istLaden = treffer && ohneLeer.includes(treffer);
       const naechste = zeilen.slice(i + 1).find(n => !istRauschen(n) && !istMenge(n));
-      if (!istLaden && !/\b\d{5}\b/.test(z) && hatNameText(bereinige(z)) && naechste && istNurPreis(naechste)) break;
+      // Danach gleich „SUMME“ (z. B. budni: „Sagro.Desinfektion“, „Posten: 1“, „SUMME“): auch ein Artikel
+      if (!istLaden && !/\b\d{5}\b/.test(z) && hatNameText(bereinige(z)) && naechste && (istNurPreis(naechste) || istSummeZeile(naechste))) break;
       start = i + 1;
     }
     const rest = zeilen.slice(start);
@@ -103,7 +107,7 @@
         else if (offen.length) offen.push(MENGE);   // Einzelpreis kommt später in der Preisspalte – dann verwerfen
         continue;
       }
-      if (istMenge(zeile)) continue;
+      if (istMenge(zeile) || istPosten(zeile)) continue;
       if (/^\d[\d\s,]*$/.test(zeile) && /\b\d{5}\b/.test(zeile) && !preise) continue; // Adressrest „147, 20539“
       // „PFAND 0,25 EURO“: Die Zahl vor „EUR(O)“ gehört zum Namen – der Preis steht woanders
       if (preise && preise.length === 1 && /^\s*euro?\s*$/i.test(zeile.slice(zeile.lastIndexOf(preise[0]) + preise[0].length))) preise = null;
