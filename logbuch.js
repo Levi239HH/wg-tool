@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.8.3', datum: '03.12.2026', punkte: [
+    'Putzplan: Wer weg ist, steht jetzt verständlich da – „die ganze Runde weg“ oder „in dieser Runde 9 von 10 Tagen weg“. Die Zahl gilt für die 10-Tage-Runde, nicht für die ganze Reise.'
+  ] },
   { version: '4.8.2', datum: '03.12.2026', punkte: [
     'Kalender (Monat): Abwesenheiten sind jetzt ein dünner Streifen unten am Tag – von der ersten bis zur letzten Abwesenheit, pro Person in einer eigenen Farbe. Lange Reisen färben nicht mehr den ganzen Monat.',
     'Tippst du einen Tag an, steht eine Abwesenheit als kurze Zeile da: Titel, wer weg ist und von–bis. Antippen zum Bearbeiten.',
