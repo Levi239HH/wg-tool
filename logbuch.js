@@ -2,9 +2,9 @@
 window.WG_LOGBUCH = [
   { version: '4.9', datum: '03.12.2026', punkte: [
     'Eigene Einkaufslisten, z. B. für IKEA oder den Baumarkt: im Einkauf eine neue Liste anlegen, Namen wählen und ob alle sie sehen oder nur du. Nach dem Einkauf wird sie mit einem Tipp gelöscht.',
-    'Special-Aufgaben kommen jetzt regelmäßig wieder: Spülmaschinen-Sieb und Kühlschrank jeden Monat, Waschmaschine alle 2 Monate, Fenster alle 3 Monate – mit „zuletzt: Name am Datum“.',
+    'Special-Aufgaben kommen jetzt regelmäßig wieder: Kühlschrank jeden Monat, Waschmaschine alle 2 Monate, Fenster alle 3 Monate – mit „zuletzt: Name am Datum“.',
     'Altglas und Pfandflaschen trägst du jetzt mit einem Tipp als Special-Aufgabe ein.',
-    'Beim Bad gibt es eine kleine Checkliste für den Duschabfluss.'
+    'Beim Bad gibt es eine kleine Checkliste: Duschabfluss und Spülmaschinen-Sieb.'
   ] },
   { version: '4.8.3', datum: '03.12.2026', punkte: [
     'Putzplan: Wer weg ist, steht jetzt verständlich da – „die ganze Runde weg“ oder „in dieser Runde 9 von 10 Tagen weg“. Die Zahl gilt für die 10-Tage-Runde, nicht für die ganze Reise.'

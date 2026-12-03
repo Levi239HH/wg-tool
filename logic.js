@@ -541,15 +541,14 @@
   // Tauchen nach ihrem Rhythmus wieder auf (gerechnet ab dem letzten Erledigen). Ampel ab Fälligkeit: Tag 1–7 grün, 8–14 gelb, ab 15 rot.
   // „ab“ = erstes Mal fällig, solange sie noch nie erledigt wurde (verteilt, damit nicht alles auf einmal kommt).
   const SPECIAL_REGELMAESSIG = [
-    { aufgabe: 'Spülmaschinen-Sieb reinigen', monate: 1, ab: '20261207' },
     { aufgabe: 'Kühlschrank auswischen', monate: 1, ab: '20261214' },
     { aufgabe: 'Waschmaschine reinigen', monate: 2, ab: '20261221' },
     { aufgabe: 'Fenster putzen', monate: 3, ab: '20270111' }
   ];
   // Schnell-Knöpfe ohne Rhythmus: ein Tipp trägt sie als Special-Aufgabe ein
   const SPECIAL_SCHNELL = ['Altglas wegbringen', 'Pfandflaschen wegbringen'];
-  // Checkliste unter einer Hauptaufgabe, pro Runde abhaken
-  const PUTZ_CHECKLISTE = { 'Bad': ['Duschabfluss'] };
+  // Checkliste unter einer Hauptaufgabe, pro Runde abhaken (Spülmaschinen-Sieb gehört fest zum Bad, Levi 03.12.)
+  const PUTZ_CHECKLISTE = { 'Bad': ['Duschabfluss', 'Spülmaschinen-Sieb'] };
   /** Gleicher Tag n Monate später (31.01. + 1 Monat → 28.02.). */
   function monatPlus(k, n) {
     const j = Number(k.slice(0, 4)), m = Number(k.slice(4, 6)) - 1 + n, t = Number(k.slice(6, 8));
