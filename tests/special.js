@@ -34,6 +34,6 @@ const check = WG.putzCheckliste([
   { art: 'Check', aufgabe: 'Bad', woche: '30.11.2026', notiz: 'Duschabfluss', status: 'erledigt', erledigtVon: 'Levi' },
   { art: 'Check', aufgabe: 'Bad', woche: '10.12.2026', notiz: 'Duschabfluss', status: 'offen' }], 'Bad', '30.11.2026');
 pruefe('Checkliste pro Runde', Object.keys(check), ['Duschabfluss']);
-pruefe('Checkliste Bad: Duschabfluss und Spülmaschinen-Sieb', WG.PUTZ_CHECKLISTE.Bad, ['Duschabfluss', 'Spülmaschinen-Sieb']);
+pruefe('Checklisten: Sieb bei Küche, Duschabfluss bei Bad', WG.PUTZ_CHECKLISTE, { 'Küche': ['Spülmaschinen-Sieb'], 'Bad': ['Duschabfluss'] });
 pruefe('Sieb ist keine eigene regelmäßige Aufgabe mehr', WG.SPECIAL_REGELMAESSIG.map(r => r.aufgabe), ['Kühlschrank auswischen', 'Waschmaschine reinigen', 'Fenster putzen']);
 process.exitCode = ok ? 0 : 1;

@@ -2369,7 +2369,7 @@
       return n.split(' ')[0] + ': ' + (z ? wer(z.erledigtVon || '?') + ' am ' + ttmm(WG.tagKey(z.erledigtAm)) : 'noch nie');
     }).join(' · ');
   }
-  // Checkliste unter einer Hauptaufgabe (z. B. Duschabfluss unter Bad), pro Runde
+  // Checkliste unter einer Hauptaufgabe (Sieb unter Küche, Duschabfluss unter Bad), pro Runde
   function checkTeil(h) {
     const punkte = WG.PUTZ_CHECKLISTE[h.aufgabe];
     if (!punkte || !punkte.length) return null;

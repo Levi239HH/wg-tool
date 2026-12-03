@@ -95,7 +95,7 @@ window.WG_HILFE = [
   { bereich: 'Haushalt', titel: 'Putzplan: Wer ist dran?', wo: 'Haushalt → ganz oben · Start → Diese Woche',
     text: ['Küche, Bad sowie Staub & Boden wechseln alle 10 Tage (eine „Runde“): Jede:r rückt eine Aufgabe weiter (Küche → Bad → Staub & Boden → Küche). Die erste Runde startet am Mo 30.11.',
       'Deine Aufgabe steht auf der Startseite unter „Diese Woche“ („Du bist dran: …“). Erledigt? Den Kreis antippen. Jede:r darf jede Aufgabe abhaken – es steht dann dabei, wer es war.',
-      'Beim Bad gibt es zusätzlich eine kleine Checkliste: Duschabfluss und Spülmaschinen-Sieb – antippen, wenn es sauber ist. Sie gilt für die jeweilige Runde.'],
+      'Bei Küche und Bad gibt es zusätzlich eine kleine Checkliste: Spülmaschinen-Sieb (Küche) und Duschabfluss (Bad) – antippen, wenn es sauber ist. Sie gilt für die jeweilige Runde.'],
     such: 'putzen küche bad boden staub rotation runde 10 tage dran' },
   { bereich: 'Haushalt', titel: 'Ampel, Pop-up und „Erinnern“', wo: 'Haushalt → Putzplan · Start → Für dich',
     text: ['Jede Aufgabe hat 10 Tage Zeit: 7 Tage grün, Tag 8 und 9 gelb, ab Tag 10 rot. Wird deine Aufgabe gelb oder rot, steht sie oben unter „Für dich“ und beim Öffnen der App kommt ein Pop-up. „Später“ blendet es bis morgen aus.',

@@ -547,8 +547,8 @@
   ];
   // Schnell-Knöpfe ohne Rhythmus: ein Tipp trägt sie als Special-Aufgabe ein
   const SPECIAL_SCHNELL = ['Altglas wegbringen', 'Pfandflaschen wegbringen'];
-  // Checkliste unter einer Hauptaufgabe, pro Runde abhaken (Spülmaschinen-Sieb gehört fest zum Bad, Levi 03.12.)
-  const PUTZ_CHECKLISTE = { 'Bad': ['Duschabfluss', 'Spülmaschinen-Sieb'] };
+  // Checkliste unter einer Hauptaufgabe, pro Runde abhaken (Spülmaschinen-Sieb gehört fest zur Küche, Levi 03.12.)
+  const PUTZ_CHECKLISTE = { 'Küche': ['Spülmaschinen-Sieb'], 'Bad': ['Duschabfluss'] };
   /** Gleicher Tag n Monate später (31.01. + 1 Monat → 28.02.). */
   function monatPlus(k, n) {
     const j = Number(k.slice(0, 4)), m = Number(k.slice(4, 6)) - 1 + n, t = Number(k.slice(6, 8));
