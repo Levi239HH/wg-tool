@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.9.3', datum: '08.12.2026', punkte: [
+    'Die untere Leiste (Start · Finanzen · Einkauf · Haushalt) rutschte beim Scrollen manchmal kurz mit nach oben. Das ist jetzt behoben.'
+  ] },
   { version: '4.9.2', datum: '03.12.2026', punkte: [
     'Bon scannen: Bons mit nur einem Artikel (z. B. budni) werden wieder erkannt. „Posten: 1“ wird nicht mehr als Artikel gelesen.'
   ] },
