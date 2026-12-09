@@ -473,6 +473,8 @@ input, textarea, select { max-width: 100%; min-width: 0; }
 .putz-haken { flex: none; width: 34px; height: 34px; margin-top: 2px; border-radius: 17px; border: 2px solid var(--gruen); background: none;
   color: #fff; font-size: 18px; font-weight: 700; line-height: 1; padding: 0; }
 .putz-haken.an { background: var(--gruen); }
+.putz-haken.halb { background: linear-gradient(90deg, var(--gruen) 50%, transparent 50%); }
+.teil-eingabe { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 12px; font: inherit; color: var(--text); background: var(--hintergrund); border: 1px solid var(--linie); border-radius: 12px; }
 .putz-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .putz-text .name { font-weight: 700; overflow-wrap: anywhere; }
 .putz-wer { font-weight: 400; color: var(--grau); }

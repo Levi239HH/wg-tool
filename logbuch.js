@@ -1,5 +1,10 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.10', datum: '09.12.2026', punkte: [
+    'Putzplan – Tauschen: Du kannst deine Aufgabe jetzt immer anbieten, nicht nur bei Abwesenheit. Entweder „an alle“ (wer zuerst tippt, bekommt sie) oder direkt „an Emil“ / „an Rieke“. Die Person kann annehmen oder ablehnen; bei einer Absage bleibt die Aufgabe bei dir und du siehst, wer abgelehnt hat. Das Angebot läuft ab, wenn die Runde rot wird (ab Tag 10).',
+    'Putzplan – Teilweise erledigt: Tippe bei deiner Aufgabe auf „Teilweise erledigt“ und schreib kurz, was noch fehlt. Der Haken ist dann halb gefüllt, alle sehen die Notiz. Die Aufgabe zählt trotzdem noch nicht als erledigt, die Ampel läuft weiter.',
+    'Neu im Apps Script (4.10): bitte einspielen, sonst klappen Direkt-Angebote und „teilweise erledigt“ nicht.'
+  ] },
   { version: '4.9.3', datum: '08.12.2026', punkte: [
     'Die untere Leiste (Start · Finanzen · Einkauf · Haushalt) rutschte beim Scrollen manchmal kurz mit nach oben. Das ist jetzt behoben.'
   ] },

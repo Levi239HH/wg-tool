@@ -520,13 +520,20 @@
         for (let i = 0; i < PUTZ_TAGE; i++) if (abwesend(haushalt, person, tagPlus(m, i))) tageWeg++;
         const weg = tageWeg >= 7;
         const getauscht = plan[a] !== person;
-        const angebot = (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a);
+        const ampel = heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute);
+        // Tausch (seit 4.10): jede:r kann die eigene offene Aufgabe anbieten (an alle oder direkt an eine Person), bis die rote Phase beginnt.
+        // Direkt angeboten = Notiz des Angebots ist der Name. Abgelehnt = Status „abgelehnt“, Zuständig = wer abgelehnt hat.
+        const tauschOffen = m === aktuell && ampel.farbe !== 'rot';
+        const angebot = tauschOffen ? (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a) : null;
+        const absage = tauschOffen ? (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'abgelehnt' && x.eingetragenVon === person && x.aufgabe === a) : null;
+        const teilweise = !!(e && e.status === 'teilweise');
         liste.push({ aufgabe: a, montag: m, start: m, woche: runde, ende: tagPlus(m, PUTZ_TAGE - 1), person, tageWeg, weg,
           fuer: weg ? PERSONEN.filter(p => p !== person) : [person],
-          tauschbar: !erledigt && !getauscht && tageWeg >= 4 && tageWeg <= 6, angebot: angebot || null,
+          tauschbar: tauschOffen && !erledigt && !getauscht && !weg, angebot: angebot || null, absage: absage || null,
           getauschtMit: getauscht ? plan[a] : '',
-          erledigt, erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
-          ampel: heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute) });
+          erledigt, teilweise, teilNotiz: teilweise ? (e.notiz || '') : '', teilVon: teilweise ? e.erledigtVon : '',
+          erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
+          ampel });
       }
     }
     return liste;

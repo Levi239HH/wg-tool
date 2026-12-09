@@ -1,5 +1,5 @@
 /**
- * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.9 (Special-Einkaufslisten, wiederkehrende Special-Aufgaben, Bad-Checkliste)
+ * WG Tool – Apps Script für das Google Sheet „WG Tool“ · Stand 4.10 (Tauschen direkt oder an alle, teilweise erledigt; davor 4.9: Special-Einkaufslisten, wiederkehrende Special-Aufgaben, Bad-Checkliste)
  *
  * Einrichten (einmalig, im Google Sheet):
  * 1. Erweiterungen → Apps Script → diesen Code komplett einfügen → Speichern.
@@ -674,10 +674,11 @@ function lesePutzplan_() {
     .map(x => x.art === 'Zusatz' && x.status === 'erledigt' && zeitAus_(x.erledigtAm) <= Date.now() - 14 * tag ? Object.assign({}, x, { alt: 'ja' }) : x)
     .filter(x => x.art !== 'Regelmäßig' || x.status !== 'erledigt' || zuletzt['Regelmäßig|' + x.aufgabe] === x)
     .filter(x => x.art !== 'Check' || zeitAus_(x.woche) > Date.now() - 40 * tag)
-    .filter(x => x.art !== 'Erinnerung' || zeitAus_(x.erstellt) > Date.now() - 3 * tag);
+    .filter(x => x.art !== 'Erinnerung' || zeitAus_(x.erstellt) > Date.now() - 3 * tag)
+    .filter(x => x.art !== 'Tausch' || x.status === 'angenommen' || zeitAus_(x.erstellt) > Date.now() - 12 * tag);
 }
 
-/** Änderungen am Putzplan: haupt (abhaken), zusatz-neu, zusatz (zustaendig / ampel / status), erinnern, tausch (anbieten / annehmen / zurueck),
+/** Änderungen am Putzplan: haupt (abhaken), zusatz-neu, zusatz (zustaendig / ampel / status), erinnern, tausch (anbieten [an] / annehmen / ablehnen / zurueck; seit 4.10), haupt mit teilweise (seit 4.10),
  *  seit 4.9: regel (wiederkehrende Special-Aufgabe: mach / nichtmehr / erledigt / zurueck), check (Checkliste unter einer Hauptaufgabe). */
 function aenderePutzplan_(x) {
   const b = putzBlatt_();
@@ -702,7 +703,15 @@ function aenderePutzplan_(x) {
     const i = zeilen.findIndex(r => r[1] === 'Haupt' && r[2] === aufgabe && r[3] === woche);
     let z = i + 2, id = i >= 0 ? zeilen[i][0] : '';
     if (i < 0) { const n = neu('Haupt', aufgabe, woche, x.zustaendig || '', ''); z = n.z; id = n.id; }
-    erledigt(z, !!x.erledigt);
+    if (x.teilweise && !x.erledigt) {
+      // Teilweise erledigt (seit 4.10): Status „teilweise“, Notiz = was noch fehlt, Erledigt von/am = wer es markiert hat
+      b.getRange(z, sp('Status')).setValue('teilweise');
+      b.getRange(z, sp('Erledigt von'), 1, 2).setValues([[von, alsText_(jetzt_())]]);
+      b.getRange(z, sp('Notiz')).setValue(alsText_(String(x.notiz || '').trim().slice(0, 80)));
+    } else {
+      erledigt(z, !!x.erledigt);
+      b.getRange(z, sp('Notiz')).setValue('');
+    }
     geaendert(z);
     return id;
   }
@@ -719,20 +728,39 @@ function aenderePutzplan_(x) {
     return neu('Erinnerung', aufgabe, x.woche || '', an, String(x.bezug || '').slice(0, 20)).id;
   }
   if (x.op === 'tausch') {
-    const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || '');
+    const aufgabe = String(x.aufgabe || ''), woche = String(x.woche || ''), an = String(x.an || '');
+    // Seit 4.10: jede:r kann die eigene Aufgabe anbieten – an alle (an leer) oder direkt an eine Person (Notiz = Name).
+    // Das Angebot läuft mit Beginn der roten Phase (ab Tag 10 der Runde) ab. Direkt angebotene können abgelehnt werden (Status „abgelehnt“).
+    const heuteKey_ = Utilities.formatDate(new Date(), 'Europe/Berlin', 'yyyyMMdd');
+    const abgelaufen = woche !== keyZuDatum(rundenStart(heuteKey_)) || putzAmpel(rundenStart(heuteKey_), heuteKey_).farbe === 'rot';
     const offen = zeilen.findIndex(r => r[1] === 'Tausch' && r[2] === aufgabe && r[3] === woche && r[7] === 'offen');
     if (x.aktion === 'anbieten') {
       if (['Küche', 'Bad', 'Staub & Boden'].indexOf(aufgabe) < 0 || !/^\d{2}\.\d{2}\.\d{4}$/.test(woche)) throw meldung_('Unbekannte Aufgabe');
-      if (offen >= 0) return zeilen[offen][0];
-      return neu('Tausch', aufgabe, woche, '', '').id;
+      if (an && (PERSONEN.indexOf(an) < 0 || an === von)) throw meldung_('Unbekannte Person');
+      if (abgelaufen) throw meldung_('Tauschen geht nur in der laufenden Runde, bevor sie rot wird');
+      // alte Absagen zu dieser Aufgabe wegräumen
+      zeilen.forEach((r, k) => { if (r[1] === 'Tausch' && r[2] === aufgabe && r[3] === woche && r[7] === 'abgelehnt') b.getRange(k + 2, sp('Status')).setValue('gelöscht'); });
+      if (offen >= 0) {
+        b.getRange(offen + 2, sp('Notiz')).setValue(alsText_(an));
+        geaendert(offen + 2);
+        return zeilen[offen][0];
+      }
+      return neu('Tausch', aufgabe, woche, '', an).id;
     }
     if (offen < 0) throw meldung_('Das Tauschangebot gibt es nicht mehr');
     const z = offen + 2;
     if (x.aktion === 'annehmen') {
       if (zeilen[offen][8] === von) throw meldung_('Das ist dein eigenes Angebot');
+      if (zeilen[offen][6] && zeilen[offen][6] !== von) throw meldung_('Das Angebot ist für ' + zeilen[offen][6]);
+      if (abgelaufen) throw meldung_('Das Tauschangebot ist abgelaufen');
       b.getRange(z, sp('Zuständig')).setValue(von);
       b.getRange(z, sp('Status')).setValue('angenommen');
+    } else if (x.aktion === 'ablehnen') {
+      if (!zeilen[offen][6] || zeilen[offen][6] !== von) throw meldung_('Ablehnen geht nur bei einem Angebot direkt an dich');
+      b.getRange(z, sp('Zuständig')).setValue(von);
+      b.getRange(z, sp('Status')).setValue('abgelehnt');
     } else if (x.aktion === 'zurueck') {
+      if (zeilen[offen][8] !== von) throw meldung_('Nur wer angeboten hat, kann zurücknehmen');
       b.getRange(z, sp('Status')).setValue('gelöscht');
     } else throw meldung_('Unbekannte Änderung');
     geaendert(z);
@@ -987,7 +1015,15 @@ function benachrichtigeNach_(x) {
   }
   if (x.action === 'putzplan') {
     if (x.op === 'erinnern' && PERSONEN.indexOf(x.an) >= 0) sendePush_([x.an], von + ' erinnert dich: ' + kurz(x.aufgabe), 'erinnern');
-    if (x.op === 'tausch' && x.aktion === 'anbieten') sendePush_(andere, von + ' bietet ' + kurz(x.aufgabe) + ' zum Tausch an.', 'tausch');
+    if (x.op === 'tausch' && x.aktion === 'anbieten') {
+      if (PERSONEN.indexOf(x.an) >= 0 && x.an !== von) sendePush_([x.an], von + ' bietet dir ' + kurz(x.aufgabe) + ' zum Tausch an.', 'tausch');
+      else sendePush_(andere, von + ' bietet ' + kurz(x.aufgabe) + ' zum Tausch an.', 'tausch');
+    }
+    if (x.op === 'tausch' && (x.aktion === 'annehmen' || x.aktion === 'ablehnen')) {
+      const t = lesePutzplan_().find(r => r.art === 'Tausch' && r.aufgabe === String(x.aufgabe) && r.woche === String(x.woche)
+        && r.status === (x.aktion === 'annehmen' ? 'angenommen' : 'abgelehnt') && r.zustaendig === von);
+      if (t && PERSONEN.indexOf(t.eingetragenVon) >= 0) sendePush_([t.eingetragenVon], von + (x.aktion === 'annehmen' ? ' hat deinen Tausch angenommen: ' : ' hat den Tausch abgelehnt: ') + kurz(x.aufgabe), 'tausch');
+    }
     if (x.op === 'zusatz' && x.feld === 'ampel' && x.wert === 'rot') {
       const z = lesePutzplan_().find(r => r.id === String(x.id));
       if (z) sendePush_(andere, 'Dringend: ' + kurz(z.aufgabe), 'special');
@@ -1103,13 +1139,20 @@ function putzHaupt(putz, haushalt, heute) {
       for (let i = 0; i < PUTZ_TAGE; i++) if (abwesend(haushalt, person, tagPlus(m, i))) tageWeg++;
       const weg = tageWeg >= 7;
       const getauscht = plan[a] !== person;
-      const angebot = (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a);
+      const ampel = heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute);
+      // Tausch (seit 4.10): jede:r kann die eigene offene Aufgabe anbieten (an alle oder direkt an eine Person), bis die rote Phase beginnt.
+      // Direkt angeboten = Notiz des Angebots ist der Name. Abgelehnt = Status „abgelehnt“, Zuständig = wer abgelehnt hat.
+      const tauschOffen = m === aktuell && ampel.farbe !== 'rot';
+      const angebot = tauschOffen ? (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'offen' && x.eingetragenVon === person && x.aufgabe === a) : null;
+      const absage = tauschOffen ? (putz || []).find(x => x.art === 'Tausch' && x.woche === runde && x.status === 'abgelehnt' && x.eingetragenVon === person && x.aufgabe === a) : null;
+      const teilweise = !!(e && e.status === 'teilweise');
       liste.push({ aufgabe: a, montag: m, start: m, woche: runde, ende: tagPlus(m, PUTZ_TAGE - 1), person, tageWeg, weg,
         fuer: weg ? PERSONEN.filter(p => p !== person) : [person],
-        tauschbar: !erledigt && !getauscht && tageWeg >= 4 && tageWeg <= 6, angebot: angebot || null,
+        tauschbar: tauschOffen && !erledigt && !getauscht && !weg, angebot: angebot || null, absage: absage || null,
         getauschtMit: getauscht ? plan[a] : '',
-        erledigt, erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
-        ampel: heute < m ? { tag: 0, farbe: 'grün' } : putzAmpel(m, heute) });
+        erledigt, teilweise, teilNotiz: teilweise ? (e.notiz || '') : '', teilVon: teilweise ? e.erledigtVon : '',
+        erledigtVon: e ? e.erledigtVon : '', erledigtAm: e ? e.erledigtAm : '', aktuell: m === aktuell,
+        ampel });
     }
   }
   return liste;

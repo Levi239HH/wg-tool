@@ -2283,7 +2283,7 @@
     putzAendern({ op: 'haupt', aufgabe: h.aufgabe, woche: h.woche, erledigt: ja, zustaendig: h.person }, () => {
       let e = zustand.putz.find(x => x.art === 'Haupt' && x.aufgabe === h.aufgabe && x.woche === h.woche);
       if (!e) { e = { id: 'neu' + Date.now(), art: 'Haupt', aufgabe: h.aufgabe, woche: h.woche, zustaendig: h.person }; zustand.putz.push(e); }
-      e.status = ja ? 'erledigt' : 'offen'; e.erledigtVon = ja ? zustand.einstellungen.ich : ''; e.erledigtAm = ja ? jetztText() : '';
+      e.status = ja ? 'erledigt' : 'offen'; e.erledigtVon = ja ? zustand.einstellungen.ich : ''; e.erledigtAm = ja ? jetztText() : ''; e.notiz = '';
     });
     if (!ja) return;
     const serie = WG.putzSerie(zustand.putz, heuteKey());
@@ -2399,23 +2399,31 @@
     }
     status(bezug.id ? 'special-status' : 'putz-status', 'Erinnert ✓ – ' + an.filter(p => p !== ich).join(' und ') + ' sieht es jetzt unter „Für dich“.', 'gut');
   }
-  // Tausch: Wer 4–6 Tage der Runde weg ist, kann die Aufgabe anbieten; jemand anderes nimmt an → Aufgaben werden für diese Runde getauscht
-  function putzTausch(h, aktion) {
+  // Tausch (seit 4.10): jede:r kann die eigene offene Aufgabe anbieten – an alle oder direkt an eine Person – bis die Runde rot wird.
+  // Bei „an alle“ gilt: wer zuerst tippt. Direkt angeboten kann die Person annehmen oder ablehnen (dann bleibt die Aufgabe bei dir).
+  function putzTausch(h, aktion, an) {
     const ich = zustand.einstellungen.ich;
-    putzAendern({ op: 'tausch', aktion, aufgabe: h.aufgabe, woche: h.woche }, () => {
-      if (aktion === 'anbieten') zustand.putz.push({ id: 'neu' + Date.now(), art: 'Tausch', aufgabe: h.aufgabe, woche: h.woche, eingetragenVon: ich, status: 'offen', erstellt: jetztText() });
-      else if (h.angebot) {
+    const daten = { op: 'tausch', aktion, aufgabe: h.aufgabe, woche: h.woche };
+    if (aktion === 'anbieten' && an) daten.an = an;
+    putzAendern(daten, () => {
+      if (aktion === 'anbieten') {
+        zustand.putz = zustand.putz.filter(x => !(x.art === 'Tausch' && x.woche === h.woche && x.aufgabe === h.aufgabe && (x.status === 'abgelehnt' || x.status === 'offen')));
+        zustand.putz.push({ id: 'neu' + Date.now(), art: 'Tausch', aufgabe: h.aufgabe, woche: h.woche, eingetragenVon: ich, notiz: an || '', status: 'offen', erstellt: jetztText() });
+      } else if (h.angebot) {
         const t = zustand.putz.find(x => x.art === 'Tausch' && x.woche === h.woche && x.aufgabe === h.aufgabe && x.status === 'offen');
         if (t && aktion === 'annehmen') { t.status = 'angenommen'; t.zustaendig = ich; }
+        if (t && aktion === 'ablehnen') { t.status = 'abgelehnt'; t.zustaendig = ich; }
         if (t && aktion === 'zurueck') zustand.putz = zustand.putz.filter(x => x !== t);
       }
     });
-    status('putz-status', aktion === 'anbieten' ? 'Angeboten ✓ – die anderen sehen es unter „Für dich“.' : aktion === 'annehmen' ? 'Getauscht ✓ – nur für diese Runde.' : '', 'gut');
+    status('putz-status', aktion === 'anbieten' ? (an ? 'Angeboten ✓ – ' + an + ' sieht es unter „Für dich“.' : 'Angeboten ✓ – die anderen sehen es unter „Für dich“.')
+      : aktion === 'annehmen' ? 'Getauscht ✓ – nur für diese Runde.' : aktion === 'ablehnen' ? 'Abgelehnt ✓ – ' + h.person + ' bekommt Bescheid.' : '', 'gut');
   }
   // eigene Aufgabe in derselben Runde, die man gegen ein Angebot tauschen könnte
   function meineTauschAufgabe(h) {
     const ich = zustand.einstellungen.ich;
     if (!h.angebot || h.person === ich) return null;
+    if (h.angebot.notiz && h.angebot.notiz !== ich) return null;   // direkt an jemand anderen angeboten
     return WG.putzHaupt(zustand.putz, zustand.haushalt, heuteKey()).find(y => y.woche === h.woche && y.person === ich && !y.erledigt && !y.getauschtMit && !y.weg) || null;
   }
   // „die ganze Runde weg“ / „in dieser Runde 9 von 10 Tagen weg“ – die Zahl gilt nur für die 10-Tage-Runde, nicht für die ganze Reise
@@ -2423,15 +2431,22 @@
   function tauschTeil(h) {
     const ich = zustand.einstellungen.ich;
     if (h.erledigt) return null;
-    if (h.person === ich && h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), 'zum Tausch angeboten'),
+    const andere = WG.PERSONEN.filter(p => p !== ich);
+    if (h.person === ich && h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), 'zum Tausch angeboten' + (h.angebot.notiz ? ' an ' + h.angebot.notiz : ' an alle')),
       el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => putzTausch(h, 'zurueck') }, 'zurücknehmen'));
     if (h.person === ich && h.tauschbar) return el('span', { class: 'putz-aktionen' },
-      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten') }, icon('tausch'), 'Zum Tausch anbieten'),
-      el('span', { class: 'klein' }, 'du bist ' + wegText(h)));
+      h.absage ? el('span', { class: 'klein' }, icon('tausch'), h.absage.zustaendig + ' hat abgelehnt') : null,
+      el('span', { class: 'klein' }, 'Zum Tausch anbieten:'),
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten') }, 'an alle'),
+      ...andere.map(p => el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'anbieten', p) }, 'an ' + p)),
+      h.tageWeg >= 4 ? el('span', { class: 'klein' }, 'du bist ' + wegText(h)) : null);
+    if (h.angebot && h.angebot.notiz && h.angebot.notiz !== ich) return null;   // direkt an jemand anderen
     const meine = meineTauschAufgabe(h);
-    if (meine) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), h.person + ' bietet es zum Tausch an'),
-      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'annehmen') }, 'Gegen ' + meine.aufgabe + ' tauschen'));
-    if (h.angebot) return el('span', { class: 'klein' }, icon('tausch'), h.person + ' bietet es zum Tausch an');
+    const direkt = !!(h.angebot && h.angebot.notiz === ich);
+    const ablehnen = direkt ? el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => putzTausch(h, 'ablehnen') }, 'Ablehnen') : null;
+    if (meine) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), h.person + (direkt ? ' bietet es dir zum Tausch an' : ' bietet es zum Tausch an')),
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTausch(h, 'annehmen') }, 'Gegen ' + meine.aufgabe + ' tauschen'), ablehnen);
+    if (h.angebot) return el('span', { class: 'putz-aktionen' }, el('span', { class: 'klein' }, icon('tausch'), h.person + (direkt ? ' bietet es dir zum Tausch an – du hast gerade nichts zum Tauschen' : ' bietet es zum Tausch an')), ablehnen);
     return null;
   }
   function fristText(h) {
@@ -2443,11 +2458,43 @@
   }
   function wer(p) { return p === zustand.einstellungen.ich ? 'du' : p; }
   function werDir(p) { return p === zustand.einstellungen.ich ? 'dir' : p; }
+  // Teilweise erledigt (seit 4.10): halber Haken + kurze Notiz, was noch fehlt. Die Aufgabe bleibt offen, die Ampel läuft weiter.
+  const teilOffen = new Set();
+  function putzTeilweise(h, ja, notiz) {
+    const ich = zustand.einstellungen.ich;
+    putzAendern({ op: 'haupt', aufgabe: h.aufgabe, woche: h.woche, erledigt: false, teilweise: ja, notiz: ja ? notiz : '', zustaendig: h.person }, () => {
+      let e = zustand.putz.find(x => x.art === 'Haupt' && x.aufgabe === h.aufgabe && x.woche === h.woche);
+      if (!e) { e = { id: 'neu' + Date.now(), art: 'Haupt', aufgabe: h.aufgabe, woche: h.woche, zustaendig: h.person }; zustand.putz.push(e); }
+      e.status = ja ? 'teilweise' : 'offen'; e.notiz = ja ? notiz : '';
+      e.erledigtVon = ja ? ich : ''; e.erledigtAm = ja ? jetztText() : '';
+    });
+    teilOffen.delete(h.woche + h.aufgabe);
+    zeichnePutz();
+    status('putz-status', ja ? 'Teilweise erledigt ✓ – die anderen sehen es.' : '', 'gut');
+  }
+  function teilTeil(h) {
+    if (h.erledigt) return null;
+    const ich = zustand.einstellungen.ich, schluessel = h.woche + h.aufgabe;
+    const darf = h.fuer.includes(ich);
+    const info = h.teilweise ? el('span', { class: 'klein' }, 'teilweise erledigt von ' + werDir(h.teilVon || '?') + (h.teilNotiz ? ' · noch offen: ' + h.teilNotiz : '')) : null;
+    if (!darf) return info;
+    if (!teilOffen.has(schluessel)) return el('span', { class: 'putz-aktionen' }, info,
+      el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => {
+        teilOffen.add(schluessel); zeichnePutz();
+        const feld = document.querySelector('[data-teil="' + schluessel.replace(/"/g, '') + '"]'); if (feld) feld.focus();
+      } }, h.teilweise ? 'Notiz ändern' : 'Teilweise erledigt'));
+    const eingabe = el('input', { type: 'text', class: 'teil-eingabe', maxlength: '80', value: h.teilNotiz || '', placeholder: 'Was fehlt noch? (z. B. Boden)',
+      'aria-label': 'Was fehlt noch?', 'data-teil': schluessel.replace(/"/g, '') });
+    return el('span', { class: 'putz-aktionen teil-form' }, eingabe,
+      el('button', { type: 'button', class: 'bringt-knopf', onclick: () => putzTeilweise(h, true, eingabe.value.trim().slice(0, 80)) }, 'Speichern'),
+      h.teilweise ? el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => putzTeilweise(h, false, '') }, 'Zurücksetzen') : null,
+      el('button', { type: 'button', class: 'text-knopf klein-text', onclick: () => { teilOffen.delete(schluessel); zeichnePutz(); } }, 'Abbrechen'));
+  }
   function hauptZeile(h) {
     const ich = zustand.einstellungen.ich;
     const farbe = h.erledigt ? 'fertig' : h.ampel.farbe;
-    const knopf = el('button', { type: 'button', class: 'putz-haken' + (h.erledigt ? ' an' : ''), 'aria-pressed': String(h.erledigt),
-      'aria-label': h.aufgabe + (h.erledigt ? ' – Haken rausnehmen' : ' als erledigt abhaken'), onclick: (ev) => hakeHauptAb(h, ev.currentTarget) }, h.erledigt ? '✓' : '');
+    const knopf = el('button', { type: 'button', class: 'putz-haken' + (h.erledigt ? ' an' : h.teilweise ? ' halb' : ''), 'aria-pressed': String(h.erledigt),
+      'aria-label': h.aufgabe + (h.erledigt ? ' – Haken rausnehmen' : h.teilweise ? ' ist teilweise erledigt – antippen: ganz erledigt' : ' als erledigt abhaken'), onclick: (ev) => hakeHauptAb(h, ev.currentTarget) }, h.erledigt ? '✓' : '');
     const zust = h.weg ? h.person + ' ist ' + wegText(h) + ' – ' + h.fuer.map(wer).join(' & ') + ' teilen es auf'
       : wer(h.person) + (h.getauschtMit ? ' (getauscht mit ' + (h.getauschtMit === zustand.einstellungen.ich ? 'dir' : h.getauschtMit) + ')' : '');
     const kannErinnern = !h.erledigt && h.ampel.tag > 0 && !h.fuer.includes(ich);
@@ -2455,7 +2502,7 @@
     return el('li', { class: 'putz-zeile ampel-' + farbe + (h.fuer.includes(ich) ? ' meins' : '') }, knopf,
       el('span', { class: 'putz-text' }, el('span', { class: 'name' }, h.aufgabe, el('span', { class: 'putz-wer' }, ' · ' + zust)),
         el('span', { class: 'klein' }, (h.aktuell ? '' : 'Runde ab ' + kurzDatum(h.start) + ' · ') + fristText(h)),
-        checkTeil(h), tauschTeil(h)),
+        checkTeil(h), teilTeil(h), tauschTeil(h)),
       kannErinnern ? el('button', { type: 'button', class: 'text-knopf klein-text', disabled: erinnert,
         onclick: () => erinnere(h.aufgabe, h.fuer, { woche: h.woche }) }, erinnert ? 'erinnert ✓' : 'Erinnern') : null);
   }
@@ -2573,7 +2620,7 @@
     for (const h of haupt.filter(y => y.aktuell && y.angebot && y.person !== ich)) {
       const meine = meineTauschAufgabe(h);
       if (!meine) continue;
-      punkte.push(zeile([icon('tausch'), el('strong', {}, h.person + ' bietet ' + h.aufgabe + ' zum Tausch an'), ' (ist ' + wegText(h) + '). Du machst dann ' + h.aufgabe + ', ' + h.person + ' macht ' + meine.aufgabe + '.'],
+      punkte.push(zeile([icon('tausch'), el('strong', {}, h.person + (h.angebot.notiz ? ' bietet dir ' : ' bietet ') + h.aufgabe + ' zum Tausch an'), (h.tageWeg >= 4 ? ' (ist ' + wegText(h) + ')' : '') + '. Du machst dann ' + h.aufgabe + ', ' + h.person + ' macht ' + meine.aufgabe + '.'],
         'Tauschen', () => putzTausch(h, 'annehmen')));
     }
     for (const z of zustand.putz.filter(y => y.art === 'Zusatz' && y.status !== 'erledigt' && y.ampel === 'rot' && (!y.zustaendig || y.zustaendig === ich))) {

@@ -125,7 +125,25 @@ const weg = (von, bis) => [{ art: 'Abwesenheit', personen: 'Emil', von, bis, sta
 const emil = (h) => WG.putzHaupt([], h, '20261201').find(x => x.aufgabe === 'Staub & Boden');
 pruefe('7 Tage weg: die anderen teilen auf', emil(weg('30.11.2026', '06.12.2026')).fuer, ['Levi', 'Rieke']);
 pruefe('5 Tage weg: kann tauschen, Aufgabe bleibt', [emil(weg('01.12.2026', '05.12.2026')).tauschbar, emil(weg('01.12.2026', '05.12.2026')).fuer], [true, ['Emil']]);
-pruefe('3 Tage weg: kein Tausch', emil(weg('01.12.2026', '03.12.2026')).tauschbar, false);
+// Seit 4.10: Tauschen auch ohne Abwesenheit, solange die Runde nicht rot ist und die Aufgabe offen und nicht schon getauscht ist
+pruefe('Ohne Abwesenheit: kann tauschen', emil([]).tauschbar, true);
+pruefe('7 Tage weg: kein Tausch (die anderen teilen auf)', emil(weg('30.11.2026', '06.12.2026')).tauschbar, false);
+const hAm = (putz, tag, aufgabe) => WG.putzHaupt(putz, [], tag).find(x => x.aktuell && x.aufgabe === aufgabe);
+pruefe('Rote Phase (Tag 10): kein Tausch mehr', hAm([], '20261209', 'Staub & Boden').tauschbar, false);
+pruefe('Tag 9 (gelb): noch tauschbar', hAm([], '20261208', 'Staub & Boden').tauschbar, true);
+pruefe('Erledigte Aufgabe: kein Tausch', hAm([{ art: 'Haupt', aufgabe: 'Staub & Boden', woche: '30.11.2026', status: 'erledigt' }], '20261201', 'Staub & Boden').tauschbar, false);
+const angebotAlle = { art: 'Tausch', aufgabe: 'Staub & Boden', woche: '30.11.2026', eingetragenVon: 'Emil', notiz: '', status: 'offen' };
+const angebotDirekt = { ...angebotAlle, notiz: 'Rieke' };
+pruefe('Angebot an alle sichtbar', hAm([angebotAlle], '20261201', 'Staub & Boden').angebot.notiz, '');
+pruefe('Direktes Angebot: Empfänger steht in der Notiz', hAm([angebotDirekt], '20261201', 'Staub & Boden').angebot.notiz, 'Rieke');
+pruefe('Angebot läuft in der roten Phase ab', hAm([angebotDirekt], '20261209', 'Staub & Boden').angebot, null);
+const absage = { ...angebotDirekt, status: 'abgelehnt', zustaendig: 'Rieke' };
+pruefe('Absage sichtbar, kein offenes Angebot mehr', [hAm([absage], '20261201', 'Staub & Boden').angebot, hAm([absage], '20261201', 'Staub & Boden').absage.zustaendig], [null, 'Rieke']);
+pruefe('Absage ändert die Zuordnung nicht', WG.putzZuordnungMitTausch([absage], '20261130'), WG.putzZuordnung('20261130'));
+const teil = [{ art: 'Haupt', aufgabe: 'Bad', woche: '30.11.2026', status: 'teilweise', notiz: 'Dusche fehlt noch', erledigtVon: 'Levi', erledigtAm: '02.12.2026 18:00' }];
+pruefe('Teilweise erledigt: bleibt offen, mit Notiz', [hAm(teil, '20261203', 'Bad').erledigt, hAm(teil, '20261203', 'Bad').teilweise, hAm(teil, '20261203', 'Bad').teilNotiz, hAm(teil, '20261203', 'Bad').teilVon], [false, true, 'Dusche fehlt noch', 'Levi']);
+pruefe('Teilweise erledigt: Ampel läuft weiter', hAm(teil, '20261208', 'Bad').ampel.farbe, 'gelb');
+pruefe('Teilweise erledigt: keine saubere Runde', WG.putzSerie([...teil, ...putzFertig('05.12.2026 10:00').filter(x => x.aufgabe !== 'Bad')], '20261212'), 0);
 const tausch = [{ art: 'Tausch', aufgabe: 'Staub & Boden', woche: '30.11.2026', eingetragenVon: 'Emil', zustaendig: 'Levi', status: 'angenommen' }];
 pruefe('Tausch angenommen: Levi macht Staub & Boden, Emil Bad', WG.putzZuordnungMitTausch(tausch, '20261130'), { 'Küche': 'Rieke', Bad: 'Emil', 'Staub & Boden': 'Levi' });
 pruefe('Tausch gilt nur für die eine Runde', WG.putzZuordnungMitTausch(tausch, '20261210'), WG.putzZuordnung('20261210'));
