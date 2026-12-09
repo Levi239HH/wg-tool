@@ -2276,8 +2276,14 @@
   }
   function jetztText() { return new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(',', ''); }
   // Hauptaufgabe abhaken / Haken raus
+  // Rückfrage (seit 4.10.1): Haken, den jemand anderes gesetzt hat, nicht aus Versehen wegnehmen
+  function fremderHakenOk(von, was) {
+    if (!von || von === zustand.einstellungen.ich) return true;
+    return window.confirm(von + ' hat „' + was + '“ erledigt. Haken wirklich zurücknehmen?');
+  }
   function hakeHauptAb(h, knopf) {
     const ja = !h.erledigt;
+    if (!ja && !fremderHakenOk(h.erledigtVon, h.aufgabe)) return;
     const ort = knopf && knopf.getBoundingClientRect ? knopf.getBoundingClientRect() : null;   // vor dem Neuzeichnen merken
     const vorherSerie = WG.putzSerie(zustand.putz, heuteKey());
     putzAendern({ op: 'haupt', aufgabe: h.aufgabe, woche: h.woche, erledigt: ja, zustaendig: h.person }, () => {
@@ -2291,6 +2297,7 @@
     else { konfetti(ort); status('putz-status', ''); }
   }
   function aendereZusatz(x, feld, wert, knopf) {
+    if (feld === 'status' && wert === 'offen' && x.status === 'erledigt' && !fremderHakenOk(x.erledigtVon, x.aufgabe)) return;
     const ort = knopf && knopf.getBoundingClientRect ? knopf.getBoundingClientRect() : null;
     putzAendern({ op: 'zusatz', id: x.id, feld, wert }, () => {
       if (feld === 'zustaendig') x.zustaendig = wert ? zustand.einstellungen.ich : '';

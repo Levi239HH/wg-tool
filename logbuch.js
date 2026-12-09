@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.10.1', datum: '09.12.2026', punkte: [
+    'Putzplan und Special-Aufgaben: Wenn du einen Haken wegnehmen willst, den jemand anderes gesetzt hat, fragt die App vorher kurz nach. So wird nichts aus Versehen auf „offen“ gestellt.'
+  ] },
   { version: '4.10', datum: '09.12.2026', punkte: [
     'Putzplan – Tauschen: Du kannst deine Aufgabe jetzt immer anbieten, nicht nur bei Abwesenheit. Entweder „an alle“ (wer zuerst tippt, bekommt sie) oder direkt „an Emil“ / „an Rieke“. Die Person kann annehmen oder ablehnen; bei einer Absage bleibt die Aufgabe bei dir und du siehst, wer abgelehnt hat. Das Angebot läuft ab, wenn die Runde rot wird (ab Tag 10).',
     'Putzplan – Teilweise erledigt: Tippe bei deiner Aufgabe auf „Teilweise erledigt“ und schreib kurz, was noch fehlt. Der Haken ist dann halb gefüllt, alle sehen die Notiz. Die Aufgabe zählt trotzdem noch nicht als erledigt, die Ampel läuft weiter.',
