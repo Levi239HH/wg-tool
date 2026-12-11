@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.11.1', datum: '11.12.2026', punkte: [
+    'Bon scannen: Bei „Bon prüfen“ gibt es jetzt den Knopf „OCR-Rohtext kopieren“ – hilft dabei, einen falsch gelesenen Bon genau zu melden.'
+  ] },
   { version: '4.11', datum: '11.12.2026', punkte: [
     'Bon scannen: Die Kopfzeilen-Erkennung ist jetzt robuster – sie prüft automatisch, bei welcher Zeile die erkannten Positionen zur Bonsumme passen, statt sich nur auf Groß-/Kleinschreibung zu verlassen. Dazu ein neues Mengenformat erkannt: „0,99 € x 3“ (Einzelpreis vor der Menge, ohne „Stk“ – z. B. bei EDEKA).'
   ] },

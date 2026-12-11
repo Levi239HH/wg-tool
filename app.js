@@ -724,17 +724,29 @@
           catch (e) { ersatz = true; grund = e.message; console.warn('Google-Texterkennung nicht verfügbar:', e.message); }
         }
         if (ersatz) text = await texterkennung(dateien[i], i + 1, dateien.length);
+        b.rohtext = (b.rohtext || []).concat('--- Bild ' + (i + 1) + ' (' + (ersatz ? 'Ersatz-Erkennung' : 'Google') + ') ---\n' + text);
         uebernimm(text);
       }
       const n = b.eintraege.length - vorher;
       meldung(n + ' Positionen gelesen – bitte kurz prüfen');
       if (ersatz) status('ocr-grund', 'Google-Texterkennung nicht erreichbar, deshalb ungenaue Ersatz-Erkennung. Grund: ' + grund, 'fehler');
       else status('ocr-grund', '');
+      $('rohtext-knopf').hidden = !b.rohtext || !b.rohtext.length;
       zeigeBonInhalt();
     } catch (e) {
       meldung('Fehler: ' + e.message);
     }
     ev.target.value = '';
+  });
+  $('rohtext-knopf').addEventListener('click', async () => {
+    const text = (zustand.bon.rohtext || []).join('\n\n');
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      meldung('Rohtext kopiert – zum Melden einfügen');
+    } catch (e) {
+      window.prompt('Rohtext zum Kopieren markieren:', text);
+    }
   });
   $('manuell-knopf').addEventListener('click', () => {
     if (!zustand.bon.eintraege.length) zustand.bon.eintraege.push(...WG.baueEintraege([{ text: '', cent: 0 }], zustand.produkte));
@@ -754,6 +766,7 @@
     $('datum-feld').value = b.datum || '';
     $('summe-feld').value = b.summeCent != null ? (b.summeCent / 100).toFixed(2).replace('.', ',') : '';
     $('bonus-feld').value = b.bonusCent ? (b.bonusCent / 100).toFixed(2).replace('.', ',') : '';
+    $('rohtext-knopf').hidden = !b.rohtext || !b.rohtext.length;
     zeichnePositionen(); zeichneErgebnis();
   }
   $('laden-feld').addEventListener('input', (e) => { zustand.bon.laden = e.target.value.trim(); zeichneErgebnis(); });
