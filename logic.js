@@ -44,7 +44,9 @@
       ergebnis.datum = d[1].padStart(2, '0') + '.' + d[2].padStart(2, '0') + '.' + jahr;
     }
 
-    const istMenge = (z) => /^\s*\d+\s*(stk|st)?\.?\s*[x×*]\s*-?\d/i.test(z) || /\d\s*kg\s*[x×*]|€\s*\/\s*kg|eur\s*\/\s*kg/i.test(z);
+    const istMenge = (z) => /^\s*\d+\s*(stk|st)?\.?\s*[x×*]\s*-?\d/i.test(z) || /\d\s*kg\s*[x×*]|€\s*\/\s*kg|eur\s*\/\s*kg/i.test(z)
+      // „0,99 € x 3“ – Einzelpreis vor der Menge, ohne „Stk“ (z. B. EDEKA); bisher kannte der Parser nur „2 Stk x“
+      || /^\s*-?\d{1,4}[,.]\d{2}\s*€?\s*[x×*]\s*\d+\s*$/i.test(z);
     const preiseVon = (z) => z.match(PREIS);
     const nameVon = (z, preise) => preise ? bereinige(z.slice(0, z.lastIndexOf(preise[preise.length - 1]))) : bereinige(z);
     const hatNameText = (n) => /[a-zäöüß]{3,}/i.test(n) && !/^eur$/i.test(n);
@@ -53,109 +55,141 @@
     const istPosten = (z) => /^\s*posten\s*:?\s*\d*\s*$/i.test(z);
     const istSummeZeile = (z) => /zu\s*zahlen|^\s*summe|gesamtbetrag|^\s*total/i.test(z);
     const istRauschen = (z) => istPosten(z) || !preiseVon(z) && !hatNameText(bereinige(z)) && !/€\s*$|\d[^\d\s]{1,2}\d{2}/.test(z.replace(/^€\s*$/, ''));
-
-    // Kopf überspringen: Ladenname, Adresse (PLZ), Ort/Straße in gemischter Schreibweise –
-    // bis zur ersten Artikelzeile (Großbuchstaben) oder Preiszeile. Mengenzeilen dazwischen ignorieren.
-    let start = 0;
-    for (let i = 0; i < Math.min(zeilen.length, 8); i++) {
-      const z = zeilen[i];
-      if (istMenge(z) || istRauschen(z)) continue;
+    // Erkennt eine Kopfzeile des Ladens (Name, Rechtsform, Telefon/Fax/Web, PLZ, „EUR“-Marke) unabhängig von
+    // Groß-/Kleinschreibung – ein Logo in GROSSBUCHSTABEN („E EDEKA“) oder normal geschriebene Artikelnamen
+    // (EDEKA, budni) dürfen die Erkennung nicht mehr durcheinanderbringen.
+    const istKopfMarke = (z) => {
+      if (PREIS1.test(z)) return false;
       const ohneLeer = z.toUpperCase().replace(/\s+/g, '');
-      const kopf = !PREIS1.test(z) && ((treffer && ohneLeer === treffer) || /\b\d{5}\b/.test(z) || /[a-zäöüß]/.test(z));
-      if (!kopf) break;
-      // Artikel in gemischter Schreibweise („Quarkkissenvanil“), Preis in der nächsten Zeile („2,60 B“): kein Kopf
-      const istLaden = treffer && ohneLeer.includes(treffer);
-      const naechste = zeilen.slice(i + 1).find(n => !istRauschen(n) && !istMenge(n));
-      // Danach gleich „SUMME“ (z. B. budni: „Sagro.Desinfektion“, „Posten: 1“, „SUMME“): auch ein Artikel
-      if (!istLaden && !/\b\d{5}\b/.test(z) && hatNameText(bereinige(z)) && naechste && (istNurPreis(naechste) || istSummeZeile(naechste))) break;
-      start = i + 1;
-    }
-    const rest = zeilen.slice(start);
-
-    // Namen und Preise können in einer Zeile stehen (Foto-Texterkennung) oder getrennt
-    // (iPhone Live Text / Google: Name-Zeile, dann Preis-Zeile, oder erst alle Namen, dann alle Preise).
-    // Namen ohne Preis kommen in eine Warteschlange und bekommen der Reihe nach die nächsten Preise.
-    const offen = [];
-    const SUMME = { summe: true };
-    const MENGE = { menge: true };
-    let namenEnde = false;
-    const fertig = () => ergebnis.summeCent != null;
-    const nimmPreis = (cent) => {
-      const n = offen.shift();
-      if (n === MENGE) return;
-      if (n === SUMME) ergebnis.summeCent = cent;
-      else ergebnis.positionen.push({ text: n, cent });
+      if (treffer && ohneLeer.includes(treffer)) return true;
+      if (/\b(gmbh|co\.?\s*kg|e\.?\s*k\.?|ag|ohg)\b/i.test(z)) return true;
+      if (/\btel\.?\s*:?\s*\d|\bfax\b|\bwww\.|\buid[\s-]*nr/i.test(z)) return true;
+      if (/\b\d{5}\b/.test(z)) return true;
+      if (/^\s*eur\s*$/i.test(z)) return true;
+      return false;
     };
-    // nächste Zeilen ohne Rauschen und Mengenzeilen
-    const folgende = (i) => rest.slice(i + 1).filter(z => !istRauschen(z) && !istMenge(z));
 
-    for (let i = 0; i < rest.length; i++) {
-      if (fertig()) break;
-      const zeile = rest[i];
-      const klein = zeile.toLowerCase();
-      const nurBuchstaben = klein.replace(/[^a-zäöüß]/g, '');
-      let preise = preiseVon(zeile);
-      const istSumme = /zu\s*zahlen|^\s*summe|gesamtbetrag|^\s*total/.test(klein);
-      if (/kundenbeleg|kartenzahlung|mwst|barbezahlt|gegeben|rueckgeld|rückgeld|terminal/.test(nurBuchstaben) && !istSumme) {
-        namenEnde = true;
-        if (!offen.length) break;
-        continue;
-      }
-      // Mengenzeile ohne Preis („2 Stk x“) – der Einzelpreis steht oft in der nächsten Zeile („1,29“): beides überspringen
-      if (/^\s*\d+\s*(stk|st)\.?\s*[x×*]\s*$/i.test(zeile)) {
-        if (rest[i + 1] && istNurPreis(rest[i + 1])) i++;
-        else if (offen.length) offen.push(MENGE);   // Einzelpreis kommt später in der Preisspalte – dann verwerfen
-        continue;
-      }
-      if (istMenge(zeile) || istPosten(zeile)) continue;
-      if (/^\d[\d\s,]*$/.test(zeile) && /\b\d{5}\b/.test(zeile) && !preise) continue; // Adressrest „147, 20539“
-      // „PFAND 0,25 EURO“: Die Zahl vor „EUR(O)“ gehört zum Namen – der Preis steht woanders
-      if (preise && preise.length === 1 && /^\s*euro?\s*$/i.test(zeile.slice(zeile.lastIndexOf(preise[0]) + preise[0].length))) preise = null;
-      let name = nameVon(zeile, preise);
-      const hatName = hatNameText(name);
+    /** Liest die Positionen ab einer bestimmten Zeile (nach dem Kopf). */
+    function leseRest(rest) {
+      const r = { summeCent: null, positionen: [] };
+      // Namen und Preise können in einer Zeile stehen (Foto-Texterkennung) oder getrennt
+      // (iPhone Live Text / Google: Name-Zeile, dann Preis-Zeile, oder erst alle Namen, dann alle Preise).
+      // Namen ohne Preis kommen in eine Warteschlange und bekommen der Reihe nach die nächsten Preise.
+      const offen = [];
+      const SUMME = { summe: true };
+      const MENGE = { menge: true };
+      let namenEnde = false;
+      const fertig = () => r.summeCent != null;
+      const nimmPreis = (cent) => {
+        const n = offen.shift();
+        if (n === MENGE) return;
+        if (n === SUMME) r.summeCent = cent;
+        else r.positionen.push({ text: n, cent });
+      };
+      const folgende = (i) => rest.slice(i + 1).filter(z => !istRauschen(z) && !istMenge(z));
 
-      if (istSumme) {
-        if (preise) { if (!offen.length) { ergebnis.summeCent = zuCent(preise[preise.length - 1]); break; } }
-        offen.push(SUMME); namenEnde = true;
-        if (preise) nimmPreis(zuCent(preise[preise.length - 1]));
-        continue;
+      for (let i = 0; i < rest.length; i++) {
+        if (fertig()) break;
+        const zeile = rest[i];
+        const klein = zeile.toLowerCase();
+        const nurBuchstaben = klein.replace(/[^a-zäöüß]/g, '');
+        let preise = preiseVon(zeile);
+        const istSumme = /zu\s*zahlen|^\s*summe|gesamtbetrag|^\s*total/.test(klein);
+        if (/kundenbeleg|kartenzahlung|mwst|barbezahlt|gegeben|rueckgeld|rückgeld|terminal/.test(nurBuchstaben) && !istSumme) {
+          namenEnde = true;
+          if (!offen.length) break;
+          continue;
+        }
+        // Mengenzeile ohne Preis („2 Stk x“) – der Einzelpreis steht oft in der nächsten Zeile („1,29“): beides überspringen
+        if (/^\s*\d+\s*(stk|st)\.?\s*[x×*]\s*$/i.test(zeile)) {
+          if (rest[i + 1] && istNurPreis(rest[i + 1])) i++;
+          else if (offen.length) offen.push(MENGE);   // Einzelpreis kommt später in der Preisspalte – dann verwerfen
+          continue;
+        }
+        if (istMenge(zeile) || istPosten(zeile)) continue;
+        if (/^\d[\d\s,]*$/.test(zeile) && /\b\d{5}\b/.test(zeile) && !preise) continue; // Adressrest „147, 20539“
+        // „PFAND 0,25 EURO“: Die Zahl vor „EUR(O)“ gehört zum Namen – der Preis steht woanders
+        if (preise && preise.length === 1 && /^\s*euro?\s*$/i.test(zeile.slice(zeile.lastIndexOf(preise[0]) + preise[0].length))) preise = null;
+        let name = nameVon(zeile, preise);
+        const hatName = hatNameText(name);
+
+        if (istSumme) {
+          if (preise) { if (!offen.length) { r.summeCent = zuCent(preise[preise.length - 1]); break; } }
+          offen.push(SUMME); namenEnde = true;
+          if (preise) nimmPreis(zuCent(preise[preise.length - 1]));
+          continue;
+        }
+        // „PFANDWERT 0,25“ ohne € und danach eine reine Preiszeile: die Zahl gehört zum Namen
+        if (preise && hatName && !/€|eur/i.test(zeile.slice(zeile.lastIndexOf(preise[preise.length - 1]))) && !offen.length) {
+          const naechste = folgende(i)[0];
+          if (naechste && istNurPreis(naechste)) preise = null;
+        }
+        if (preise && hatName && !namenEnde) {
+          r.positionen.push({ text: name, cent: zuCent(preise[preise.length - 1]) });
+        } else if (preise && !hatName) {
+          if (offen.length) nimmPreis(zuCent(preise[preise.length - 1]));
+        } else if (!preise && hatName && !namenEnde) {
+          // Mehrere Artikelnamen in einer Zeile („GOURMET RACLETTE VARIA VEG. WÜRSTCHEN…“), danach mehrere Preise
+          let k = 0;
+          if (!offen.length) { for (const z of folgende(i)) { if (istNurPreis(z)) k++; else break; } }
+          if (k >= 2) teileNamen(name, k).forEach(n => offen.push(n));
+          else offen.push(name);
+        } else if (!preise && !hatName && offen.length && /\d/.test(zeile) && /€|\d[^\d\s]{1,2}\d{2}/.test(zeile)) {
+          nimmPreis(null); // unleserlicher Preis („1DD49 €“) – Platz halten, damit die Reihenfolge stimmt
+        }
       }
-      // „PFANDWERT 0,25“ ohne € und danach eine reine Preiszeile: die Zahl gehört zum Namen
-      if (preise && hatName && !/€|eur/i.test(zeile.slice(zeile.lastIndexOf(preise[preise.length - 1]))) && !offen.length) {
-        const naechste = folgende(i)[0];
-        if (naechste && istNurPreis(naechste)) preise = null;
+
+      // Übrig gebliebene Mengenzeilen („2 Stk x“ mit Einzelpreis) gehören zum Artikel darüber
+      r.positionen = r.positionen.filter((p, i, alle) => {
+        const m = String(p.text).match(/^\s*(\d+)\s*(stk|st)\.?\s*[x×*]?\s*$/i);
+        return !(m && i > 0 && alle[i - 1].cent === Number(m[1]) * p.cent);
+      });
+
+      // Unleserliche Preise: ist es genau einer, ergibt er sich aus der Bonsumme.
+      const fehlend = r.positionen.filter(p => p.cent == null);
+      const bekannt = r.positionen.reduce((s, p) => s + (p.cent || 0), 0);
+      for (const p of fehlend) {
+        if (fehlend.length === 1 && r.summeCent != null) { p.cent = r.summeCent - bekannt; p.hinweis = 'Preis aus Bonsumme ergänzt – bitte prüfen'; }
+        else { p.cent = 0; p.hinweis = 'Preis unleserlich – bitte eintragen'; }
       }
-      if (preise && hatName && !namenEnde) {
-        ergebnis.positionen.push({ text: name, cent: zuCent(preise[preise.length - 1]) });
-      } else if (preise && !hatName) {
-        if (offen.length) nimmPreis(zuCent(preise[preise.length - 1]));
-      } else if (!preise && hatName && !namenEnde) {
-        // Mehrere Artikelnamen in einer Zeile („GOURMET RACLETTE VARIA VEG. WÜRSTCHEN…“), danach mehrere Preise
-        let k = 0;
-        if (!offen.length) { for (const z of folgende(i)) { if (istNurPreis(z)) k++; else break; } }
-        if (k >= 2) teileNamen(name, k).forEach(n => offen.push(n));
-        else offen.push(name);
-      } else if (!preise && !hatName && offen.length && /\d/.test(zeile) && /€|\d[^\d\s]{1,2}\d{2}/.test(zeile)) {
-        nimmPreis(null); // unleserlicher Preis („1DD49 €“) – Platz halten, damit die Reihenfolge stimmt
-      }
+      return r;
     }
 
-    // Übrig gebliebene Mengenzeilen („2 Stk x“ mit Einzelpreis) gehören zum Artikel darüber
-    ergebnis.positionen = ergebnis.positionen.filter((p, i, alle) => {
-      const m = String(p.text).match(/^\s*(\d+)\s*(stk|st)\.?\s*[x×*]?\s*$/i);
-      return !(m && i > 0 && alle[i - 1].cent === Number(m[1]) * p.cent);
-    });
-
-    // Unleserliche Preise: ist es genau einer, ergibt er sich aus der Bonsumme.
-    const fehlend = ergebnis.positionen.filter(p => p.cent == null);
-    const bekannt = ergebnis.positionen.reduce((s, p) => s + (p.cent || 0), 0);
-    for (const p of fehlend) {
-      if (fehlend.length === 1 && ergebnis.summeCent != null) { p.cent = ergebnis.summeCent - bekannt; p.hinweis = 'Preis aus Bonsumme ergänzt – bitte prüfen'; }
-      else { p.cent = 0; p.hinweis = 'Preis unleserlich – bitte eintragen'; }
+    // Kopf überspringen: mehrere mögliche Längen durchprobieren (0 bis Fenster), die kürzeste nehmen, bei der
+    // Positionssumme und Bonsumme übereinstimmen und keine Position wie eine Kopfzeile aussieht. So verlässt
+    // sich die Erkennung nicht mehr allein auf „hat Kleinbuchstaben“ (brach bei EDEKA: Logo „E EDEKA“ ganz in
+    // Großbuchstaben, dazwischen Kopfzeilen in gemischter Schreibweise wie bei normal geschriebenen Artikeln).
+    const fenster = Math.min(zeilen.length, 10);
+    let bestes = null, ersterVersuch = null;
+    for (let start = 0; start <= fenster; start++) {
+      const versuch = leseRest(zeilen.slice(start));
+      if (!ersterVersuch) ersterVersuch = versuch;
+      const summe = versuch.positionen.reduce((s, p) => s + (p.cent || 0), 0);
+      const sauber = versuch.positionen.every(p => !istKopfMarke(p.text) && !p.hinweis);
+      if (versuch.summeCent != null && versuch.positionen.length && summe === versuch.summeCent && sauber) { bestes = versuch; break; }
     }
+    // Keine Länge ergab eine stimmige Summe (z. B. Bonsumme nicht lesbar): die alte, zeilenweise Kopf-Erkennung
+    // als Rückfalllösung, damit nie ungeprüft der ganze Bon oder gar nichts übersprungen wird.
+    if (!bestes) {
+      let start = 0;
+      for (let i = 0; i < fenster; i++) {
+        const z = zeilen[i];
+        if (istMenge(z) || istRauschen(z)) continue;
+        const ohneLeer = z.toUpperCase().replace(/\s+/g, '');
+        const kopfZeile = !PREIS1.test(z) && ((treffer && ohneLeer === treffer) || /\b\d{5}\b/.test(z) || /[a-zäöüß]/.test(z));
+        if (!kopfZeile) break;
+        const istLaden = treffer && ohneLeer.includes(treffer);
+        const naechste = zeilen.slice(i + 1).find(n => !istRauschen(n) && !istMenge(n));
+        if (!istLaden && !/\b\d{5}\b/.test(z) && hatNameText(bereinige(z)) && naechste && (istNurPreis(naechste) || istSummeZeile(naechste))) break;
+        start = i + 1;
+      }
+      bestes = leseRest(zeilen.slice(start));
+    }
+
+    ergebnis.summeCent = bestes.summeCent;
+    ergebnis.positionen = bestes.positionen;
     return ergebnis;
   }
-
   /** Teilt eine Zeile mit k zusammengezogenen Artikelnamen an Wortgrenzen in k möglichst gleich lange Teile. */
   function teileNamen(text, k) {
     const w = text.split(' ').filter(Boolean);
