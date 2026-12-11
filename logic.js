@@ -50,6 +50,17 @@
     const preiseVon = (z) => z.match(PREIS);
     const nameVon = (z, preise) => preise ? bereinige(z.slice(0, z.lastIndexOf(preise[preise.length - 1]))) : bereinige(z);
     const hatNameText = (n) => /[a-zäöüß]{3,}/i.test(n) && !/^eur$/i.test(n);
+    // Mengenpreis am Zeilenende, mit oder ohne Namen davor und mit oder ohne Menge dahinter – z. B.
+    // „Bio E.ve.Hafe 0,99 € x“ (Name + Einzelpreis, Menge folgt in der nächsten Zeile, echter Google-Text
+    // EDEKA 11.12.2026), „1,89 € x“ (nur Einzelpreis, Name stand schon in einer eigenen Zeile davor) oder
+    // „1,79 € x 2“ (Einzelpreis + Menge zusammen). Der Einzelpreis selbst ist NIE der Artikelpreis – der steht
+    // in einer späteren Zeile (nach evtl. einer reinen Mengenzahl) als eigener Preis.
+    const MENGE_X_PREIS = /-?\d{1,4}[,.]\d{2}\s*€?\s*[x×*]\s*\d*\s*$/i;
+    const mengeNameUndRest = (z) => {
+      const m = z.match(MENGE_X_PREIS);
+      if (!m) return null;
+      return { name: bereinige(z.slice(0, m.index)) };
+    };
     const istNurPreis = (z) => { const p = preiseVon(z); return !!p && !hatNameText(nameVon(z, p)) && !istMenge(z); };
     // „Posten: 1“ (budni) zählt nur die Artikel – kein Artikel, kein Preis
     const istPosten = (z) => /^\s*posten\s*:?\s*\d*\s*$/i.test(z);
@@ -105,6 +116,24 @@
           if (rest[i + 1] && istNurPreis(rest[i + 1])) i++;
           else if (offen.length) offen.push(MENGE);   // Einzelpreis kommt später in der Preisspalte – dann verwerfen
           continue;
+        }
+        // Name mit angehängtem Mengenpreis in derselben Zeile (z. B. „Bio E.ve.Hafe 0,99 € x“, echter
+        // EDEKA-Text) oder nur der Mengenpreis allein (Name stand schon in einer eigenen Zeile, oder
+        // Menge + Preis zusammen wie „1,79 € x 2“): Name vormerken (falls vorhanden), Einzelpreis NIE als
+        // Artikelpreis nehmen – der steht erst in einer späteren Zeile.
+        if (!istSumme) {
+          const menge = mengeNameUndRest(zeile);
+          if (menge) {
+            if (hatNameText(menge.name) && !namenEnde) {
+              if (!offen.length) {
+                let k = 0;
+                for (const z2 of folgende(i)) { if (istNurPreis(z2)) k++; else break; }
+                if (k >= 2) teileNamen(menge.name, k).forEach(n => offen.push(n));
+                else offen.push(menge.name);
+              } else offen.push(menge.name);
+            }
+            continue;
+          }
         }
         if (istMenge(zeile) || istPosten(zeile)) continue;
         if (/^\d[\d\s,]*$/.test(zeile) && /\b\d{5}\b/.test(zeile) && !preise) continue; // Adressrest „147, 20539“

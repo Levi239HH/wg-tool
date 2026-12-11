@@ -1,5 +1,8 @@
 // Logbuch: Was ist neu? Neueste Version oben. Bei jedem Update hier einen Eintrag ergänzen.
 window.WG_LOGBUCH = [
+  { version: '4.11.2', datum: '11.12.2026', punkte: [
+    'Bon scannen: EDEKA-Bons mit „Name + Einzelpreis x Menge“ in einer Zeile (z. B. „Bio E.ve.Hafe 0,99 € x 3“) werden jetzt richtig gelesen – vorher wurde manchmal eine falsche Zahl aus der MwSt-Tabelle als Bonsumme übernommen.'
+  ] },
   { version: '4.11.1', datum: '11.12.2026', punkte: [
     'Bon scannen: Bei „Bon prüfen“ gibt es jetzt den Knopf „OCR-Rohtext kopieren“ – hilft dabei, einen falsch gelesenen Bon genau zu melden.'
   ] },
